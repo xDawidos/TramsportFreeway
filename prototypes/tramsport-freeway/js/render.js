@@ -63,6 +63,8 @@ function makeLoad(c, len, wid) {
     case 'okna': for (let k = 0; k < 2; k++) { const fz = (k - 0.5) * L * 0.4; box(g, W * 0.8, 0.16, 0.03, '#f5f0e6', 0, 0, fz); box(g, W * 0.65, 0.12, 0.035, '#7cc3dd', 0, 0.02, fz); box(g, 0.015, 0.12, 0.04, '#f5f0e6', 0, 0.02, fz); } break;
     case 'zelazo': for (let k = 0; k < 4; k++) box(g, W * 0.35, 0.04, L * 0.35, '#7d7f8a', (k % 2 - 0.5) * W * 0.45, Math.floor(k / 2) * 0.045, 0); break;
     case 'stal': for (let k = 0; k < 2; k++) { box(g, 0.07, 0.012, L * 0.95, '#9fb2c4', (k - 0.5) * 0.09, 0, 0); box(g, 0.012, 0.05, L * 0.95, '#8aa0b5', (k - 0.5) * 0.09, 0.01, 0); box(g, 0.07, 0.012, L * 0.95, '#9fb2c4', (k - 0.5) * 0.09, 0.06, 0); } break;
+    case 'papier': for (let k = 0; k < 2; k++) { cyl(g, 0.07, 0.07, W * 0.8, 10, '#f3f1ea', 0, 0.07, (k - 0.5) * L * 0.45, 0, Math.PI / 2); cyl(g, 0.02, 0.02, W * 0.82, 6, '#b9b3a6', 0, 0.07, (k - 0.5) * L * 0.45, 0, Math.PI / 2); } break;
+    case 'ksiazki': for (let k = 0; k < 3; k++) box(g, W * 0.7, 0.05, L * 0.28, ['#8e6fb0', '#c96f63', '#5f9ea0'][k], 0, k * 0.05, (k - 1) * 0.02); break;
     case 'narzedzia': for (let k = 0; k < 2; k++) { box(g, W * 0.7, 0.09, L * 0.35, '#d9534f', 0, 0, (k - 0.5) * L * 0.45); box(g, W * 0.72, 0.015, 0.02, '#f6d7a6', 0, 0.05, (k - 0.5) * L * 0.45); } break;
   }
   return g;
@@ -76,7 +78,18 @@ function wheels(g, xs, zs, r = 0.045) {
 /** Builds a vehicle model; returns {group, loadSlot} with the load slot's length and width. */
 function makeVehicle(kind) {
   const g = new THREE.Group(); let slot = null;
-  if (kind === 'truck') {
+  if (kind === 'truckc') { // closed box: the load rides inside
+    box(g, 0.2, 0.03, 0.46, '#5b5552', 0, 0.045, 0);
+    box(g, 0.2, 0.14, 0.13, COMPANY, 0, 0.07, 0.16); box(g, 0.18, 0.05, 0.02, '#cfe9f2', 0, 0.15, 0.226);
+    box(g, 0.21, 0.2, 0.31, '#f4ede2', 0, 0.075, -0.07); box(g, 0.212, 0.035, 0.31, COMPANY, 0, 0.2, -0.07);
+    box(g, 0.15, 0.15, 0.01, '#d8cfc0', 0, 0.09, -0.225); wheels(g, [-0.1, 0.1], [0.15, -0.14]);
+  } else if (kind === 'bigtruckc') {
+    box(g, 0.21, 0.03, 0.72, '#5b5552', 0, 0.045, -0.06);
+    box(g, 0.21, 0.17, 0.15, COMPANY, 0, 0.07, 0.24); box(g, 0.19, 0.06, 0.02, '#cfe9f2', 0, 0.17, 0.316);
+    box(g, 0.08, 0.04, 0.15, '#c9663f', 0, 0.24, 0.22);
+    box(g, 0.22, 0.24, 0.53, '#f4ede2', 0, 0.075, -0.13); box(g, 0.222, 0.04, 0.53, COMPANY, 0, 0.24, -0.13);
+    wheels(g, [-0.105, 0.105], [0.24, -0.06, -0.3]);
+  } else if (kind === 'truck') {
     box(g, 0.2, 0.03, 0.46, '#5b5552', 0, 0.045, 0);
     box(g, 0.2, 0.14, 0.13, COMPANY, 0, 0.07, 0.16); box(g, 0.18, 0.05, 0.02, '#cfe9f2', 0, 0.15, 0.226);
     box(g, 0.2, 0.02, 0.3, '#e6dccd', 0, 0.075, -0.07); wheels(g, [-0.1, 0.1], [0.15, -0.14]);
@@ -288,6 +301,63 @@ function makeIndustry(type, upgraded) {
       for (let k = 0; k < 3; k++) box(g, 0.3, 0.3, 0.03, '#7cc3dd', 0.45, 0.04, 0.5 + k * 0.1);
       break;
     }
+    case 'garaz': { // a three-bay depot; trucks park in front
+      pad('#e2ddd3');
+      box(g, 1.5, 0.48, 0.8, '#eef0f2', 0, 0.04, -0.42); box(g, 1.56, 0.06, 0.86, roof, 0, 0.52, -0.42);
+      for (const x of [-0.48, 0, 0.48]) { box(g, 0.38, 0.34, 0.02, '#8fa3b5', x, 0.04, -0.01); for (let k = 1; k < 5; k++) box(g, 0.38, 0.012, 0.025, '#6f8297', x, 0.04 + k * 0.066, -0.005); }
+      box(g, 0.5, 0.12, 0.03, '#f2c14e', 0, 0.58, -0.02); box(g, 0.05, 0.05, 0.035, '#3d3a3a', -0.1, 0.61, -0.01); box(g, 0.2, 0.03, 0.035, '#3d3a3a', 0.08, 0.62, -0.01);
+      for (const x of [-0.48, 0.48]) { box(g, 0.2, 0.06, 0.32, COMPANY, x, 0.06, 0.45); box(g, 0.2, 0.1, 0.12, COMPANY, x, 0.06, 0.62); }
+      for (let k = 0; k < 5; k++) box(g, 0.02, 0.005, 0.5, '#ffffff', -0.72 + k * 0.36, 0.045, 0.5);
+      break;
+    }
+    case 'papiernia': { // a long mill hall, a chimney, paper rolls
+      pad();
+      box(g, 1.3, 0.5, 0.75, '#f2f0ea', -0.1, 0.04, -0.35); gable(g, 1.38, 0.26, 0.83, roof, -0.1, 0.54, -0.35);
+      cyl(g, 0.07, 0.09, 1.1, 8, '#b9b3a6', 0.65, 0.59, -0.55); smoke.push(new THREE.Vector3(0.65, 1.2, -0.55));
+      for (let k = 0; k < 3; k++) cyl(g, 0.12, 0.12, 0.22, 12, '#f8f6f0', -0.5 + k * 0.3, 0.16, 0.45, 0, Math.PI / 2);
+      for (let k = 0; k < 2; k++) cyl(g, 0.12, 0.12, 0.22, 12, '#f8f6f0', -0.35 + k * 0.3, 0.38, 0.45, 0, Math.PI / 2);
+      box(g, 0.3, 0.2, 0.25, '#a0703f', 0.5, 0.04, 0.45);
+      break;
+    }
+    case 'ksiazkarnia': { // a printing house with a saw-tooth roof and stacked books
+      pad();
+      box(g, 1.3, 0.48, 0.8, '#f4eee8', 0, 0.04, -0.3);
+      for (let k = 0; k < 3; k++) { const w = add(g, wedgeGeo(0.43, 0.22, 0.8), roof, -0.43 + k * 0.43, 0.52, -0.3); w.rotation.y = 0; }
+      for (let k = 0; k < 4; k++) box(g, 0.14, 0.2, 0.02, '#a7c7d9', -0.45 + k * 0.3, 0.18, 0.11);
+      for (let k = 0; k < 4; k++) box(g, 0.24, 0.05, 0.16, ['#8e6fb0', '#c96f63', '#5f9ea0', '#e5a76a'][k], -0.35, 0.04 + k * 0.05, 0.55);
+      for (let k = 0; k < 3; k++) box(g, 0.24, 0.05, 0.16, ['#5f9ea0', '#8e6fb0', '#c96f63'][k], 0.0, 0.04 + k * 0.05, 0.6);
+      break;
+    }
+    case 'biblioteka': { // columns, a pediment and steps
+      pad('#ece6da');
+      box(g, 1.3, 0.08, 0.95, '#ddd6c8', 0, 0.04, -0.15); box(g, 1.2, 0.08, 0.85, '#e6e0d3', 0, 0.12, -0.15);
+      box(g, 1.1, 0.5, 0.6, '#f6f1e6', 0, 0.2, -0.3);
+      for (let k = 0; k < 5; k++) cyl(g, 0.045, 0.05, 0.5, 8, '#ffffff', -0.44 + k * 0.22, 0.45, 0.12);
+      box(g, 1.18, 0.06, 0.24, '#f0eadf', 0, 0.7, 0.05);
+      gable(g, 1.2, 0.26, 0.86, roof, 0, 0.76, -0.15, Math.PI / 2);
+      box(g, 0.2, 0.28, 0.02, '#8c6a52', 0, 0.2, 0.0);
+      break;
+    }
+    case 'magazyn': { // level 1: one long shed; 2: a second hall and a forklift; 3: a dispatch mast
+      const lv = +upgraded || 0;
+      pad('#e4dccd');
+      box(g, 1.5, 0.5, 0.85, '#efe3cf', 0, 0.04, -0.4); gable(g, 1.58, 0.32, 0.93, roof, 0, 0.54, -0.4);
+      for (const x of [-0.42, 0.0, 0.42]) { box(g, 0.3, 0.32, 0.02, '#9a8f80', x, 0.04, 0.035); for (let k = 1; k < 4; k++) box(g, 0.3, 0.012, 0.025, '#7d7366', x, 0.04 + k * 0.08, 0.04); }
+      const crate = (x, z, c = '#c79a6b') => { box(g, 0.2, 0.04, 0.2, '#a5835f', x, 0.04, z); box(g, 0.17, 0.15, 0.17, c, x, 0.08, z); };
+      crate(-0.6, 0.35); crate(-0.38, 0.35, '#b88a5a'); crate(-0.6, 0.6, '#d6b07c');
+      if (lv >= 1) {
+        box(g, 0.55, 0.42, 0.6, '#e9ddc8', 0.55, 0.04, 0.48); gable(g, 0.6, 0.24, 0.66, roof, 0.55, 0.46, 0.48, Math.PI / 2);
+        crate(-0.15, 0.6, '#9cbfd1'); crate(0.1, 0.62, '#c9a0a0');
+        box(g, 0.14, 0.1, 0.22, '#f2c14e', -0.12, 0.06, 0.3); box(g, 0.02, 0.28, 0.02, '#3d3a3a', -0.12, 0.06, 0.42); box(g, 0.12, 0.02, 0.1, '#3d3a3a', -0.12, 0.06, 0.48);
+      }
+      if (lv >= 2) {
+        box(g, 0.05, 1.3, 0.05, '#7d8794', -0.75, 0.04, -0.75);
+        for (let k = 1; k < 4; k++) box(g, 0.2, 0.02, 0.02, '#7d8794', -0.75, 0.04 + k * 0.3, -0.75);
+        cyl(g, 0.07, 0.07, 0.05, 10, '#e9573f', -0.75, 1.38, -0.75);
+        cyl(g, 0.16, 0.16, 0.03, 14, '#ffffff', -0.62, 1.05, -0.75, 0, Math.PI / 2);
+      }
+      break;
+    }
     case 'osiedle': {
       pad('#ece3d2');
       box(g, 1.3, 0.03, 0.5, '#9a958c', 0, 0.04, 0.55); // the bus bay
@@ -352,7 +422,7 @@ function resetRender(S) {
   fitCanvas();
   for (const k of ['world', 'inds', 'ui']) { const g = R.groups[k]; while (g.children.length) g.remove(g.children[0]); }
   for (const [, m] of R.vehMeshes) R.groups.veh.remove(m.group), (m.wagons || []).forEach(w => R.groups.veh.remove(w.group));
-  R.indMeshes.clear(); R.vehMeshes.clear(); R.smoke.length = 0; R.routeSig = ''; R.routeLines = null;
+  R.indMeshes.clear(); R.vehMeshes.clear(); R.smoke.length = 0; R.routeSig = ''; R.routeLines = null; R.ring = null; R.frames = [];
   // Frame the town, the forest and the sawmill: the first route is on screen.
   const pts = S.industries.map(i => [i.x + 1, i.z + 1]);
   R.view.tx = pts.reduce((a, p) => a + p[0], 0) / pts.length; R.view.tz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
@@ -678,6 +748,17 @@ function frameMesh(color) {
   }
   return g;
 }
+/** A ring on the ground: the area a self-routing warehouse pulls from. */
+function syncRing(ind, radius) {
+  if (!ind) { if (R.ring) R.ring.visible = false; return; }
+  if (!R.ring || R.ring.userData.r !== radius) {
+    if (R.ring) R.groups.ui.remove(R.ring);
+    const g = new THREE.RingGeometry(radius - 0.12, radius, 96); g.rotateX(-Math.PI / 2);
+    R.ring = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#f08a5d', transparent: true, opacity: 0.75, depthWrite: false }));
+    R.ring.userData.r = radius; R.groups.ui.add(R.ring);
+  }
+  R.ring.visible = true; R.ring.position.set(ind.x + 1, 0.05, ind.z + 1);
+}
 function syncFrames(list) {
   while (R.frames.length > list.length) R.groups.ui.remove(R.frames.pop());
   list.forEach((f, k) => {
@@ -749,29 +830,30 @@ function buildFigures() {
   const scene = new THREE.Scene(), labels = [];
   scene.add(new THREE.HemisphereLight('#fff6ea', '#a9c3a0', 1.3));
   const sun = new THREE.DirectionalLight('#fff1dc', 1.6); sun.position.set(20, 30, 10); scene.add(sun);
-  const types = Object.keys(INDUSTRY), cols = 7;
+  const types = Object.keys(INDUSTRY), cols = 8;
   types.forEach((t, k) => {
-    const m = makeIndustry(t, t === 'ruda'); const x = (k % cols) * 3.4, z = Math.floor(k / cols) * 3.2;
+    const m = makeIndustry(t, t === 'ruda'); const x = (k % cols) * 2.95, z = Math.floor(k / cols) * 3.2;
     m.group.position.set(x, 0, z); scene.add(m.group); labels.push({ text: t === 'ruda' ? 'Kopalnia rudy + zsyp' : INDUSTRY[t].name.replace(' (miasto)', ''), x, y: 0, z: z + 1.15 });
   });
-  const vk = ['truck', 'bigtruck', 'van', 'bus', 'train', 'wagon', 'car'], vn = { truck: 'Ciężarówka', bigtruck: 'Duża ciężarówka', van: 'Furgonetka', bus: 'Autobus', train: 'Lokomotywa', wagon: 'Wagon', car: 'Auto osobowe' };
+  const vk = ['truck', 'truckc', 'bigtruck', 'bigtruckc', 'van', 'bus', 'train', 'wagon', 'car'], vn = { truck: 'Otwarta', truckc: 'Zamknięta', bigtruckc: 'Duża zamknięta', bigtruck: 'Duża otwarta', van: 'Furgonetka', bus: 'Autobus', train: 'Lokomotywa', wagon: 'Wagon', car: 'Auto osobowe' };
+  const VZ = Math.ceil(types.length / cols) * 3.2;
   vk.forEach((k, j) => {
     const m = makeVehicle(k); m.group.scale.setScalar(2.2); m.group.rotation.y = Math.PI / 2;
-    const x = j * 3.4, z = 9.4; m.group.position.set(x, 0, z); scene.add(m.group);
+    const x = j * 2.6, z = VZ; m.group.position.set(x, 0, z); scene.add(m.group);
     if (m.slot && k !== 'van') { const l = makeLoad(k === 'wagon' ? 'drewno' : k === 'bigtruck' ? 'stal' : 'deski', m.slot.L, m.slot.W); l.position.set(0, m.slot.y, m.slot.z); m.group.add(l); }
     labels.push({ text: vn[k], x, y: 0, z: z + 0.55 });
   });
   const loads = Object.keys(CARGO).filter(c => c !== 'workers');
   loads.forEach((c, j) => {
-    const l = makeLoad(c, 0.4, 0.22); l.scale.setScalar(2.6); l.rotation.y = Math.PI / 2; const x = (j % 8) * 2.9 + 0.3, z = 11.6 + Math.floor(j / 8) * 2.0;
+    const l = makeLoad(c, 0.4, 0.22); l.scale.setScalar(2.6); l.rotation.y = Math.PI / 2; const x = (j % 8) * 2.9 + 0.3, z = VZ + 2.2 + Math.floor(j / 8) * 2.0;
     l.position.set(x, 0, z); scene.add(l); labels.push({ text: CARGO[c].name, x, y: 0, z: z + 0.6 });
   });
   const cam = new THREE.OrthographicCamera(-20, 20, 12, -12, 0.1, 400);
-  return { scene, cam, labels, center: new THREE.Vector3(10.2, 0, 7.4) };
+  return { scene, cam, labels, center: new THREE.Vector3(10.3, 0, 9.6) };
 }
 function renderFigures(F) {
   fitCanvas();
-  const aspect = R.canvasW / R.canvasH, zoom = Math.max(7.4, 12.6 / aspect), c = F.center;
+  const aspect = R.canvasW / R.canvasH, zoom = Math.max(9.2, 15.4 / aspect), c = F.center;
   F.cam.left = -zoom * aspect; F.cam.right = zoom * aspect; F.cam.top = zoom; F.cam.bottom = -zoom; F.cam.updateProjectionMatrix();
   F.cam.position.set(c.x, 34, c.z + 48); F.cam.lookAt(c.x, 0, c.z);
   document.body.style.background = 'linear-gradient(#bfe4f2, #f8f1e4)';

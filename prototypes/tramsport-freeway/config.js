@@ -12,7 +12,7 @@ window.CONFIG = {
   start_hour: { value: 6, min: 0, max: 23, step: 1 },            // clock at the start of a map
 
   // ---- Money -----------------------------------------------------------------------------
-  start_money: { value: 12000, min: 0, max: 100000, step: 500 },  // $
+  start_money: { value: 15000, min: 0, max: 100000, step: 500 },  // $
   dist_bonus_tiles: { value: 30, min: 5, max: 100, step: 1 },     // pay x2 at this many tiles of distance
   price_scale: { value: 1.4, min: 0.2, max: 4, step: 0.05 },        // multiplies every cargo price
   goal_value: { value: 250000, min: 20000, max: 1000000, step: 10000 }, // company value for the main goal ($)
@@ -50,8 +50,16 @@ window.CONFIG = {
   // ---- Industries ---------------------------------------------------------------------------
   prod_scale: { value: 1, min: 0.2, max: 5, step: 0.05 },        // multiplies every production rate
   store_cap: { value: 30, min: 5, max: 300, step: 5 },           // units an industry holds per cargo
-  storage_mult: { value: 3, min: 1, max: 10, step: 0.5 },        // Magazyn / Zsyp rudy multiplies storage
-  storage_cost: { value: 2500, min: 0, max: 20000, step: 100 },  // $ for a Magazyn on one building
+  storage_mult: { value: 3, min: 1, max: 10, step: 0.5 },        // Zsyp rudy multiplies the mine's storage
+  garage_cost: { value: 3000, min: 0, max: 30000, step: 250 },    // a garage built in a town; road vehicles are bought there
+  wh_cost: { value: 4000, min: 0, max: 30000, step: 250 },        // a warehouse built in a town
+  wh_cap: { value: 60, min: 10, max: 400, step: 5 },              // units of each good a warehouse holds (×2 at level 2, ×3 at level 3)
+  wh_slots: { value: 3, min: 1, max: 8, step: 1 },                // kinds of goods after the first upgrade (level 1 holds one)
+  wh_up1_cost: { value: 6000, min: 0, max: 50000, step: 250 },    // upgrade 1: more kinds and room
+  wh_up2_cost: { value: 14000, min: 0, max: 80000, step: 250 },   // upgrade 2: it makes its own routes and pulls goods in
+  wh_radius: { value: 18, min: 4, max: 40, step: 1 },             // tiles around it that upgrade 2 pulls goods from
+  wh_pay: { value: 0.3, min: 0, max: 1, step: 0.05 },             // share of the price paid for a delivery into a warehouse (from a plant, not from another warehouse)
+  wh_auto_reserve: { value: 1000, min: 0, max: 20000, step: 250 },// money kept back when it buys a truck on its own
   chute_cost: { value: 3500, min: 0, max: 20000, step: 100 },    // $ for a Zsyp rudy on an ore mine
   workers_bonus: { value: 0.6, min: 0, max: 3, step: 0.05 },     // +60% production with a full crew
   workers_decay: { value: 1.5, min: 0, max: 10, step: 0.1 },     // workers going home per hour
@@ -85,5 +93,5 @@ window.CONFIG = {
   village_growth: { value: 0.12, min: 0, max: 2, step: 0.01 },    // a village's own growth points per hour
   village_houses: { value: 5, min: 1, max: 20, step: 1 },         // houses a new village starts with
   town_reserve: { value: 11, min: 6, max: 20, step: 1 },          // industries stay this far from the town centre
-  far_step: { value: 3, min: 0, max: 10, step: 1 },               // each unlock places industries this much further out
+  far_step: { value: 2, min: 0, max: 10, step: 1 },               // each unlock places industries this much further out
 };

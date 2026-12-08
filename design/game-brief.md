@@ -10,6 +10,9 @@ gra transportowa z rzutem izometertyecznym gdzie trzeba przewozić surowce do lo
 5. Trudność: tak jak jest jest idealnie
 6. Cel: Mają być różne łańcuchy które stają się coraz bardziej zaawansowane. Np. w międzyczasie przed meblami odblokowuje się węgiel, potem żelazo i kolej. Tworzenie zsypów rudy transport do przetwórstwa, potem żelazo potem stal potem można do mebli dać narzędziownie. Z narzędziowni albo do meblarni małym pojazdem albo do sklepu budowlanego. Węgiel również do eletkrowni. Stwórz jeszcze 3 łańcuchy które będą się zazębiać na różnych etapach. Interesuje mnie narazie transport lądowy i kolejowy.
 7. Zakres: pełna wersja
+After play: usuń info o godzinie szczytu i postępie korka. Zamiast wody i wyspy stwórz chmury. Wraz z postępem i pojawianiem się nowych placówek twórz wokół nich domy, aby też tworzyć transport ludzi. Miasta też mogą się powiększać. Pojawianie się punktów- tartaków, magazynów i innych przedsiębiorstw, dróg i domów ma być generowane losowo co grę. Z czasem ma pojawiać się więcej niż jedno źródło i przedsiębiorstwo a mapa ma się rozrastać.
+After play: dodaj magazyn nie jako ulepszenie a jako budynek do postawienia w mieście i potem jego ulepszenia. Na początek składuje tylko jeden towar. Drugie ulepszenie to automatyczne tworzenie tras i ściąganie surowców w okreslonym obszarze. Dodaj też nowy sposób tworzenia tras. Klikając na budenk otwiera się okrągłe pole wyboru z opcjami stwórz trasę, ulepsz (usuń trase jak już istnieje taka trasa).
+After play: dodaj to, że gracz kupuje garaż i z menu garażu kupuje ciężarówki. Ciężarówki dzielą się na typ otwarta i zamknięta skrzynia. Rozbij też pozostałe łańcuchy w ulepszeniach na oddzielne etapy gdzie początkowy jest najtańszy a ostatni najdroższy. Dodaj też nowy łańcuch papierownie -> książkarnia -> biblioteka
 
 **Pitch:** Budujesz firmę transportową na losowej, izometrycznej wyspie — wyznaczasz trasy ciężarówek i pociągów między kopalniami, lasami i przetwórniami, a miasto wokół rośnie, korkuje się w godzinach szczytu i zmusza cię do poprawiania sieci.
 
@@ -51,18 +54,19 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - [x] Mapa się rozrasta: chmury cofają się co dzień i z każdą inwestycją, odsłaniając nowe ziemie
 - [x] Losowo rozmieszczone przetwórnie; nowe pojawiają się wraz z odblokowaniem łańcucha, a z czasem losowo kolejne źródła i zakłady otwartych łańcuchów (kilka lasów, tartaków…)
 - [x] Osiedla: przy nowych zakładach powstają osiedla z domami i przystankiem; rosną same i od chleba/mebli; autobus wozi ludzi z osiedla do zakładu lub do innego osiedla/miasta
-- [x] Trasy od-do: klik źródło → klik cel; ciężarówka szuka drogi po sieci ulic
+- [x] Garaż: budynek stawiany w mieście (przycisk Garaż na dole); w jego menu kupujesz i sprzedajesz ciężarówki; trasa bierze wolny pojazd z garażu, a usunięty wraca do garażu
+- [x] Ciężarówki z otwartą skrzynią (drewno, węgiel, ruda, stal, zboże, kamień, piasek…) i zamkniętą (meble, mąka, chleb, cement, szkło, okna, papier, książki); zły typ nie może wziąć towaru
+- [x] Trasy od-do: klik na budynek otwiera okrągłe menu (stwórz trasę → pojazd, ulepsz, usuń trasę), potem klik na cel; pojazd szuka drogi po sieci ulic
 - [x] Widoczny ładunek na pojazdach, stany magazynów nad budynkami, ikony braku wejścia / pełnego wyjścia
 - [x] Zegar i dni; auta mieszkańców jeżdżą dom↔praca, więcej rano i po południu, i tworzą korki (bez plakietki szczytu i licznika korków na ekranie)
 - [x] Rozrost miasta: nowe domy i ulice dobudowują się z czasem
-- [x] Drzewko inwestycji: 7 łańcuchów + ulepszenia — magazyn buforowy, autobus pracowniczy (+wydajność przetwórni), większa ciężarówka, mały pojazd dostawczy, kolej
+- [x] Magazyn: budynek stawiany w mieście lub osiedlu (przycisk na dole); poziom 1 trzyma jeden towar, ulepszenie 1 — kilka towarów i więcej miejsca, ulepszenie 2 — sam zakłada trasy ciężarówek i ściąga towary z okolicy (krąg na mapie); dostawa do magazynu płaci 30%, resztę odbiorca
+- [x] Drzewko inwestycji: 20 węzłów, każdy łańcuch rozbity na etapy (Żywność I–II, Cement I–II, Szkło I–III, Stal I–III, Papier I–III), pierwszy etap najtańszy, ostatni najdroższy; plus magazyn, autobus pracowniczy, duże ciężarówki (otwarta i zamknięta), furgonetka, kolej
 - [x] Kolej: stawiasz dwie stacje, tory kładą się same (koszt za kafel), pociąg wozi dużo naraz; na przejazdach auta czekają
 - [x] Pieniądze: przychód i koszty na ekranie ze źródłami, +$ unosi się z miejsca dostawy, podsumowanie dnia
 - [x] Cele: bliski / dzienny / główny zawsze na ekranie, „dzwonek” po ukończeniu
 
-After play: usuń info o godzinie szczytu i postępie korka. Zamiast wody i wyspy stwórz chmury. Wraz z postępem i pojawianiem się nowych placówek twórz wokół nich domy, aby też tworzyć transport ludzi. Miasta też mogą się powiększać. Pojawianie się punktów- tartaków, magazynów i innych przedsiębiorstw, dróg i domów ma być generowane losowo co grę. Z czasem ma pojawiać się więcej niż jedno źródło i przedsiębiorstwo a mapa ma się rozrastać.
-
-Łańcuchy (5 twoich + 3 nowe, zazębione):
+Łańcuchy (5 twoich + 4 nowe, zazębione):
 1. Drewno: Las → Tartak (deski) → Miasto; później deski → Meblarnia (meble) → Miasto
 2. Węgiel: Kopalnia węgla → Elektrownia (prąd = stały dochód)
 3. Stal: Kopalnia rudy → Zsyp rudy → Huta (ruda + węgiel → żelazo) → Stalownia (stal)
@@ -70,6 +74,7 @@ After play: usuń info o godzinie szczytu i postępie korka. Zamiast wody i wysp
 5. Nowy — Żywność: Farma (zboże) → Młyn (mąka) → Piekarnia (mąka + drewno na opał → chleb) → Miasto (chleb przyspiesza rozrost miasta)
 6. Nowy — Cement: Kamieniołom → Cementownia (kamień + węgiel → cement) → Sklep budowlany (dostawy dobudowują miastu dzielnice)
 7. Nowy — Szkło i okna: Piaskownia → Huta szkła (piasek + węgiel → szkło) → Stolarnia okien (szkło + deski → okna) → Sklep budowlany
+8. Nowy — Papier: Las → Papiernia (drewno → papier) → Książkarnia (2 papier → książki) → Biblioteka w mieście (płaci za książki więcej) lub papier na Rynek
 
 ## Your systems
 - trasy od-do po losowych drogach — in the slice
@@ -81,8 +86,12 @@ After play: usuń info o godzinie szczytu i postępie korka. Zamiast wody i wysp
 - chmury zamiast wody, rozrastająca się mapa — in the slice
 - osiedla przy zakładach i przewóz ludzi — in the slice
 - losowe nowe źródła i zakłady z czasem — in the slice
+- magazyn jako budynek z ulepszeniami i automatycznymi trasami — in the slice
+- okrągłe menu budynku (trasa, ulepsz, usuń trasę) — in the slice
+- garaż z kupnem ciężarówek, skrzynia otwarta i zamknięta — in the slice
+- etapy łańcuchów w drzewku i łańcuch papieru (papiernia → książkarnia → biblioteka) — in the slice
 - kolej — in the slice
-- łańcuchy coraz bardziej zaawansowane (7 łańcuchów) — in the slice
+- łańcuchy coraz bardziej zaawansowane (8 łańcuchów) — in the slice
 - przegrana — later
 
 ## Out of scope

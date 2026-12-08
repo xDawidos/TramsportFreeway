@@ -5,24 +5,26 @@
 // Prices are $ per unit before the distance bonus (config price_scale multiplies them).
 'use strict';
 
-/** Cargo kinds: Polish name, base price, colour for chips and loads. */
+/** Cargo kinds: Polish name, base price, colour for chips and loads; box: the truck body it needs (open bed or closed box). */
 const CARGO = {
-  drewno:    { name: 'Drewno',    price: 11,  color: '#a0703f' },
-  deski:     { name: 'Deski',     price: 26,  color: '#e2b874' },
-  meble:     { name: 'Meble',     price: 80,  color: '#b9824f' },
-  wegiel:    { name: 'Węgiel',    price: 16,  color: '#3b3b44' },
-  ruda:      { name: 'Ruda',      price: 18,  color: '#b5553c' },
-  zelazo:    { name: 'Żelazo',    price: 52,  color: '#7d7f8a' },
-  stal:      { name: 'Stal',      price: 105, color: '#9fb2c4' },
-  narzedzia: { name: 'Narzędzia', price: 210, color: '#d9534f' },
-  zboze:     { name: 'Zboże',     price: 9,   color: '#e9cf62' },
-  maka:      { name: 'Mąka',      price: 24,  color: '#f4efe2' },
-  chleb:     { name: 'Chleb',     price: 46,  color: '#c98b47' },
-  kamien:    { name: 'Kamień',    price: 11,  color: '#a7a69e' },
-  cement:    { name: 'Cement',    price: 42,  color: '#cfcac0' },
-  piasek:    { name: 'Piasek',    price: 8,   color: '#e8d39a' },
-  szklo:     { name: 'Szkło',     price: 50,  color: '#9fd8e6' },
-  okna:      { name: 'Okna',      price: 165, color: '#7cc3dd' },
+  drewno:    { name: 'Drewno',    price: 11,  color: '#a0703f', box: 'open' },
+  deski:     { name: 'Deski',     price: 26,  color: '#e2b874', box: 'open' },
+  meble:     { name: 'Meble',     price: 80,  color: '#b9824f', box: 'closed' },
+  wegiel:    { name: 'Węgiel',    price: 16,  color: '#3b3b44', box: 'open' },
+  ruda:      { name: 'Ruda',      price: 18,  color: '#b5553c', box: 'open' },
+  zelazo:    { name: 'Żelazo',    price: 52,  color: '#7d7f8a', box: 'open' },
+  stal:      { name: 'Stal',      price: 105, color: '#9fb2c4', box: 'open' },
+  narzedzia: { name: 'Narzędzia', price: 210, color: '#d9534f', box: 'closed' },
+  zboze:     { name: 'Zboże',     price: 9,   color: '#e9cf62', box: 'open' },
+  maka:      { name: 'Mąka',      price: 24,  color: '#f4efe2', box: 'closed' },
+  chleb:     { name: 'Chleb',     price: 46,  color: '#c98b47', box: 'closed' },
+  kamien:    { name: 'Kamień',    price: 11,  color: '#a7a69e', box: 'open' },
+  cement:    { name: 'Cement',    price: 42,  color: '#cfcac0', box: 'closed' },
+  piasek:    { name: 'Piasek',    price: 8,   color: '#e8d39a', box: 'open' },
+  szklo:     { name: 'Szkło',     price: 50,  color: '#9fd8e6', box: 'closed' },
+  okna:      { name: 'Okna',      price: 165, color: '#7cc3dd', box: 'closed' },
+  papier:    { name: 'Papier',    price: 30,  color: '#f3f1ea', box: 'closed' },
+  ksiazki:   { name: 'Książki',   price: 120, color: '#8e6fb0', box: 'closed' },
   workers:   { name: 'Pracownicy',price: 3,   color: '#f2a65a' },
 };
 
@@ -32,7 +34,7 @@ const CARGO = {
  * production. sink: takes cargo and pays, makes nothing. roof: the colour that tells it apart.
  */
 const INDUSTRY = {
-  rynek:      { name: 'Rynek (miasto)', sink: true, settlement: true, accepts: ['deski', 'meble', 'chleb'], roof: '#e98a6b' },
+  rynek:      { name: 'Rynek (miasto)', sink: true, settlement: true, accepts: ['deski', 'meble', 'chleb', 'maka', 'papier', 'ksiazki'], roof: '#e98a6b' },
   las:        { name: 'Las',          out: 'drewno', rate: 7, roof: '#7fa25a', primary: true },
   tartak:     { name: 'Tartak',       out: 'deski', inputs: { drewno: 1 }, rate: 8, roof: '#e5b45e' },
   meblarnia:  { name: 'Meblarnia',    out: 'meble', inputs: { deski: 2 }, rate: 3, boost: 'narzedzia', roof: '#c5926a' },
@@ -42,7 +44,7 @@ const INDUSTRY = {
   huta:       { name: 'Huta żelaza',  out: 'zelazo', inputs: { ruda: 1, wegiel: 1 }, rate: 6, roof: '#c65f4a' },
   stalownia:  { name: 'Stalownia',    out: 'stal', inputs: { zelazo: 1 }, rate: 5, roof: '#7f93a8' },
   narzedziownia:{ name: 'Narzędziownia', out: 'narzedzia', inputs: { stal: 1 }, rate: 3, roof: '#d4675f' },
-  sklep:      { name: 'Sklep budowlany', sink: true, accepts: ['narzedzia', 'cement', 'okna'], roof: '#6aa6c9' },
+  sklep:      { name: 'Sklep budowlany', sink: true, civic: true, accepts: ['narzedzia', 'cement', 'okna', 'kamien', 'piasek', 'zelazo', 'stal', 'szklo'], roof: '#6aa6c9' },
   farma:      { name: 'Farma',        out: 'zboze', rate: 9, roof: '#d98868', primary: true },
   mlyn:       { name: 'Młyn',         out: 'maka', inputs: { zboze: 1 }, rate: 8, roof: '#f1e4c3' },
   piekarnia:  { name: 'Piekarnia',    out: 'chleb', inputs: { maka: 1, drewno: 1 }, rate: 6, roof: '#d7a26c' },
@@ -51,6 +53,11 @@ const INDUSTRY = {
   piaskownia: { name: 'Piaskownia',   out: 'piasek', rate: 10, roof: '#e3c98a', primary: true },
   hutaszkla:  { name: 'Huta szkła',   out: 'szklo', inputs: { piasek: 1, wegiel: 1 }, rate: 5, roof: '#8fcfe0' },
   okna:       { name: 'Stolarnia okien', out: 'okna', inputs: { szklo: 1, deski: 1 }, rate: 3, roof: '#5fb3cf' },
+  papiernia:  { name: 'Papiernia',    out: 'papier', inputs: { drewno: 1 }, rate: 6, roof: '#9cb7c9' },
+  ksiazkarnia:{ name: 'Książkarnia',  out: 'ksiazki', inputs: { papier: 2 }, rate: 3, roof: '#8e6fb0' },
+  biblioteka: { name: 'Biblioteka',   sink: true, civic: true, accepts: ['ksiazki'], payMult: 1.5, roof: '#b46a8c' },
+  garaz:      { name: 'Garaż',        garage: true, accepts: [], roof: '#6f8fa8' },
+  magazyn:    { name: 'Magazyn',      warehouse: true, accepts: [], roof: '#c98b4e' },
   osiedle:    { name: 'Osiedle',      sink: true, settlement: true, accepts: ['chleb', 'meble'], roof: '#e0a35c' },
   stacja:     { name: 'Stacja',       station: true, roof: '#8d6e5a' },
 };
@@ -60,52 +67,72 @@ for (const k in INDUSTRY) {
   if (!d.accepts) d.accepts = Object.keys(d.inputs || {}).concat(d.boost ? [d.boost] : []);
 }
 
-/** Vehicle kinds. cfg: the config.js prefix holding cost, cap, speed and upkeep. */
+/**
+ * Vehicle kinds. cfg: the config.js prefix holding cost, cap, speed and upkeep (both bodies of a
+ * size share it). box: open bed or closed box, which cargo it can carry. Road vehicles are bought
+ * in a garage and wait there until a route takes them; trains come with their line.
+ */
 const VEHICLE = {
-  truck:    { name: 'Ciężarówka',        cfg: 'truck',    tech: null },
-  bigtruck: { name: 'Duża ciężarówka',   cfg: 'bigtruck', tech: 'duze' },
-  van:      { name: 'Furgonetka',        cfg: 'van',      tech: 'narzedzia' },
-  bus:      { name: 'Autobus pracowniczy', cfg: 'bus',    tech: 'autobus' },
-  train:    { name: 'Pociąg',            cfg: 'train',    tech: 'kolej' },
+  truck:     { name: 'Ciężarówka otwarta',   cfg: 'truck',    tech: null,        box: 'open',   road: true },
+  truckc:    { name: 'Ciężarówka zamknięta', cfg: 'truck',    tech: null,        box: 'closed', road: true },
+  bigtruck:  { name: 'Duża otwarta',         cfg: 'bigtruck', tech: 'duze',      box: 'open',   road: true },
+  bigtruckc: { name: 'Duża zamknięta',       cfg: 'bigtruck', tech: 'duze',      box: 'closed', road: true },
+  van:       { name: 'Furgonetka',           cfg: 'van',      tech: 'narzedzia', box: 'closed', road: true },
+  bus:       { name: 'Autobus',              cfg: 'bus',      tech: 'autobus',   road: true },
+  train:     { name: 'Pociąg',               cfg: 'train',    tech: 'kolej' },
 };
+const BOX_NAME = { open: 'otwartą skrzynią', closed: 'zamkniętą skrzynią' };
 
 /**
  * The investment tree. spawn: industries placed on the map when bought (far: how far out).
  * Columns and rows place it on the tree panel.
  */
 const TECH = [
-  { id: 'drewno',   name: 'Drewno',            cost: 0,     req: [],                col: 0, row: 1, owned: true,
+  // Wood and company basics
+  { id: 'drewno',   name: 'Drewno',            cost: 0,     req: [],                 col: 0, row: 0, owned: true,
     desc: 'Las → Tartak → Miasto. Twój pierwszy łańcuch.' },
-  { id: 'magazyn',  name: 'Magazyn na drewno', cost: 3000,  req: ['drewno'],        col: 1, row: 0,
-    desc: 'Ulepszenie budynku: ×3 miejsca na towar i szybszy załadunek. Kup je w panelu budynku.' },
-  { id: 'autobus',  name: 'Autobus pracowniczy', cost: 4000, req: ['drewno'],       col: 1, row: 1,
-    desc: 'Autobus wozi ludzi z miasta lub osiedla do zakładu (do +60% produkcji) albo między osiedlami.' },
-  { id: 'zywnosc',  name: 'Żywność',           cost: 5500,  req: ['drewno'],        col: 1, row: 2,
-    desc: 'Farma → Młyn → Piekarnia (mąka + drewno na opał) → Miasto. Chleb przyspiesza rozrost miasta.',
-    spawn: ['farma', 'mlyn', 'piekarnia'] },
-  { id: 'wegiel',   name: 'Węgiel',            cost: 8000,  req: ['drewno'],        col: 2, row: 1,
-    desc: 'Kopalnia węgla → Elektrownia. Węgiel przyda się też w hutach i cementowni.',
-    spawn: ['kopalnia', 'elektrownia'] },
-  { id: 'duze',     name: 'Duże ciężarówki',   cost: 7000,  req: ['magazyn'],       col: 2, row: 0,
-    desc: 'Ciężarówka z naczepą: 22 jednostki naraz.' },
-  { id: 'meble',    name: 'Meble',             cost: 11000, req: ['wegiel'],        col: 3, row: 0,
+  { id: 'magazyn',  name: 'Magazyn',           cost: 3000,  req: ['drewno'],         col: 1, row: 0,
+    desc: 'Stawiasz magazyny w mieście. Na start jeden towar; ulepszenia: więcej towarów, potem własne trasy.' },
+  { id: 'duze',     name: 'Duże ciężarówki',   cost: 7000,  req: ['magazyn'],        col: 2, row: 0,
+    desc: 'Duża otwarta i duża zamknięta: 22 jednostki naraz. Kupujesz je w garażu.' },
+  { id: 'meble',    name: 'Meble',             cost: 11000, req: ['duze'],           col: 3, row: 0,
     desc: 'Tartak → Meblarnia (2 deski = 1 mebel) → Miasto.', spawn: ['meblarnia'] },
-  { id: 'kolej',    name: 'Kolej',             cost: 16000, req: ['wegiel'],        col: 3, row: 1,
-    desc: 'Dwie stacje i tory układane same. Pociąg wiezie 60 jednostek i omija korki.' },
-  { id: 'cement',   name: 'Cement',            cost: 15000, req: ['wegiel'],        col: 3, row: 2,
-    desc: 'Kamieniołom → Cementownia (kamień + węgiel) → Sklep budowlany. Dostawy dobudowują miasto.',
-    spawn: ['kamieniolom', 'cementownia', 'sklep'] },
-  { id: 'zelazo',   name: 'Żelazo i zsyp rudy',cost: 20000, req: ['kolej'],         col: 4, row: 1,
-    desc: 'Kopalnia rudy → Huta (ruda + węgiel → żelazo). Zsyp rudy: ulepszenie kopalni rudy.',
-    spawn: ['ruda', 'huta'] },
-  { id: 'stal',     name: 'Stal',              cost: 26000, req: ['zelazo'],        col: 5, row: 1,
-    desc: 'Huta → Stalownia (żelazo → stal).', spawn: ['stalownia'] },
-  { id: 'narzedzia',name: 'Narzędzia',         cost: 32000, req: ['stal', 'meble'], col: 6, row: 0,
-    desc: 'Stalownia → Narzędziownia → Meblarnia (+50%) lub Sklep budowlany. Odblokowuje furgonetkę.',
-    spawn: ['narzedziownia', 'sklep'] },
-  { id: 'szklo',    name: 'Szkło i okna',      cost: 36000, req: ['cement', 'meble'], col: 5, row: 2,
-    desc: 'Piaskownia → Huta szkła (piasek + węgiel) → Stolarnia okien (szkło + deski) → Sklep budowlany.',
-    spawn: ['piaskownia', 'hutaszkla', 'okna', 'sklep'] },
+  { id: 'autobus',  name: 'Autobus',           cost: 4000,  req: ['drewno'],         col: 1, row: 1,
+    desc: 'Autobus wozi ludzi z miasta lub osiedla do zakładu (do +60% produkcji) albo między osiedlami.' },
+  // Coal and steel, stage by stage
+  { id: 'wegiel',   name: 'Węgiel',            cost: 8000,  req: ['drewno'],         col: 2, row: 1,
+    desc: 'Kopalnia węgla → Elektrownia. Węgiel przyda się też w hutach i cementowni.', spawn: ['kopalnia', 'elektrownia'] },
+  { id: 'kolej',    name: 'Kolej',             cost: 16000, req: ['wegiel'],         col: 3, row: 1,
+    desc: 'Dwie stacje i tory układane same. Pociąg wiezie 60 jednostek dowolnego towaru.' },
+  { id: 'zelazo',   name: 'Stal I: ruda i huta', cost: 14000, req: ['kolej'],        col: 4, row: 1,
+    desc: 'Kopalnia rudy → Huta (ruda + węgiel → żelazo) → Sklep budowlany. Zsyp rudy: ulepszenie kopalni.', spawn: ['ruda', 'huta', 'sklep'] },
+  { id: 'stal',     name: 'Stal II: stalownia', cost: 22000, req: ['zelazo'],        col: 5, row: 1,
+    desc: 'Huta → Stalownia (żelazo → stal) → Sklep budowlany.', spawn: ['stalownia'] },
+  { id: 'narzedzia',name: 'Stal III: narzędzia', cost: 30000, req: ['stal', 'meble'], col: 6, row: 1,
+    desc: 'Stalownia → Narzędziownia → Meblarnia (+50%) lub Sklep. Odblokowuje furgonetkę.', spawn: ['narzedziownia'] },
+  // Food
+  { id: 'zywnosc',  name: 'Żywność I: farma i młyn', cost: 3500, req: ['drewno'],    col: 1, row: 2,
+    desc: 'Farma → Młyn (zboże → mąka) → Miasto.', spawn: ['farma', 'mlyn'] },
+  { id: 'piekarnia',name: 'Żywność II: piekarnia', cost: 7000, req: ['zywnosc'],    col: 2, row: 2,
+    desc: 'Młyn → Piekarnia (mąka + drewno na opał) → Miasto. Chleb przyspiesza rozrost.', spawn: ['piekarnia'] },
+  // Building materials
+  { id: 'cement',   name: 'Cement I: kamieniołom', cost: 6000, req: ['wegiel'],     col: 3, row: 2,
+    desc: 'Kamieniołom → Sklep budowlany (kamień). Dostawy do sklepu dobudowują miasto.', spawn: ['kamieniolom', 'sklep'] },
+  { id: 'cementownia', name: 'Cement II: cementownia', cost: 12000, req: ['cement'], col: 4, row: 2,
+    desc: 'Kamieniołom → Cementownia (kamień + węgiel → cement) → Sklep budowlany.', spawn: ['cementownia'] },
+  { id: 'szklo',    name: 'Szkło I: piaskownia', cost: 9000, req: ['wegiel'],       col: 3, row: 3,
+    desc: 'Piaskownia → Sklep budowlany (piasek).', spawn: ['piaskownia', 'sklep'] },
+  { id: 'hutaszkla',name: 'Szkło II: huta szkła', cost: 16000, req: ['szklo'],      col: 4, row: 3,
+    desc: 'Piaskownia → Huta szkła (piasek + węgiel → szkło) → Sklep budowlany.', spawn: ['hutaszkla'] },
+  { id: 'okna',     name: 'Szkło III: okna',   cost: 26000, req: ['hutaszkla'],      col: 5, row: 3,
+    desc: 'Huta szkła → Stolarnia okien (szkło + deski → okna) → Sklep budowlany.', spawn: ['okna'] },
+  // Paper
+  { id: 'papier',   name: 'Papier I: papiernia', cost: 5000, req: ['drewno'],       col: 1, row: 4,
+    desc: 'Las → Papiernia (drewno → papier) → Miasto.', spawn: ['papiernia'] },
+  { id: 'ksiazki',  name: 'Papier II: książkarnia', cost: 10000, req: ['papier'],   col: 2, row: 4,
+    desc: 'Papiernia → Książkarnia (2 papiery → książki) → Miasto.', spawn: ['ksiazkarnia'] },
+  { id: 'biblioteka', name: 'Papier III: biblioteka', cost: 18000, req: ['ksiazki'], col: 3, row: 4,
+    desc: 'Biblioteka w mieście płaci za książki o połowę więcej i przyspiesza rozrost.', spawn: ['biblioteka'] },
 ];
 
 /**
@@ -113,15 +140,19 @@ const TECH = [
  * Shown with progress when progress(S) is given.
  */
 const GOALS = [
-  { text: 'Kliknij Las, potem Tartak: pierwsza trasa', reward: 0,
+  { text: 'Postaw garaż w mieście (przycisk Garaż na dole)', reward: 0,
+    test: S => S.industries.some(i => i.def.garage) },
+  { text: 'Kliknij garaż i kup ciężarówkę otwartą', reward: 0,
+    test: S => S.vehicles.some(v => v.kind === 'truck') || S.industries.some(i => i.def.garage && i.fleet.truck > 0) },
+  { text: 'Las → Tartak: pierwsza trasa', reward: 0,
     test: S => S.routes.some(r => r.from.type === 'las' && r.to.type === 'tartak') },
-  { text: 'Kliknij Tartak, potem Rynek: deski do miasta', reward: 500,
+  { text: 'Tartak → Rynek: deski do miasta', reward: 500,
     test: S => S.routes.some(r => r.from.type === 'tartak' && r.to.type === 'rynek') },
   { text: 'Dostarcz 20 desek do miasta', reward: 1500, goal: 20,
     progress: S => S.delivered.rynek_deski || 0 },
   { text: 'Otwórz drzewko inwestycji (T) i kup pierwszą inwestycję', reward: 1000,
     test: S => TECH.filter(t => S.tech[t.id]).length > 1 },
-  { text: 'Dodaj drugi pojazd do trasy (+ na liście tras)', reward: 800,
+  { text: 'Kup drugą ciężarówkę i dodaj ją do trasy (+ na liście tras)', reward: 800,
     test: S => S.routes.some(r => r.vehicles.length >= 2) },
   { text: 'Odblokuj Węgiel', reward: 2000, test: S => !!S.tech.wegiel },
   { text: 'Dostarcz 40 węgla do elektrowni', reward: 3000, goal: 40,

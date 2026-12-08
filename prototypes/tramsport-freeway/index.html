@@ -42,6 +42,13 @@
   #panel button.accent { width: 100%; margin: 6px 0; }
   #bottom { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); padding: 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: calc(100vw - 40px); }
   #vbar { display: flex; gap: 6px; } .vbtn { display: flex; align-items: center; gap: 4px; } .vbtn.locked { opacity: .45; }
+  .vbtn.build { margin-left: 10px; border-color: #d9b48c; }
+  #hud > #radial { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+  .rb { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 10px; border-radius: 16px; background: rgba(255, 251, 244, 0.96); box-shadow: 0 4px 16px rgba(80, 60, 40, 0.22); white-space: nowrap; font-weight: 700; font-size: 14px; }
+  .rb .ic { margin: 0; } .rb i { font-style: normal; font-weight: 400; color: var(--soft); font-size: 13px; }
+  .rb:hover { background: #fff1e2; } .rb.dis { opacity: .55; } .rb.mid { left: 0; top: 0; padding: 4px; border-radius: 50%; }
+  #fleet { display: flex; align-items: center; gap: 4px; margin-left: 10px; font-size: 14px; color: var(--soft); } #fleet .ic { width: 20px; height: 20px; }
+  .node .cost { display: flex; justify-content: space-between; align-items: center; } .node .nc .ic { margin: 0 0 0 1px; }
   #hint { font-size: 15px; color: var(--ink); text-align: center; }
   #toasts { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none !important; }
   .toast { background: var(--card); padding: 8px 16px; border-radius: 12px; box-shadow: 0 4px 16px rgba(80,60,40,.15); font-size: 15px; transition: opacity .6s, transform .6s; }
@@ -57,8 +64,8 @@
   .treehead { display: flex; align-items: center; gap: 16px; } .treehead h2 { margin: 0; } .treehead button { margin-left: auto; }
   #treeBody { position: relative; margin-top: 10px; }
   #treeBody .links { position: absolute; left: 0; top: 0; }
-  .node { position: absolute; width: 158px; height: 162px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; padding: 8px 10px; border-radius: 14px; background: #fff; border: 2px solid var(--line); cursor: pointer; font-size: 14px; }
-  .node p { margin: 4px 0; color: var(--soft); font-size: 14px; line-height: 1.2; flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; } .node b { font-size: 15px; } .node .cost { font-weight: 700; }
+  .node { position: absolute; width: 152px; height: 116px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; padding: 8px 10px; border-radius: 14px; background: #fff; border: 2px solid var(--line); cursor: pointer; font-size: 14px; }
+  .node p { margin: 4px 0; color: var(--soft); font-size: 14px; line-height: 1.2; flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .node b { font-size: 15px; } .node .cost { font-weight: 700; }
   .node.own { background: #e6f4dc; border-color: #7fb069; cursor: default; } .node.can { border-color: var(--acc); box-shadow: 0 0 0 3px rgba(240,138,93,.25); }
   .node.lock { opacity: .55; } .node.poor .cost { color: #b4513f; }
   #overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; }
@@ -82,7 +89,7 @@ const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.sp
 const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
 const W = 1280, H = 720;        // logical size (the 3D view fills the window)
 const TITLE = 'Tramsport Freeway';
-const CONTROLS = ['Klik: budynek-źródło, potem cel = trasa', 'Przeciągnij / strzałki / WASD: przesuwanie · kółko: zoom · Q/E: obrót',
+const CONTROLS = ['Klik na budynek: menu (stwórz trasę, ulepsz, usuń trasę); potem klik na cel', 'Przeciągnij / strzałki / WASD: przesuwanie · kółko: zoom · Q/E: obrót',
   'Spacja: pauza · 1/2/3: prędkość czasu · T: drzewko inwestycji · Esc: anuluj · M: dźwięk'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
@@ -160,7 +167,7 @@ function newMap() { CONFIG.seed = Math.floor(rng() * 1e9) + 1; params.delete('se
 function startGame() {
   scene = 'play'; showOverlay();
   R.view.azTarget = Math.round((R.view.azTarget - Math.PI / 4) / (Math.PI / 2)) * (Math.PI / 2) + Math.PI / 4;
-  toast('Kliknij Las, potem Tartak, aby wyznaczyć pierwszą trasę.', 'good');
+  toast('Postaw garaż w mieście (przycisk Garaż na dole), kup w nim ciężarówkę, potem kliknij Las → Stwórz trasę → Tartak.', 'good');
 }
 function showOverlay() {
   const o = $('#overlay');
@@ -199,7 +206,7 @@ const scenes = {
   },
   play: {
     update(dt) {
-      if (pressed('Escape')) { if (U.pending || U.sel || U.tree) { U.pending = null; U.sel = null; toggleTree(false); } else { scene = 'pause'; showOverlay(); } return; }
+      if (pressed('Escape')) { if (U.pending || U.sel || U.tree || U.radial || U.build) { U.pending = null; U.sel = null; U.radial = null; U.build = null; toggleTree(false); } else { scene = 'pause'; showOverlay(); } return; }
       if (pressed('Space') || pressed('KeyP')) { scene = 'pause'; showOverlay(); return; }
       if (pressed('Digit1')) S.speed = 1; if (pressed('Digit2')) S.speed = 2; if (pressed('Digit3')) S.speed = 3;
       if (pressed('KeyT')) toggleTree();
