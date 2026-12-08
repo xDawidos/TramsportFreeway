@@ -4,23 +4,25 @@
 <!-- Date: 2026-12-08 -->
 <html lang="pl">
 <head>
+<link rel="stylesheet" href="vendor/lalezar.css">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tramsport Freeway</title>
 <style>
   :root { --ink: #3f3a36; --soft: #7d746b; --card: rgba(255, 251, 244, 0.9); --line: #e6ddcf; --acc: #c9603a; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: linear-gradient(#bfe4f2, #f8f1e4); }
-  body { font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", "Trebuchet MS", system-ui, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; font-size: 15px; user-select: none; }
+  body { font-family: "Lalezar", ui-rounded, "Trebuchet MS", system-ui, sans-serif; font-weight: 400; font-synthesis: none; letter-spacing: 0.02em; color: var(--ink); font-variant-numeric: tabular-nums; font-size: 15px; user-select: none; }
   canvas#game { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh; }
   .hidden { display: none !important; }
   .card { background: var(--card); border-radius: 16px; box-shadow: 0 6px 24px rgba(80, 60, 40, 0.14); backdrop-filter: blur(6px); }
+  .face { vertical-align: -0.2em; }
   button { font: inherit; font-size: 14px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; cursor: pointer; }
   button:hover { background: #fff4ea; } button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
   button.accent { background: var(--acc); color: #fff; border-color: var(--acc); }
   .ic { vertical-align: -4px; margin-right: 2px; }
   #hud { position: fixed; inset: 0; pointer-events: none; }
   #hud > * { pointer-events: auto; }
-  #top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 22px; padding: 8px 16px; }
+  #top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 22px; padding: 8px 16px; z-index: 30; }
   .stat { display: flex; flex-direction: column; min-width: 70px; } .stat .k { font-size: 14px; color: var(--soft); } .stat b { font-size: 19px; }
   b.neg { color: #d9534f; }
   .btns { margin-left: auto; display: flex; gap: 6px; }
@@ -97,6 +99,14 @@
   .gk.fold { cursor: pointer; user-select: none; } .gk.fold i { font-style: normal; display: inline-block; width: 12px; } .gk.fold:hover { color: var(--ink); }
   #zoomBox { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; padding: 4px; gap: 4px; }
   #zoomBox button { width: 38px; height: 38px; padding: 0; font-size: 22px; line-height: 1; border-radius: 10px; }
+  .route .fold { padding: 0 5px; margin-right: 4px; }
+  .rdet { margin: -2px 0 8px 22px; padding: 6px 8px; font-size: 13px; background: #faf6ef; border-radius: 10px; line-height: 1.45; }
+  .rdet .rv { margin-top: 3px; } .rdet .rv .ic { vertical-align: middle; } .rdet .rsum { margin-top: 5px; border-top: 1px solid #ece4d6; padding-top: 4px; }
+  .rdet .neg, #panel .neg { color: #c0392b; } .rdet .pos { color: #4f8a3a; } .rdet b { white-space: nowrap; }
+  #sndWrap { position: relative; }
+  #sndMenu { position: absolute; top: calc(100% + 8px); right: 0; width: 230px; padding: 10px 12px; z-index: 20; font-size: 14px; }
+  #sndMenu label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; }
+  #sndMenu input[type=range] { width: 120px; accent-color: #e07a5f; }
   #panel .picks { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
   .node.lock { opacity: .55; } .node.poor .cost { color: #b4513f; }
   #overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; }
@@ -149,23 +159,69 @@ addEventListener('pointerdown', () => startAudio());
 addEventListener('blur', () => down.clear());
 
 // ---- Audio: started on first input, mute on M --------------------------------------------
-let audio = null, muted = false;
+// Two buses under the master: sound effects (fxVol) and music (musVol, from tune.music_volume), each set in the sound menu.
+let audio = null, muted = false, fxVol = 1, musVol = null;
 function startAudio() {
   if (!audio) {
     const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)(); // a check may inject one
-    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
-    out.connect(ac.destination); audio = { ac, out };
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume; out.connect(ac.destination);
+    const fx = ac.createGain(); fx.gain.value = fxVol; fx.connect(out);
+    const mus = ac.createGain(); mus.gain.value = musicVol(); mus.connect(out);
+    const warm = ac.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 2200; warm.connect(mus);
+    const echo = ac.createDelay(1); echo.delayTime.value = 0.42; const fb = ac.createGain(); fb.gain.value = 0.32;
+    echo.connect(fb).connect(echo); echo.connect(warm);
+    audio = { ac, out, fx, mus, warm, echo };
+    startMusic();
   }
   if (audio.ac.state === 'suspended') audio.ac.resume();
 }
+const musicVol = () => musVol === null ? tune.music_volume : musVol;
 function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
-addEventListener('tune', () => setMuted(muted)); // the tweak panel (an add-on), when added, moved a value: the volume follows
+function setVolumes(music, fx) {
+  if (music !== undefined) musVol = music; if (fx !== undefined) fxVol = fx;
+  if (audio) { audio.mus.gain.setTargetAtTime(musicVol(), audio.ac.currentTime, 0.1); audio.fx.gain.setTargetAtTime(fxVol, audio.ac.currentTime, 0.05); }
+}
+addEventListener('tune', () => { setMuted(muted); setVolumes(); }); // the tweak panel (an add-on), when added, moved a value: the volume follows
+
+// ---- Music: slow pads under a sparse pentatonic melody, made as it plays -------------------------
+// Its own small random source, so the music never touches the game's seeded rng().
+let mSeed = 12345; const mrand = () => (mSeed = (mSeed * 1103515245 + 12345) % 2147483648) / 2147483648;
+const CHORDS = [[53, 57, 60, 64], [52, 55, 59, 64], [50, 57, 60, 65], [55, 59, 62, 69], [57, 60, 64, 67], [53, 57, 62, 64]];
+const PENTA = [72, 74, 76, 79, 81, 84, 86];
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+function padNote(m, t, dur, vol) {
+  const ac = audio.ac, g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 2.2); g.gain.setValueAtTime(vol, t + dur - 2.5); g.gain.linearRampToValueAtTime(0.0001, t + dur + 1.5);
+  for (const [type, det] of [['sine', 0], ['triangle', 5]]) { const o = ac.createOscillator(); o.type = type; o.frequency.value = hz(m); o.detune.value = det; o.connect(g); o.start(t); o.stop(t + dur + 1.6); }
+  g.connect(audio.warm);
+}
+function bell(m, t, vol) {
+  const ac = audio.ac, o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'sine'; o.frequency.value = hz(m);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0005, t + 2.6);
+  o.connect(g); g.connect(audio.warm); g.connect(audio.echo); o.start(t); o.stop(t + 2.7);
+}
+function startMusic() {
+  let next = audio.ac.currentTime + 0.5, k = 0;
+  const bar = 8; // seconds a chord lasts
+  const plan = () => {
+    if (!audio) return;
+    while (next < audio.ac.currentTime + 4) {
+      const ch = CHORDS[k % CHORDS.length];
+      ch.forEach(m => padNote(m, next, bar, 0.035));
+      padNote(ch[0] - 12, next, bar, 0.03);
+      for (let b = 0; b < 4; b++) if (mrand() < 0.55) bell(PENTA[Math.floor(mrand() * PENTA.length)] - (mrand() < 0.3 ? 12 : 0), next + b * 2 + mrand() * 0.8, 0.05);
+      next += bar; k++;
+    }
+  };
+  plan(); setInterval(plan, 1000);
+}
 function tone(freq, dur, type = 'sine', vol = 0.2, delay = 0) {
   if (!audio || muted) return;
   const t = audio.ac.currentTime + delay, o = audio.ac.createOscillator(), g = audio.ac.createGain();
   o.type = type; o.frequency.value = freq;
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur + 0.02);
+  o.connect(g).connect(audio.fx); o.start(t); o.stop(t + dur + 0.02);
 }
 /** Soft, wooden sounds in the cosy look: a coin on delivery, a chime on unlock. */
 function sfx(name) {

@@ -65,6 +65,19 @@ window.CONFIG = {
   wh_up1_cost: { value: 6000, min: 0, max: 50000, step: 250 },    // upgrade 1: more kinds and room
   wh_up2_cost: { value: 14000, min: 0, max: 80000, step: 250 },   // upgrade 2: ×3 room for each good
   wh_trucks: { value: 2, min: 0, max: 8, step: 1 },               // a warehouse's own trucks, bought with it (truck_cost each), fetching the goods the player marks
+  debt_step: { value: 1500, min: 100, max: 20000, step: 100 },    // each this much of debt stops one more truck (the newest first)
+  demolish_refund: { value: 0.5, min: 0, max: 1, step: 0.05 },   // share of a building's cost (with upgrades) paid back when it is pulled down
+  mood_base: { value: 50, min: 0, max: 100, step: 1 },            // a town's mood before what follows
+  mood_needs: { value: 35, min: 0, max: 100, step: 1 },           // added when yesterday's needs were all met (in part when part)
+  mood_bus: { value: 10, min: 0, max: 50, step: 1 },              // added while a bus serves the town
+  mood_jam: { value: 6, min: 0, max: 100, step: 0.5 },            // lost per unit of average jam on its streets
+  mood_jam_max: { value: 25, min: 0, max: 100, step: 1 },         // most a jam can take
+  mood_tower: { value: 1.5, min: 0, max: 10, step: 0.1 },         // lost per tower block (noise)
+  mood_hwy: { value: 0.5, min: 0, max: 10, step: 0.1 },           // lost per motorway tile in the town (noise)
+  mood_noise_max: { value: 15, min: 0, max: 100, step: 1 },       // most noise can take
+  signal_cost: { value: 300, min: 0, max: 5000, step: 50 },       // a rail signal
+  loop_cost: { value: 1200, min: 0, max: 20000, step: 100 },      // a passing loop over three straight rail tiles
+  music_volume: { value: 0.35, min: 0, max: 1, step: 0.05 },      // relaxing background music
   zoom_min: { value: 3, min: 1, max: 10, step: 0.5 },             // closest camera zoom (half the screen height in tiles)
   zoom_max: { value: 45, min: 20, max: 120, step: 1 },            // farthest camera zoom
   zoom_step: { value: 1.25, min: 1.05, max: 2, step: 0.05 },      // how much one press of + or - zooms
@@ -101,6 +114,11 @@ window.CONFIG = {
   load_up_levels: { value: 3, min: 0, max: 6, step: 1 },
   yard_cost: { value: 600, min: 0, max: 10000, step: 50 },        // a plant's own store, per tile (1x1 to 2x2)
   yard_store: { value: 25, min: 0, max: 200, step: 5 },           // units of room each store tile adds to the plant
+  park_cost: { value: 800, min: 0, max: 10000, step: 50 },        // a 1x1 car park beside a garage
+  park_slots: { value: 4, min: 1, max: 20, step: 1 },             // vehicles each car park adds to its garage
+  gate_cost: { value: 1500, min: 0, max: 20000, step: 100 },      // a company gate (1x1) beside a plant
+  gate_rate: { value: 8, min: 1, max: 100, step: 1 },             // units an hour one gate link passes for each good
+  gate_pay: { value: 0.6, min: 0, max: 1, step: 0.05 },           // share of the delivery price paid for goods passed through gates
   silo_cost: { value: 3000, min: 0, max: 30000, step: 250 },      // a grain silo built in a town: a warehouse for grain only
   silo_cap: { value: 120, min: 10, max: 800, step: 10 },          // grain a silo holds (×2 at level 2, ×3 at level 3)
   silo_up1_cost: { value: 4000, min: 0, max: 50000, step: 250 },  // silo upgrade 1: more room

@@ -836,6 +836,19 @@ function buildRails(S) {
     if (!any) piece(x + 0.5, 0.03, z + 0.5, 0.5, 0.03, 0.5, '#bfb3a1');
     if (isWater(S, i)) piece(x + 0.5, 0.0, z + 0.5, 0.9, 0.06, 0.9, '#a5835f');
     if (S.road[i]) for (const s of [-0.42, 0.42]) { piece(x + 0.5 + s, 0.2, z + 0.5, 0.05, 0.4, 0.05, '#f6f1e7'); piece(x + 0.5 + s, 0.38, z + 0.5, 0.06, 0.05, 0.06, '#e9573f'); }
+    const ax = (S.loop[i] || S.sig.has(i)) && railAxis(S, i);
+    if (S.loop[i] && !ax) piece(x + 0.5, 0.025, z + 0.5, 0.96, 0.03, 0.96, '#cfc3b0'); // a loop round a bend: a wide bed for both tracks
+    if (S.loop[i] && ax) { // a passing loop: a second track beside the first, joined at both ends
+      const along = ax === 'x', side = 0.34;
+      piece(x + 0.5 + (along ? 0 : side), 0.03, z + 0.5 + (along ? side : 0), along ? 1 : 0.34, 0.03, along ? 0.34 : 1, '#bfb3a1');
+      for (const s2 of [-0.12, 0.12]) piece(x + 0.5 + (along ? 0 : side + s2), 0.085, z + 0.5 + (along ? side + s2 : 0), along ? 1 : 0.035, 0.03, along ? 0.035 : 1, '#6f7278');
+      for (let k = 0; k < 3; k++) { const o = -0.33 + k * 0.33; piece(x + 0.5 + (along ? o : side), 0.06, z + 0.5 + (along ? side : o), along ? 0.07 : 0.4, 0.03, along ? 0.4 : 0.07, '#7a5a45'); }
+    }
+    if (S.sig.has(i)) { // a signal post on the side of the track, red over green
+      const along = ax !== 'z', px = x + 0.5 + (along ? 0 : -0.32), pz = z + 0.5 + (along ? -0.32 : 0);
+      piece(px, 0.25, pz, 0.05, 0.5, 0.05, '#6f7a84'); piece(px, 0.55, pz, 0.12, 0.2, 0.08, '#3d3a3a');
+      piece(px + (along ? 0 : 0.045), 0.6, pz + (along ? 0.045 : 0), 0.06, 0.05, 0.02, '#e9573f'); piece(px + (along ? 0 : 0.045), 0.52, pz + (along ? 0.045 : 0), 0.06, 0.05, 0.02, '#7fd17f');
+    }
   }
   R.rails = m.mesh(); R.groups.world.add(R.rails);
 }
@@ -918,6 +931,16 @@ function makeAttach(a, ind) {
     for (let k = 0; k < slots; k++) { const f = (k + 0.5) / slots - 0.5; box(g, long ? 0.26 : 0.5, 0.02, long ? 0.5 : 0.26, '#f2c14e', long ? f * (W - 0.3) : 0, 0.125, long ? 0 : f * (H - 0.3)); }
     add(g, new THREE.BoxGeometry(long ? W - 0.5 : 0.12, 0.05, long ? 0.12 : H - 0.5), '#3d3a3a', 0, 0.3, 0, long ? 0 : 0.25, 0, long ? 0.25 : 0);
     for (let k = 0; k < sp; k++) cyl(g, 0.05, 0.05, 0.04, 8, '#7fd17f', (long ? (k - 1) * 0.25 : 0), 0.68, (long ? 0 : (k - 1) * 0.25));
+  } else if (a.kind === 'park') { // a car park: asphalt, white bays, two parked trucks
+    box(g, 0.98, 0.04, 0.98, '#5b5f66', 0, 0, 0);
+    for (const x of [-0.25, 0, 0.25]) box(g, 0.025, 0.01, 0.7, '#ffffff', x, 0.04, 0);
+    for (const [x, col] of [[-0.125, '#e07a5f'], [0.125, '#4f8fb3']]) { box(g, 0.16, 0.14, 0.32, col, x, 0.05, 0.05); box(g, 0.16, 0.12, 0.12, '#e8e3d8', x, 0.05, -0.2); }
+  } else if (a.kind === 'gate') { // a company gate: a booth and a striped barrier
+    box(g, 0.98, 0.03, 0.98, '#c9c0ae', 0, 0, 0);
+    box(g, 0.26, 0.34, 0.26, '#efe3cf', -0.3, 0.03, -0.3); box(g, 0.3, 0.05, 0.3, ind.def.roof || '#8a5a44', -0.3, 0.37, -0.3);
+    box(g, 0.06, 0.28, 0.06, '#6f7a84', -0.3, 0.03, 0.1);
+    for (let k = 0; k < 5; k++) box(g, 0.14, 0.05, 0.05, k % 2 ? '#222222' : '#f2c14e', -0.2 + k * 0.14, 0.27, 0.1);
+    box(g, 0.06, 0.2, 0.06, '#6f7a84', 0.42, 0.03, 0.1);
   } else if (CARGO[ind.def.out] && CARGO[ind.def.out].bulk) {
     const col = CARGO[ind.def.out].color;
     for (let dz = 0; dz < H; dz++) for (let dx = 0; dx < W; dx++) {
@@ -944,6 +967,8 @@ function makePier() {
   return g;
 }
 function syncIndustries(S) {
+  // Buildings pulled down: their models go.
+  for (const [id, m] of R.indMeshes) if (!S.industries.includes(m.ind)) { R.groups.inds.remove(m.group); if (m.st) R.groups.inds.remove(m.st); R.indMeshes.delete(id); }
   for (const ind of S.industries) {
     const att = (ind.att || []).map(a => a.kind + a.tiles.join('.')).join('|') + (ind.lst ? 'L' + ind.lst.slots + ind.lst.speed : '');
     const key = ind.id + (ind.upgraded ? 'u' + ind.upgraded : '') + (ind.level ? 'l' + ind.level : '') + (ind.station >= 0 ? 's' + ind.station : '') + att + 'v' + (ind.var || 0) + 'x' + (ind.self || 0) + 'f' + (ind.fields || []).join('.');

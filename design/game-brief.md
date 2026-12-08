@@ -26,6 +26,9 @@ After play: dodaj rozwój miast za pomocą potrzeb. Podziel je na osada/wieś/wi
 After play: magazyn powinien mieć 2 autoamtyczne ciężarówki które zbierają zaznaczony przez gracza zasób do siebie. Można ulepszyć aby tych ciężarówek było więcej albo żeby zwiększały zasięg. Zasięg podstawowy to 7 kratek w każdą stronę. Zasięg miasta też nie powinien być okrągły tylko ma pokrywać kafelki mapy czyli ma być wielokątne ale tylko tak jak są kafelki
 After play: magazyn nie ma sensu. On ma zabierać dwie ciężarówki spoza limitu i ma automatycznie zbierać ze wszystkich produkcji w okolicy a nie tylko z koknretnego stanowiska + te trasy mają być niewidoczne w trasach gracza. Plus zmniejsz ruch samochodów o 5%.
 After play: nie wybór towaru ma zostać. Gracz ma wybierać jaki towar z automatu a ulepszenia dodają maksymalną pojemność i ilość składowanych surowców. Gracz też powinien móc decydować ile i czy w ogóle ileś ciężarówek ma jeździć automatycznie. Są one zakupowane z magazynem/silosem ale trzeba za nie płacić. Dodaj też opcję zoomowania mapy
+After play: dodaj rozwijanie tras. Jeżeli jest trasa np. tartak-> rynek to rozpiska ile ciężarówka zarabia  i ile kosztuje dziennie. Debert blokuje nowe zakupy do momentu spłaty jak się pogłębia to blokuje też pojedyńczo ciężarówki. Dodaj muzykę relaksującą i opcję zciszania. Można burzyć budynki postawione przez gracza- w zakładce budowy ikonka kuli do burzenia. Burzenie zwraca 50% kosztów. Pomysł 9 i 10 również dodaj.
+After play: dodaj ulepszenia. Dla garażu parking 1x1 dodaje  on 4 miejsca. Usuń z tej ikony informacyjnej po prawej stronie jak się otworzy okno przedsiębiorstwa guziki od ulepszeń mamy już je w innym miejscu. Ikonkę okna ulepszenia zmień na zieloną strzałkę w górę w czarnej ramce. Dodaj ulepszenie firmą wejście/wyjście jeżeli dwa takie wejścia drogą wewnętrzną to towary przechodzą bez ciężarówek
+After play: napis zadwololenie zmień na minkę od smutnej przez :/ i :) do :D ale w formie obrazków bez konkretnych liczb. Zmień czcionkę na Lalezar i zapisz całość.
 
 **Pitch:** Budujesz firmę transportową na losowej, izometrycznej wyspie — wyznaczasz trasy ciężarówek i pociągów między kopalniami, lasami i przetwórniami, a miasto wokół rośnie, korkuje się w godzinach szczytu i zmusza cię do poprawiania sieci.
 
@@ -113,3 +116,76 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - [x] Granice miast i zasięg magazynu biegną po krawędziach kafelków
 - [x] Ruch samochodów osobowych mniejszy o 5%
 - [x] Zoom mapy: przyciski + i − w prawym dolnym rogu, klawisze +/−, kółko myszy, dwa palce
+- [x] Rozwijane trasy: za pełny kurs, a dla każdego pojazdu zarobek dziś i wczoraj, utrzymanie na dzień i zysk; suma trasy za wczoraj
+- [x] Debet: blokuje zakupy do spłaty; każde kolejne $1500 długu zatrzymuje jedną ciężarówkę (najnowszą), która stoi przy zakładzie bez kosztów, aż dług spadnie
+- [x] Relaksująca muzyka (generowana na żywo) i menu dźwięku: głośność muzyki, głośność efektów, wyciszenie wszystkiego (M)
+- [x] Burzenie budynków gracza (Buduj → Budowa → Wyburz, ikona kuli): garaż, zajezdnia, magazyn, silos; zwrot 50% kosztów z ulepszeniami, trasy znikają, wolne pojazdy sprzedane
+- [x] Nastrój miast (0–100%): spełnione potrzeby i autobusy podnoszą, korki i hałas (wieżowce, autostrady) obniżają; rozrost ×0,5 do ×1,5
+- [x] Kolej: na torze tylko jeden pociąg w odcinku; sygnały dzielą linię (pociągi w jedną stronę jadą jeden za drugim), mijanki na 3 kratkach toru pozwalają minąć się pociągom z naprzeciwka
+- [x] Parking 1×1 przy garażu (Ulepsz): +4 miejsca na pojazdy za każdy
+- [x] Ulepszenia tylko w menu na budynku (Ulepsz, ikona: zielona strzałka w górę w czarnej ramce); panel po prawej jest tylko informacyjny
+- [x] Brama firmowa 1×1 (wejście/wyjście) przy zakładzie lub magazynie: dwie bramy połączone drogą wewnętrzną przekazują co godzinę do 8 szt. każdego towaru, który odbiorca przyjmuje, bez ciężarówek, za 60% ceny dostawy
+- [x] Zadowolenie miast jako minka (smutna, :/, :), :D), bez liczb: w oknie rynku i nad rynkiem; obok słownie, co cieszy, a co martwi
+- [x] Czcionka Lalezar w całym interfejsie (wbudowana, działa bez sieci)
+
+Łańcuchy (5 twoich + 8 nowych, zazębione):
+1. Drewno: Las → Tartak (deski) → Miasto; później deski → Meblarnia (meble) → Miasto
+2. Węgiel: Kopalnia węgla → Elektrownia (prąd = stały dochód)
+3. Stal: Kopalnia rudy → Zsyp rudy → Huta (ruda + węgiel → żelazo) → Stalownia (stal)
+4. Narzędzia: Stal → Narzędziownia → małym pojazdem do Meblarni (+wydajność) lub do Sklepu budowlanego
+5. Nowy — Żywność: Farma (zboże) → Młyn (mąka) → Piekarnia (mąka + drewno na opał → chleb) → Miasto (chleb przyspiesza rozrost miasta)
+6. Nowy — Cement: Kamieniołom → Cementownia (kamień + węgiel → cement) → Sklep budowlany (dostawy dobudowują miastu dzielnice)
+7. Nowy — Szkło i okna: Piaskownia → Huta szkła (piasek + węgiel → szkło) → Stolarnia okien (szkło + deski → okna) → Sklep budowlany
+8. Nowy — Papier: Las → Papiernia (drewno → papier) → Książkarnia (2 papier → książki) → Biblioteka w mieście (płaci za książki więcej) lub papier na Rynek
+9. Nowy — Węgiel drzewny: Las → Węglarnia (drewno → węgiel drzewny) → Rynek; zastępuje węgiel w elektrowni, hutach, cementowni i ceglarni, a drewno w piekarni
+10. Nowy — Cegła: Glinianka → Ceglarnia (glina + węgiel lub węgiel drzewny → cegła) → Sklep budowlany; potem Fabryka prefabrykatów (2 cegły + okno → prefabrykat) → Sklep budowlany
+11. Nowy — Ryby i mięso: Łowisko (nad wodą, z pomostem) lub Ranczo → Ubojnia (mięso) → Przetwórnia żywności (konserwy) → Sklep spożywczy
+12. Nowy — Nabiał: Ranczo (mleko surowe) → Mleczarnia (mleko) → Osiedle lub Sklep spożywczy, albo Piekarnia (mleko + mąka → słodkie wypieki) → Sklep spożywczy
+
+## Your systems
+- trasy od-do po losowych drogach — in the slice
+- losowa mapa i losowe przetwórnie — in the slice
+- rozrastające się miasto i drogi — in the slice
+- drzewko inwestycyjne (magazyn, autobus pracowniczy, nowe łańcuchy) — in the slice
+- samochody osobowe i korki — in the slice
+- czas i godziny szczytu — in the slice
+- chmury zamiast wody, rozrastająca się mapa — in the slice
+- osiedla przy zakładach i przewóz ludzi — in the slice
+- losowe nowe źródła i zakłady z czasem — in the slice
+- magazyn jako budynek z ulepszeniami i automatycznymi trasami — in the slice
+- okrągłe menu budynku (trasa, ulepsz, usuń trasę) — in the slice
+- garaż z kupnem ciężarówek, skrzynia otwarta i zamknięta — in the slice
+- etapy łańcuchów w drzewku i łańcuch papieru (papiernia → książkarnia → biblioteka) — in the slice
+- kolej — in the slice
+- budowa dróg przez gracza, rondo, światła na zakorkowanych skrzyżowaniach — in the slice
+- roboty drogowe z objazdami i drogi gry budowane odcinek po odcinku — in the slice
+- węgiel drzewny, cegła i prefabrykaty, silos na zboże — in the slice
+- znaki pierwszeństwa, wolne skrzyżowania, lepsze szukanie drogi z punktami przejazdu — in the slice
+- woda (rzeki, jeziora, morze z wyspami), mosty, autostrady ze zjazdami — in the slice
+- wiadukty nad autostradą, składy pociągów z wagonów, rozwijane menu budowy — in the slice
+- ryby, ranczo, mleczarnia, konserwy, słodkie wypieki, sklep spożywczy — in the slice
+- limit pojazdów w garażu, większa paka, zamknięta skrzynia od pierwszej takiej inwestycji — in the slice
+- ulepszenia zakładów: stacja załadunkowa, szybsze ładowanie, magazyn/silos przyzakładowy, droga wewnętrzna — in the slice
+- nazwa miasta i widok granic — in the slice
+- łańcuchy coraz bardziej zaawansowane (12 łańcuchów) — in the slice
+- poziomy miast z potrzebami, typy domów, drugi rynek, dzienne zapełnienie rynków — in the slice
+- zajezdnia autobusowa 2/5/7/9, TIR, rosnące złoża, samorozbudowa zakładów, wariacje zakładów — in the slice
+- rozwijane opisy inwestycji i zwijane misje — in the slice
+- własne ciężarówki magazynu (zaznaczony towar, ile jeździ, zasięg), granice po kafelkach, zoom — in the slice
+- rozliczenie tras, debet z blokadami, muzyka i głośność, burzenie, nastrój miast, sygnały i mijanki — in the slice
+- parkingi przy garażu, bramy firmowe połączone drogą wewnętrzną — in the slice
+- minki zadowolenia zamiast procentów, czcionka Lalezar — in the slice
+- przegrana — later
+
+## Out of scope
+- Transport wodny i lotniczy: add it as a feature
+- Przegrana / bankructwo: change it after play
+- Zapis gry między sesjami: change it after play *(guessed)*
+
+## Build order
+1. Wycinek: wyspa + miasto z ruchem i szczytami + łańcuch drewna z trasami od-do + pieniądze i cel.
+2. Drzewko inwestycji, węgiel/elektrownia, magazyn i autobus.
+3. Kolej, ruda → żelazo → stal → narzędzia, żywność, cement, szkło — wszystkie łańcuchy.
+4. Rozrost miasta, strojenie liczb w config.js.
+
+## Keep

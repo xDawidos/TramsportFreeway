@@ -16,3 +16,16 @@
   tool: "esbuild 0.28.2, one plain script for play from a file"
   date: 2026-12-08
   ships: true
+- path: vendor/lalezar.css
+  origin: licensed
+  source: {vendor: "The Lalezar Project Authors", product: "Lalezar (via @fontsource/lalezar 5.3.1, latin and latin-ext woff2 embedded as data URLs)", url: https://github.com/BornaIz/Lalezar}
+  licence: {id: OFL-1.1}
+  tool: "npm pack @fontsource/lalezar, then a short Python script embedding the woff2 files"
+  date: 2026-12-08
+  ships: true
+- path: vendor/lalezar-OFL.txt
+  origin: licensed
+  source: {vendor: "The Lalezar Project Authors", product: "Lalezar licence text", url: https://github.com/BornaIz/Lalezar}
+  licence: {id: OFL-1.1}
+  date: 2026-12-08
+  ships: true
