@@ -47,16 +47,20 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - Brak przegranej (you said).
 
 ## Features
-- [x] Losowa wyspa izometryczna (seed): teren, woda, las, złoża, miasto startowe z siatką dróg
-- [x] Losowo rozmieszczone przetwórnie; nowe pojawiają się wraz z odblokowaniem łańcucha
+- [x] Losowa mapa izometryczna nad morzem chmur, inna w każdej grze (seed 0 = losowy): teren, las, miasto startowe z siatką dróg
+- [x] Mapa się rozrasta: chmury cofają się co dzień i z każdą inwestycją, odsłaniając nowe ziemie
+- [x] Losowo rozmieszczone przetwórnie; nowe pojawiają się wraz z odblokowaniem łańcucha, a z czasem losowo kolejne źródła i zakłady otwartych łańcuchów (kilka lasów, tartaków…)
+- [x] Osiedla: przy nowych zakładach powstają osiedla z domami i przystankiem; rosną same i od chleba/mebli; autobus wozi ludzi z osiedla do zakładu lub do innego osiedla/miasta
 - [x] Trasy od-do: klik źródło → klik cel; ciężarówka szuka drogi po sieci ulic
 - [x] Widoczny ładunek na pojazdach, stany magazynów nad budynkami, ikony braku wejścia / pełnego wyjścia
-- [x] Zegar i dni z godzinami szczytu; auta mieszkańców jeżdżą dom↔praca i tworzą korki (pojazdy stoją w kolejce)
+- [x] Zegar i dni; auta mieszkańców jeżdżą dom↔praca, więcej rano i po południu, i tworzą korki (bez plakietki szczytu i licznika korków na ekranie)
 - [x] Rozrost miasta: nowe domy i ulice dobudowują się z czasem
 - [x] Drzewko inwestycji: 7 łańcuchów + ulepszenia — magazyn buforowy, autobus pracowniczy (+wydajność przetwórni), większa ciężarówka, mały pojazd dostawczy, kolej
 - [x] Kolej: stawiasz dwie stacje, tory kładą się same (koszt za kafel), pociąg wozi dużo naraz; na przejazdach auta czekają
 - [x] Pieniądze: przychód i koszty na ekranie ze źródłami, +$ unosi się z miejsca dostawy, podsumowanie dnia
 - [x] Cele: bliski / dzienny / główny zawsze na ekranie, „dzwonek” po ukończeniu
+
+After play: usuń info o godzinie szczytu i postępie korka. Zamiast wody i wyspy stwórz chmury. Wraz z postępem i pojawianiem się nowych placówek twórz wokół nich domy, aby też tworzyć transport ludzi. Miasta też mogą się powiększać. Pojawianie się punktów- tartaków, magazynów i innych przedsiębiorstw, dróg i domów ma być generowane losowo co grę. Z czasem ma pojawiać się więcej niż jedno źródło i przedsiębiorstwo a mapa ma się rozrastać.
 
 Łańcuchy (5 twoich + 3 nowe, zazębione):
 1. Drewno: Las → Tartak (deski) → Miasto; później deski → Meblarnia (meble) → Miasto
@@ -74,6 +78,9 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - drzewko inwestycyjne (magazyn, autobus pracowniczy, nowe łańcuchy) — in the slice
 - samochody osobowe i korki — in the slice
 - czas i godziny szczytu — in the slice
+- chmury zamiast wody, rozrastająca się mapa — in the slice
+- osiedla przy zakładach i przewóz ludzi — in the slice
+- losowe nowe źródła i zakłady z czasem — in the slice
 - kolej — in the slice
 - łańcuchy coraz bardziej zaawansowane (7 łańcuchów) — in the slice
 - przegrana — later

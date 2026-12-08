@@ -23,8 +23,6 @@
   #top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 22px; padding: 8px 16px; }
   .stat { display: flex; flex-direction: column; min-width: 70px; } .stat .k { font-size: 14px; color: var(--soft); } .stat b { font-size: 19px; }
   b.neg { color: #d9534f; }
-  .badge { background: #e9573f; color: #fff; border-radius: 99px; padding: 4px 12px; font-size: 14px; font-weight: 700; }
-  .meter { width: 90px; height: 10px; border-radius: 6px; background: #eee4d6; overflow: hidden; margin-top: 6px; } .meter i { display: block; height: 100%; width: 0; transition: width .4s; }
   .btns { margin-left: auto; display: flex; gap: 6px; }
   #left { position: absolute; top: 84px; left: 12px; width: 318px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 190px); }
   #goals { padding: 10px 14px; }
@@ -152,7 +150,8 @@ function sfx(name) {
 let scene, state, S, FIG = null;
 const SPEEDS = { 1: 1, 2: 2, 3: 4 };
 function reset() {
-  seed = Number(params.get('seed')) || CONFIG.seed;
+  // A new random map each game unless the address or config pins a seed (the choice of seed is not gameplay).
+  seed = Number(params.get('seed')) || CONFIG.seed || (Date.now() % 1000000007) + 1;
   S = newWorld(); state = S;
   resetRender(S);
   U.pending = U.sel = U.selRoute = null; U.labels.forEach(l => l.remove()); U.labels.clear();
@@ -167,7 +166,7 @@ function showOverlay() {
   const o = $('#overlay');
   if (scene === 'title') {
     o.className = 'show';
-    o.innerHTML = `<div class="card titlecard"><h1>${TITLE}</h1><div class="sub">Firma transportowa na losowej wyspie</div>
+    o.innerHTML = `<div class="card titlecard"><h1>${TITLE}</h1><div class="sub">Firma transportowa nad morzem chmur</div>
       <ul>${CONTROLS.map(c => `<li>${c}</li>`).join('')}</ul>
       <div class="row"><button class="accent go" id="goBtn">Zacznij grę (Enter)</button></div></div>`;
     $('#goBtn').onclick = () => startGame();
@@ -226,7 +225,8 @@ function handleCamera() {
   if (pressed('KeyQ')) R.view.azTarget -= Math.PI / 2; if (pressed('KeyE')) R.view.azTarget += Math.PI / 2;
   if (pressed('Equal') || pressed('NumpadAdd')) R.view.zoom = Math.max(4, R.view.zoom * 0.85);
   if (pressed('Minus') || pressed('NumpadSubtract')) R.view.zoom = Math.min(36, R.view.zoom / 0.85);
-  const v = R.view; v.tx = Math.max(S.N * 0.12, Math.min(S.N * 0.88, v.tx)); v.tz = Math.max(S.N * 0.12, Math.min(S.N * 0.88, v.tz));
+  const v = R.view, c = S.N / 2, r = S.landR + 2; // keep the view over the land, not lost in the clouds
+  v.tx = Math.max(c - r, Math.min(c + r, v.tx)); v.tz = Math.max(c - r, Math.min(c + r, v.tz));
 }
 
 // ---- Loop: fixed step, frame time clamped ---------------------------------------------

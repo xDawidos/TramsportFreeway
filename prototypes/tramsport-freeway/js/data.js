@@ -32,7 +32,7 @@ const CARGO = {
  * production. sink: takes cargo and pays, makes nothing. roof: the colour that tells it apart.
  */
 const INDUSTRY = {
-  rynek:      { name: 'Rynek (miasto)', sink: true, accepts: ['deski', 'meble', 'chleb'], roof: '#e98a6b' },
+  rynek:      { name: 'Rynek (miasto)', sink: true, settlement: true, accepts: ['deski', 'meble', 'chleb'], roof: '#e98a6b' },
   las:        { name: 'Las',          out: 'drewno', rate: 7, roof: '#7fa25a', primary: true },
   tartak:     { name: 'Tartak',       out: 'deski', inputs: { drewno: 1 }, rate: 8, roof: '#e5b45e' },
   meblarnia:  { name: 'Meblarnia',    out: 'meble', inputs: { deski: 2 }, rate: 3, boost: 'narzedzia', roof: '#c5926a' },
@@ -51,6 +51,7 @@ const INDUSTRY = {
   piaskownia: { name: 'Piaskownia',   out: 'piasek', rate: 10, roof: '#e3c98a', primary: true },
   hutaszkla:  { name: 'Huta szkła',   out: 'szklo', inputs: { piasek: 1, wegiel: 1 }, rate: 5, roof: '#8fcfe0' },
   okna:       { name: 'Stolarnia okien', out: 'okna', inputs: { szklo: 1, deski: 1 }, rate: 3, roof: '#5fb3cf' },
+  osiedle:    { name: 'Osiedle',      sink: true, settlement: true, accepts: ['chleb', 'meble'], roof: '#e0a35c' },
   stacja:     { name: 'Stacja',       station: true, roof: '#8d6e5a' },
 };
 // What each industry accepts: its recipe's inputs and its boost.
@@ -78,7 +79,7 @@ const TECH = [
   { id: 'magazyn',  name: 'Magazyn na drewno', cost: 3000,  req: ['drewno'],        col: 1, row: 0,
     desc: 'Ulepszenie budynku: ×3 miejsca na towar i szybszy załadunek. Kup je w panelu budynku.' },
   { id: 'autobus',  name: 'Autobus pracowniczy', cost: 4000, req: ['drewno'],       col: 1, row: 1,
-    desc: 'Autobus wozi pracowników z Rynku do zakładu: do +60% produkcji.' },
+    desc: 'Autobus wozi ludzi z miasta lub osiedla do zakładu (do +60% produkcji) albo między osiedlami.' },
   { id: 'zywnosc',  name: 'Żywność',           cost: 5500,  req: ['drewno'],        col: 1, row: 2,
     desc: 'Farma → Młyn → Piekarnia (mąka + drewno na opał) → Miasto. Chleb przyspiesza rozrost miasta.',
     spawn: ['farma', 'mlyn', 'piekarnia'] },

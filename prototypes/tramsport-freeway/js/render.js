@@ -288,6 +288,18 @@ function makeIndustry(type, upgraded) {
       for (let k = 0; k < 3; k++) box(g, 0.3, 0.3, 0.03, '#7cc3dd', 0.45, 0.04, 0.5 + k * 0.1);
       break;
     }
+    case 'osiedle': {
+      pad('#ece3d2');
+      box(g, 1.3, 0.03, 0.5, '#9a958c', 0, 0.04, 0.55); // the bus bay
+      for (const x of [-0.35, 0.35]) box(g, 0.04, 0.42, 0.04, '#6f7a84', x, 0.04, 0.2);
+      box(g, 0.86, 0.04, 0.36, roof, 0, 0.46, 0.12); box(g, 0.8, 0.32, 0.02, '#cfe8f0', 0, 0.1, -0.03);
+      box(g, 0.6, 0.06, 0.12, '#b88a5a', 0, 0.16, 0.12);
+      box(g, 0.04, 0.6, 0.04, '#6f7a84', 0.6, 0.04, 0.3); cyl(g, 0.12, 0.12, 0.03, 12, '#f2c14e', 0.6, 0.62, 0.3, Math.PI / 2);
+      cyl(g, 0.3, 0.34, 0.1, 12, '#d8d2c4', -0.35, 0.09, -0.5); cyl(g, 0.24, 0.24, 0.02, 12, '#9fd3de', -0.35, 0.15, -0.5);
+      cone(g, 0.22, 0.5, 6, '#7fb069', 0.45, 0.04, -0.5); cyl(g, 0.04, 0.05, 0.12, 5, '#8a6447', 0.45, 0.06, -0.5);
+      for (const [x, c] of [[-0.75, '#e07a5f'], [0.05, '#8fa9c1']]) { box(g, 0.12, 0.12, 0.12, c, x, 0.04, -0.15); }
+      break;
+    }
     case 'stacja': {
       box(g, 0.85, 0.08, 0.36, '#d9cfc0', 0, 0, 0);
       for (const x of [-0.3, 0.3]) box(g, 0.04, 0.3, 0.04, '#8d6e5a', x, 0.08, 0.05);
@@ -348,7 +360,7 @@ function resetRender(S) {
   R.view.zoom = Math.max(10, Math.min(22, spread * 1.0 + 4));
   updateCamera(); panBy(Math.min(180, R.canvasW * 0.14), -20); // centre it in the space the left cards leave free
   R.ground = R.roads = R.rails = R.treeMeshes = R.houseMeshes = null;
-  buildGround(S); buildWater(S);
+  R.cloudMeshes = null; buildClouds(S); S.dirty.land = true;
   for (const k in S.dirty) S.dirty[k] = true;
 }
 
@@ -381,33 +393,64 @@ class Merge {
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 function buildGround(S) {
+  if (R.ground) R.groups.world.remove(R.ground);
   const N = S.N, m = new Merge(), grass = ['#b4dc8e', '#bde39a', '#acd689', '#c4e6a2'], sand = ['#eedfb1', '#f1e5bc'];
-  const isLand = (x, z) => inMap(S, x, z) && S.tile[z * N + x] !== T_WATER;
+  const isLand = (x, z) => inMap(S, x, z) && S.tile[z * N + x] !== T_CLOUD;
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
-    const t = S.tile[z * N + x]; if (t === T_WATER) continue;
+    const t = S.tile[z * N + x]; if (t === T_CLOUD) continue;
     const h = hash(x, z), col = t === T_SAND ? sand[h < 0.5 ? 0 : 1] : grass[Math.floor(h * 4)];
     m.quad(V3(x, 0, z), V3(x + 1, 0, z), V3(x + 1, 0, z + 1), V3(x, 0, z + 1), col);
-    // Cliff sides where land meets water: earth bands down to the sea.
+    // Where the land meets the clouds: a grass lip and earth falling away under them.
     const sides = [[0, -1, V3(x + 1, 0, z), V3(x, 0, z)], [0, 1, V3(x, 0, z + 1), V3(x + 1, 0, z + 1)], [-1, 0, V3(x, 0, z), V3(x, 0, z + 1)], [1, 0, V3(x + 1, 0, z + 1), V3(x + 1, 0, z)]];
     for (const [dx, dz, a, b] of sides) {
       if (isLand(x + dx, z + dz)) continue;
-      const y1 = -0.18, y2 = -1.6;
+      const y1 = -0.14, y2 = -1.2;
       m.quad(a, b, V3(b.x, y1, b.z), V3(a.x, y1, a.z), t === T_SAND ? '#e6d29d' : '#93bd73', '#c9a27e');
       m.quad(V3(a.x, y1, a.z), V3(b.x, y1, b.z), V3(b.x, y2, b.z), V3(a.x, y2, a.z), '#c9a27e', '#9c7a5c');
     }
   }
   R.ground = m.mesh({ side: THREE.DoubleSide }); R.groups.world.add(R.ground);
 }
-function buildWater(S) {
-  const N = S.N, size = N * 4, seg = 48, g = new THREE.PlaneGeometry(size, size, seg, seg); g.rotateX(-Math.PI / 2);
-  const pos = g.attributes.position, cols = [], near = new THREE.Color('#a6e6df'), far = new THREE.Color('#6cbfd6'), c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const d = Math.hypot(pos.getX(i), pos.getZ(i)) / (N * 0.9);
-    c.copy(near).lerp(far, Math.min(1, Math.max(0, d - 0.3))); cols.push(c.r, c.g, c.b);
+/**
+ * The sea of clouds: a soft floor far below, a thick bank of puffs hugging the land's edge and
+ * scattered big puffs further out. Rebuilt when the clouds draw back.
+ */
+function buildClouds(S) {
+  if (!R.cloudFloor) {
+    const N = S.N, size = N * 6, g = new THREE.PlaneGeometry(size, size, 40, 40); g.rotateX(-Math.PI / 2);
+    const pos = g.attributes.position, cols = [], a = new THREE.Color('#fbfbff'), b = new THREE.Color('#dfe6f5'), c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) { const n = hash(i, 3); c.copy(a).lerp(b, n * 0.8); cols.push(c.r, c.g, c.b); pos.setY(i, (hash(i, 9) - 0.5) * 0.6); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();
+    R.cloudFloor = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+    R.cloudFloor.position.set(N / 2, -1.35, N / 2); R.cloudFloor.receiveShadow = true;
+    R.cloudGeo = new THREE.IcosahedronGeometry(1, CHEAP ? 1 : 3);
+    R.cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#e8eefc', emissiveIntensity: 0.3 });
   }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  const w = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.93 }));
-  w.position.set(N / 2, -0.32, N / 2); w.receiveShadow = true; R.groups.world.add(w); R.water = w;
+  if (R.cloudFloor.parent !== R.groups.world) R.groups.world.add(R.cloudFloor);
+  if (R.cloudMeshes) R.cloudMeshes.forEach(m => { R.groups.world.remove(m); m.dispose(); });
+  const N = S.N, dist = new Uint8Array(N * N).fill(255), q = [];
+  // Distance of every cloud tile to the land, out to 6 tiles.
+  for (let i = 0; i < N * N; i++) if (S.tile[i] !== T_CLOUD) { dist[i] = 0; q.push(i); }
+  for (let h = 0; h < q.length; h++) {
+    const t = q[h], d = dist[t]; if (d >= 6) continue; const x = t % N, z = (t / N) | 0;
+    for (const [dx, dz] of DIRS) { const n = (z + dz) * N + x + dx; if (inMap(S, x + dx, z + dz) && dist[n] > d + 1) { dist[n] = d + 1; q.push(n); } }
+  }
+  const list = [];
+  for (let z = -8; z < N + 8; z++) for (let x = -8; x < N + 8; x++) {
+    const inside = inMap(S, x, z), d = inside ? dist[z * N + x] : 255; if (d === 0) continue;
+    const r1 = hash(x, z, 21), r2 = hash(x, z, 22), r3 = hash(x, z, 23);
+    if (d <= 2) { // the bank along the shore: dense, low, swallowing the earth sides
+      for (let k = 0; k < 2; k++) list.push({ x: x + 0.2 + hash(x, z, 30 + k) * 0.6, z: z + 0.2 + hash(x, z, 40 + k) * 0.6, y: -0.55 + r1 * 0.3 - d * 0.12, s: 0.55 + r2 * 0.4 + d * 0.1 });
+    } else if (d <= 6) {
+      if (r3 < 0.55) list.push({ x: x + r1, z: z + r2, y: -0.7 + r3 * 0.4, s: 0.8 + r2 * 0.7 });
+    } else if (r3 < 0.1) {
+      list.push({ x: x + r1, z: z + r2, y: -0.8 + r1 * 0.5, s: 1.2 + r2 * 1.3 });
+    }
+  }
+  const m = new THREE.InstancedMesh(R.cloudGeo, R.cloudMat, Math.max(1, list.length)), o = new THREE.Object3D();
+  list.forEach((p, k) => { o.position.set(p.x, p.y, p.z); o.scale.set(p.s, p.s * 0.62, p.s); o.rotation.set(0, p.x * 1.7 + p.z, 0); o.updateMatrix(); m.setMatrixAt(k, o.matrix); });
+  m.count = list.length; m.receiveShadow = true; m.frustumCulled = false;
+  R.groups.world.add(m); R.cloudMeshes = [m];
 }
 
 function buildRoads(S) {
@@ -647,13 +690,15 @@ function syncFrames(list) {
 /** Draws the world. */
 function render3D(S, dtReal) {
   fitCanvas();
+  if (S.dirty.land) { buildGround(S); buildClouds(S); S.dirty.land = false; }
   if (S.dirty.roads) { buildRoads(S); S.dirty.roads = false; }
   if (S.dirty.rails) { buildRails(S); S.dirty.rails = false; }
   if (S.dirty.trees) { buildTrees(S); S.dirty.trees = false; }
   if (S.dirty.houses) { buildHouses(S); S.dirty.houses = false; }
   if (S.dirty.inds) { syncIndustries(S); S.dirty.inds = false; }
   syncVehicles(S); stepSmoke(S, dtReal); applyLight(S); updateCamera();
-  R.water.position.y = -0.32 + Math.sin(performance.now() / 1400) * 0.015;
+  const bob = Math.sin(performance.now() / 2200) * 0.04;
+  if (R.cloudMeshes) R.cloudMeshes[0].position.y = bob; R.cloudFloor.position.y = -1.35 - bob;
   R.renderer.render(R.scene, R.camera);
 }
 

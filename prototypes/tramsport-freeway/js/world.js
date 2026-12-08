@@ -5,7 +5,7 @@
 // the town that grows, money, goals. Runs on the fixed step; reads tune.* live; rng() only.
 'use strict';
 
-const T_WATER = 0, T_GRASS = 1, T_SAND = 2;
+const T_CLOUD = 0, T_GRASS = 1, T_SAND = 2; // T_CLOUD: land still under the clouds
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // +x, +z, -x, -z
 
 // ---------------------------------------------------------------------------------------------
@@ -72,51 +72,69 @@ function astar(S, start, goalTile, cost, goalFn) {
 // ---------------------------------------------------------------------------------------------
 // World creation
 
-/** Builds a fresh map from the current seed. */
+/** Builds a fresh map from the current seed: a patch of land in a sea of clouds that grows. */
 function newWorld() {
   const N = tune.map_size, S = {
     N, tile: new Uint8Array(N * N), trees: new Uint8Array(N * N), road: new Uint8Array(N * N),
     rail: new Uint8Array(N * N), occ: new Int32Array(N * N), house: new Int32Array(N * N),
-    industries: [], houses: [], routes: [], vehicles: [], cars: [],
+    landV: new Float32Array(N * N), treePlan: new Uint8Array(N * N), landR: tune.land_start,
+    industries: [], houses: [], routes: [], vehicles: [], cars: [], towns: [],
     money: tune.start_money, time: 0, day: 1, lastHour: -1, speed: 1,
     tech: {}, goalIdx: 0, delivered: {}, made: {}, today: { inc: 0, exp: 0, by: {} },
     yesterday: null, dailyGoal: tune.daily_goal_base, dailyDone: false,
-    town: { cx: N >> 1, cz: N >> 1, radius: 9, growth: 0, pop: 0 },
-    pathCache: new Map(), junction: new Map(), crossBusy: new Set(),
-    floaters: [], toasts: [], sfx: [], dirty: { roads: true, rails: true, houses: true, trees: true, inds: true },
+    town: { cx: N >> 1, cz: N >> 1, radius: 9, growth: 0, pop: 0, name: 'Miasto', main: true, maxR: N * 0.45 },
+    pathCache: new Map(), junction: new Map(), crossBusy: new Set(), pop: 0, spawnIn: 0,
+    floaters: [], toasts: [], sfx: [], dirty: { roads: true, rails: true, houses: true, trees: true, inds: true, land: true },
     nextId: 1, unlocks: 0, won: false, valuePeak: 0, carAcc: 0,
   };
+  S.towns.push(S.town);
   for (const t of TECH) if (t.owned) S.tech[t.id] = true;
-  const c = N / 2, nA = makeNoise(N, 9), nB = makeNoise(N, 4), nF = makeNoise(N, 6);
-  // Island shape: a noisy disc; only the piece joined to the centre stays.
+  const c = N / 2, nA = makeNoise(N, 11), nB = makeNoise(N, 4), nF = makeNoise(N, 6);
+  // Where land comes out of the clouds: a noisy distance from the centre; land is everything
+  // under the current radius that joins the centre. The edge of the world stays cloud.
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
-    const r = Math.hypot(x + 0.5 - c, z + 0.5 - c) / (N / 2);
-    const v = r + (nA(x, z) - 0.5) * 0.42 + (nB(x, z) - 0.5) * 0.12;
-    S.tile[z * N + x] = v < 0.8 ? (v > 0.74 ? T_SAND : T_GRASS) : T_WATER;
+    const i = z * N + x, edge = Math.min(x, z, N - 1 - x, N - 1 - z);
+    S.landV[i] = edge < 3 ? 1e6 : Math.hypot(x + 0.5 - c, z + 0.5 - c) + (nA(x, z) - 0.5) * 16 + (nB(x, z) - 0.5) * 5;
+    const f = nF(x + 31, z + 17);
+    S.treePlan[i] = f > 0.63 ? 1 + Math.floor(rng() * 3) : rng() < 0.025 ? 1 : 0;
   }
-  const keep = new Uint8Array(N * N), q = [(c | 0) * N + (c | 0)]; keep[q[0]] = 1;
-  while (q.length) {
-    const t = q.pop(), x = t % N, z = (t / N) | 0;
-    for (const [dx, dz] of DIRS) { const n = (z + dz) * N + x + dx; if (x + dx >= 0 && z + dz >= 0 && x + dx < N && z + dz < N && !keep[n] && S.tile[n]) { keep[n] = 1; q.push(n); } }
-  }
-  for (let i = 0; i < N * N; i++) if (!keep[i]) S.tile[i] = T_WATER;
-  // Forests: clumps where the forest noise is high.
-  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
-    const i = z * N + x, f = nF(x + 31, z + 17);
-    if (S.tile[i] === T_GRASS && f > 0.63) S.trees[i] = 1 + Math.floor(rng() * 3);
-    else if (S.tile[i] === T_GRASS && rng() < 0.025) S.trees[i] = 1;
-  }
+  revealLand(S);
   buildTown(S);
-  placeIndustry(S, 'rynek', 0, 0, { at: [S.town.cx + 1, S.town.cz + 1] });
-  placeIndustry(S, 'las', tune.town_reserve + 1, tune.town_reserve + 8, { forest: true });
-  placeIndustry(S, 'tartak', tune.town_reserve, tune.town_reserve + 7);
-  fillHouses(S, 0.6);
+  placeIndustry(S, 'rynek', 0, 0, { at: [S.town.cx + 1, S.town.cz + 1] }).town = S.town;
+  placeIndustry(S, 'las', tune.town_reserve + 1, tune.town_reserve + 6, { forest: true });
+  placeIndustry(S, 'tartak', tune.town_reserve, tune.town_reserve + 5);
+  fillHouses(S, 0.6, S.town);
   S.lastHour = Math.floor(tune.start_hour);
+  S.spawnIn = tune.spawn_every * (0.6 + rng() * 0.8);
   return S;
 }
 
+/** Lifts land out of the clouds up to the current radius, joined to the centre. Returns tiles added. */
+function revealLand(S) {
+  const N = S.N, start = (N >> 1) * N + (N >> 1), seen = new Uint8Array(N * N), q = [start];
+  seen[start] = 1; let added = 0;
+  while (q.length) {
+    const t = q.pop(), x = t % N, z = (t / N) | 0;
+    if (S.tile[t] === T_CLOUD) { S.tile[t] = T_GRASS; S.trees[t] = S.treePlan[t]; added++; }
+    for (const [dx, dz] of DIRS) {
+      const n = (z + dz) * N + x + dx; if (!inMap(S, x + dx, z + dz) || seen[n]) continue;
+      if (S.tile[n] !== T_CLOUD || S.landV[n] < S.landR) { seen[n] = 1; q.push(n); }
+    }
+  }
+  if (added) S.dirty.land = S.dirty.trees = true;
+  return added;
+}
+/** The clouds draw back by some tiles. */
+function growLand(S, by) {
+  if (S.landR >= tune.land_max) return 0;
+  S.landR = Math.min(tune.land_max, S.landR + by);
+  const n = revealLand(S);
+  if (n > 20) S.toasts.push({ text: 'Chmury się rozstępują: nowe ziemie pod budowę' });
+  return n;
+}
+
 const inMap = (S, x, z) => x >= 0 && z >= 0 && x < S.N && z < S.N;
-const free = (S, i) => S.tile[i] !== T_WATER && !S.road[i] && !S.rail[i] && !S.occ[i] && !S.house[i];
+const free = (S, i) => S.tile[i] !== T_CLOUD && !S.road[i] && !S.rail[i] && !S.occ[i] && !S.house[i];
 function roadDegree(S, t) {
   const N = S.N, x = t % N, z = (t / N) | 0; let d = 0;
   for (const [dx, dz] of DIRS) if (inMap(S, x + dx, z + dz) && S.road[(z + dz) * N + x + dx]) d++;
@@ -133,7 +151,7 @@ function buildTown(S) {
       if (!inner && rng() > 0.55) continue;
       for (let s = a; s <= b; s++) {
         const x = axis ? cx + o : cx + s, z = axis ? cz + s : cz + o;
-        if (inMap(S, x, z) && S.tile[z * N + x] !== T_WATER) setRoad(S, z * N + x);
+        if (inMap(S, x, z) && S.tile[z * N + x] !== T_CLOUD) setRoad(S, z * N + x);
       }
     }
   }
@@ -148,13 +166,13 @@ function buildTown(S) {
 }
 
 /** Puts houses on free tiles beside roads inside the town radius. */
-function fillHouses(S, chance) {
-  const N = S.N, { cx, cz, radius } = S.town;
+function fillHouses(S, chance, T) {
+  const N = S.N, { cx, cz, radius } = T;
   for (let z = cz - radius; z <= cz + radius; z++) for (let x = cx - radius; x <= cx + radius; x++) {
     if (!inMap(S, x, z)) continue; const i = z * N + x;
     if (!free(S, i) || S.tile[i] !== T_GRASS || !besideRoad(S, i)) continue;
     const d = Math.hypot(x - cx, z - cz); if (d > radius) continue;
-    if (rng() < chance * (1 - d / (radius + 4))) addHouse(S, i, rng() < 0.3 ? 2 : 1);
+    if (rng() < chance * (1 - d / (radius + 4))) addHouse(S, i, rng() < 0.3 ? 2 : 1, T);
   }
 }
 function besideRoad(S, i) {
@@ -168,9 +186,9 @@ function roadBeside(S, i) {
 }
 const WALLS = ['#fbf6ec', '#f6e8d8', '#f3dcd4', '#e9eef0', '#f7efd2', '#e3ecdf'];
 const ROOFS = ['#e07a5f', '#d98c6c', '#8fa9c1', '#c96f63', '#a3b88f', '#e5a76a'];
-function addHouse(S, i, floors) {
+function addHouse(S, i, floors, T) {
   S.trees[i] = 0;
-  S.houses.push({ i, floors, wall: WALLS[Math.floor(rng() * WALLS.length)], roof: ROOFS[Math.floor(rng() * ROOFS.length)], rot: rng() < 0.5 ? 0 : 1, door: roadBeside(S, i) });
+  S.houses.push({ i, floors, town: T || S.town, wall: WALLS[Math.floor(rng() * WALLS.length)], roof: ROOFS[Math.floor(rng() * ROOFS.length)], rot: rng() < 0.5 ? 0 : 1, door: roadBeside(S, i) });
   S.house[i] = S.houses.length; S.dirty.houses = S.dirty.trees = true;
 }
 
@@ -179,7 +197,7 @@ function addHouse(S, i, floors) {
  * and joins its door to the road network with a new country road.
  */
 function placeIndustry(S, type, dMin, dMax, opt = {}) {
-  const N = S.N, { cx, cz } = S.town, maxR = N * 0.42;
+  const N = S.N, [cx, cz] = opt.near || [S.town.cx, S.town.cz], maxR = opt.near ? dMax + 3 : S.landR - 2;
   let best = null;
   for (let attempt = 0; attempt < 1500 && !best; attempt++) {
     let x, z;
@@ -192,8 +210,8 @@ function placeIndustry(S, type, dMin, dMax, opt = {}) {
     let ok = true, treeCount = 0;
     for (let dz = -1; dz <= 2 && ok; dz++) for (let dx = -1; dx <= 2 && ok; dx++) {
       const i = (z + dz) * N + x + dx, core = dx >= 0 && dz >= 0 && dx < 2 && dz < 2;
-      if (core && (!free(S, i) || S.tile[i] === T_WATER)) ok = false;
-      if (!core && (S.occ[i] || (S.tile[i] === T_WATER && !opt.at))) ok = false;
+      if (core && (!free(S, i) || S.tile[i] === T_CLOUD)) ok = false;
+      if (!core && (S.occ[i] || (S.tile[i] === T_CLOUD && !opt.at))) ok = false;
       treeCount += S.trees[i] ? 1 : 0;
     }
     if (!ok) continue;
@@ -202,13 +220,13 @@ function placeIndustry(S, type, dMin, dMax, opt = {}) {
     const ring = [[-1, 0], [-1, 1], [2, 0], [2, 1], [0, -1], [1, -1], [0, 2], [1, 2]];
     let door = -1;
     for (const [dx, dz] of ring) { const i = (z + dz) * N + x + dx; if (S.road[i]) { door = i; break; } }
-    if (door < 0) for (const [dx, dz] of ring) { const i = (z + dz) * N + x + dx; if (free(S, i) && S.tile[i] !== T_WATER) { door = i; break; } }
+    if (door < 0) for (const [dx, dz] of ring) { const i = (z + dz) * N + x + dx; if (free(S, i) && S.tile[i] !== T_CLOUD) { door = i; break; } }
     if (door < 0) { if (opt.at) break; continue; }
     best = { x, z, door };
   }
   if (!best) return null;
   const ind = { id: S.nextId++, type, def: INDUSTRY[type], x: best.x, z: best.z, door: best.door,
-    stock: {}, out: 0, workers: 0, upgraded: false, working: 0, prog: 0, noInput: false, full: false, station: -1, madeToday: 0 };
+    stock: {}, out: 0, workers: 0, town: null, upgraded: false, working: 0, prog: 0, noInput: false, full: false, station: -1, madeToday: 0 };
   for (const c of ind.def.accepts || []) ind.stock[c] = 0;
   S.industries.push(ind);
   for (let dz = 0; dz < 2; dz++) for (let dx = 0; dx < 2; dx++) {
@@ -228,7 +246,7 @@ function removeHouse(S, i) {
 function connectRoad(S, from) {
   if (S.road[from] && roadDegree(S, from) > 0) return;
   const N = S.N, cost = n => {
-    if (S.tile[n] === T_WATER || S.occ[n] || S.house[n]) return Infinity;
+    if (S.tile[n] === T_CLOUD || S.occ[n] || S.house[n]) return Infinity;
     if (S.road[n]) return 1;
     return (S.tile[n] === T_SAND ? 4 : 3) + (S.trees[n] ? 2 : 0) + (S.rail[n] ? 3 : 0);
   };
@@ -256,7 +274,7 @@ function placeStation(S, ind, toward) {
   let best = -1, bd = Infinity;
   for (const [dx, dz] of ring) {
     const x = ind.x + dx, z = ind.z + dz, i = z * N + x;
-    if (!inMap(S, x, z) || !free(S, i) || S.tile[i] === T_WATER) continue;
+    if (!inMap(S, x, z) || !free(S, i) || S.tile[i] === T_CLOUD) continue;
     const d = Math.hypot(x - toward.x, z - toward.z); if (d < bd) { bd = d; best = i; }
   }
   return best;
@@ -264,7 +282,7 @@ function placeStation(S, ind, toward) {
 /** A rail path between two station tiles over open land; crosses roads at level crossings. */
 function railPath(S, a, b) {
   return astar(S, a, b, n => {
-    if (S.tile[n] === T_WATER || S.occ[n] || S.house[n]) return Infinity;
+    if (S.tile[n] === T_CLOUD || S.occ[n] || S.house[n]) return Infinity;
     if (S.rail[n]) return 0.6;
     if (S.road[n]) return roadDegree(S, n) > 2 ? Infinity : 5;
     return 1 + (S.trees[n] ? 0.5 : 0) + (S.tile[n] === T_SAND ? 0.5 : 0);
@@ -282,8 +300,8 @@ const tileDist = (S, a, b) => Math.abs(a % S.N - b % S.N) + Math.abs(((a / S.N) 
 function routeCargo(S, from, to, kind) {
   if (from === to) return { err: 'To ten sam budynek' };
   if (kind === 'bus') {
-    if (from.type !== 'rynek') return { err: 'Autobus jeździ z Rynku do zakładu' };
-    if (!to.def.out) return { err: 'Autobus wozi pracowników do zakładu, który produkuje' };
+    if (!from.def.settlement) return { err: 'Autobus rusza z miasta albo osiedla' };
+    if (!to.def.out && !to.def.settlement) return { err: 'Autobus wozi ludzi do zakładu albo do innego miasta' };
     return { cargo: 'workers' };
   }
   const c = from.def.out;
@@ -449,7 +467,7 @@ function stepVehicle(S, v, lanes, dt) {
   if (v.state === 'load') {
     v.wait += dt;
     const cap = vcfg(v.kind, 'cap');
-    if (r.cargo === 'workers') v.amt = Math.min(cap, Math.max(4, S.town.pop / 6));
+    if (r.cargo === 'workers') v.amt = Math.min(cap, Math.max(4, townOf(S, r.from).pop / 6));
     else { const take = Math.min(rate, ind.out, cap - v.amt); if (take > 0) { v.amt += take; ind.out -= take; } }
     // Full, or half full after max_wait, or anything after three times that.
     const ready = v.amt >= cap - 1e-6 || (v.wait > tune.max_wait && v.amt >= cap * tune.min_load) || (v.wait > tune.max_wait * 3 && v.amt >= 1);
@@ -474,7 +492,8 @@ function unitPay(S, r) { return CARGO[r.cargo].price * tune.price_scale * (1 + r
 function deliver(S, r, amt) {
   const ind = r.to, c = r.cargo;
   let take = amt;
-  if (c === 'workers') { ind.workers = Math.min(30, ind.workers + amt); }
+  if (c === 'workers' && !ind.def.settlement) { ind.workers = Math.min(30, ind.workers + amt); }
+  else if (c === 'workers') townOf(S, ind).growth += amt * tune.growth_per_bread * 0.25; // visitors: a little growth
   else if (!ind.def.sink) { take = Math.max(0, Math.min(amt, storeCap(ind) - (ind.stock[c] || 0))); ind.stock[c] = (ind.stock[c] || 0) + take; }
   if (take <= 0) return 0;
   const key = ind.type + '_' + c;
@@ -483,7 +502,7 @@ function deliver(S, r, amt) {
   const pay = take * unitPay(S, r);
   S.money += pay; S.today.inc += pay; S.today.by[CARGO[c].name] = (S.today.by[CARGO[c].name] || 0) + pay;
   const T = S.town;
-  if (c === 'chleb') T.growth += take * tune.growth_per_bread;
+  if (c === 'chleb' || c === 'meble') townOf(S, ind).growth += take * tune.growth_per_bread;
   if (c === 'deski' && ind.type === 'rynek') T.growth += take * tune.growth_per_planks;
   if (ind.type === 'sklep') T.growth += take * tune.growth_per_material;
   return take;
@@ -507,10 +526,9 @@ function trafficCurve(h) {
   const day = h >= 6 && h <= 21 ? tune.day_traffic : tune.night_traffic;
   return Math.max(day, peak);
 }
-function isRush(h) { return (h >= 7 && h < 9) || (h >= 16 && h < 18); }
 
 function spawnCars(S, dt, lanes) {
-  const h = hourOf(S), rate = tune.car_rate * S.town.pop * trafficCurve(h) / tune.sec_per_hour;
+  const h = hourOf(S), rate = tune.car_rate * S.pop * trafficCurve(h) / tune.sec_per_hour;
   S.carAcc += rate * dt;
   let tries = 0;
   while (S.carAcc >= 1 && tries++ < 6) {
@@ -557,20 +575,21 @@ function stepIndustry(S, ind, dt) {
   if (ind.full || (d.inputs && ind.noInput && ind.out < 1)) ind.noInput = d.inputs ? ind.noInput : false;
 }
 
-// ---- Town growth ----------------------------------------------------------------------------------
-function growTown(S) {
-  const T = S.town, roll = rng();
-  if (roll < 0.15 && S.houses.length) {
-    const h = S.houses[Math.floor(rng() * S.houses.length)];
+// ---- Towns and villages -------------------------------------------------------------------------
+const townOf = (S, ind) => ind.town || S.town;
+function growTown(S, T) {
+  const roll = rng(), mine = S.houses.filter(h => h.town === T);
+  if (roll < 0.15 && mine.length) {
+    const h = mine[Math.floor(rng() * mine.length)];
     const d = Math.hypot(h.i % S.N - T.cx, ((h.i / S.N) | 0) - T.cz);
-    if (h.floors < 4 && d < T.radius * 0.7) { h.floors++; S.dirty.houses = true; return; }
+    if (h.floors < (T.main ? 4 : 2) && d < T.radius * 0.7) { h.floors++; S.dirty.houses = true; return; }
   }
-  if (roll < 0.85 && tryHouse(S)) return;
-  if (!extendRoad(S)) { T.radius = Math.min(S.N * 0.45, T.radius + 1); }
-  tryHouse(S);
+  if (roll < 0.85 && tryHouse(S, T)) return;
+  if (!extendRoad(S, T)) { T.radius = Math.min(T.maxR, T.radius + 1); }
+  tryHouse(S, T);
 }
-function tryHouse(S) {
-  const N = S.N, T = S.town, cand = [];
+function tryHouse(S, T) {
+  const N = S.N, cand = [];
   for (let z = T.cz - T.radius; z <= T.cz + T.radius; z++) for (let x = T.cx - T.radius; x <= T.cx + T.radius; x++) {
     if (!inMap(S, x, z)) continue; const i = z * N + x;
     if (S.tile[i] !== T_GRASS || !free(S, i) || !besideRoad(S, i)) continue;
@@ -580,22 +599,22 @@ function tryHouse(S) {
   if (!cand.length) return false;
   cand.sort((a, b) => Math.hypot(a % N - T.cx, ((a / N) | 0) - T.cz) - Math.hypot(b % N - T.cx, ((b / N) | 0) - T.cz));
   const pick = cand[Math.floor(Math.pow(rng(), 2) * cand.length)];
-  addHouse(S, pick, 1); return true;
+  addHouse(S, pick, 1, T); return true;
 }
 /** Pushes a new street out of the town edge, 3-6 tiles, never alongside another road. */
-function extendRoad(S) {
-  const N = S.N, T = S.town;
+function extendRoad(S, T) {
+  const N = S.N;
   for (let attempt = 0; attempt < 60; attempt++) {
     const x0 = T.cx + Math.round((rng() * 2 - 1) * (T.radius + 1)), z0 = T.cz + Math.round((rng() * 2 - 1) * (T.radius + 1));
     if (!inMap(S, x0, z0) || !S.road[z0 * N + x0]) continue;
     const [dx, dz] = DIRS[Math.floor(rng() * 4)];
     if (Math.hypot(x0 + dx * 3 - T.cx, z0 + dz * 3 - T.cz) < Math.hypot(x0 - T.cx, z0 - T.cz)) continue;
-    const len = 3 + Math.floor(rng() * 4), tiles = [];
+    const len = (T.main ? 3 : 2) + Math.floor(rng() * 4), tiles = [];
     for (let s = 1; s <= len; s++) {
       const x = x0 + dx * s, z = z0 + dz * s; if (!inMap(S, x, z)) break;
       const i = z * N + x;
       if (S.road[i]) { tiles.push(i); break; }
-      if (!free(S, i) || S.tile[i] === T_WATER) break;
+      if (!free(S, i) || S.tile[i] === T_CLOUD) break;
       const sides = [[dz, dx], [-dz, -dx]].some(([sx, sz]) => inMap(S, x + sx, z + sz) && S.road[(z + sz) * N + x + sx]);
       if (sides && s > 1) break;
       tiles.push(i);
@@ -604,10 +623,42 @@ function extendRoad(S) {
     if (fresh.length < 2) continue;
     for (const t of fresh) setRoad(S, t);
     const far = Math.max(...fresh.map(t => Math.hypot(t % N - T.cx, ((t / N) | 0) - T.cz)));
-    T.radius = Math.min(N * 0.45, Math.max(T.radius, Math.ceil(far)));
+    T.radius = Math.min(T.maxR, Math.max(T.radius, Math.ceil(far)));
     return true;
   }
   return false;
+}
+const VILLAGE_NAMES = ['Dębowo', 'Zielonka', 'Brzozów', 'Kamionka', 'Sosnowo', 'Lipki', 'Olszyny', 'Jodłowa', 'Grabie', 'Wierzbno', 'Bukowiec', 'Jaworze', 'Modrzew', 'Klonowo', 'Wrzosy', 'Malinów'];
+/** Maybe founds a village beside a new plant: a bus-stop square, a few streets and houses. */
+function maybeVillage(S, ind) {
+  if (rng() >= tune.village_chance) return null;
+  if (S.towns.some(T => Math.hypot(T.cx - ind.x, T.cz - ind.z) < tune.village_gap + (T.main ? T.radius : 0))) return null;
+  const hub = placeIndustry(S, 'osiedle', 3, 6, { near: [ind.x, ind.z] });
+  if (!hub) return null;
+  const used = new Set(S.towns.map(T => T.name)), names = VILLAGE_NAMES.filter(n => !used.has(n));
+  const T = { cx: hub.x, cz: hub.z, radius: 3, growth: 0, pop: 0, maxR: 9, hub,
+    name: names.length ? names[Math.floor(rng() * names.length)] : 'Osiedle ' + S.towns.length };
+  hub.town = T; hub.def = Object.assign({}, INDUSTRY.osiedle, { name: 'Osiedle ' + T.name }); S.towns.push(T);
+  for (let k = 0; k < 3; k++) extendRoad(S, T);
+  for (let k = 0; k < tune.village_houses; k++) if (!tryHouse(S, T)) { extendRoad(S, T); tryHouse(S, T); }
+  return T;
+}
+/** Kinds the company can meet now: the starting chain and every chain bought. */
+function openKinds(S) {
+  const set = new Set(['las', 'tartak']);
+  for (const t of TECH) if (S.tech[t.id]) for (const k of t.spawn || []) if (k !== 'sklep') set.add(k);
+  return [...set];
+}
+/** A new source or plant of a kind already open, somewhere on the land; maybe with a village. */
+function spawnRandom(S) {
+  const kinds = openKinds(S).filter(k => S.industries.filter(i => i.type === k).length < tune.max_per_type);
+  if (!kinds.length) return null;
+  const type = kinds[Math.floor(rng() * kinds.length)];
+  const ind = placeIndustry(S, type, tune.town_reserve, S.landR - 2, { forest: type === 'las' });
+  if (!ind) return null;
+  const T = maybeVillage(S, ind);
+  S.toasts.push({ text: 'Nowy zakład: ' + ind.def.name + (T ? ' i osiedle ' + T.name : '') });
+  return ind;
 }
 
 // ---- Tech, goals, the day ----------------------------------------------------------------------
@@ -615,13 +666,15 @@ function canBuy(S, t) { return !S.tech[t.id] && t.req.every(r => S.tech[r]) && S
 function buyTech(S, t) {
   if (!canBuy(S, t)) return false;
   spend(S, t.cost, 'Inwestycje'); S.tech[t.id] = true; S.unlocks++;
-  const dMin = tune.town_reserve + tune.far_step * S.unlocks;
+  growLand(S, tune.land_per_unlock);
+  const dMax0 = S.landR - 2, dMin = Math.min(tune.town_reserve + tune.far_step * S.unlocks, dMax0 - 6);
   for (const type of t.spawn || []) {
     if (type === 'sklep' && S.industries.some(i => i.type === 'sklep')) continue;
     const ind = type === 'sklep'
       ? placeIndustry(S, 'sklep', 4, S.town.radius + 2)
-      : placeIndustry(S, type, Math.min(dMin, S.N * 0.36), Math.min(dMin + 9, S.N * 0.42));
-    if (ind) S.toasts.push({ text: 'Nowy zakład: ' + ind.def.name, at: ind });
+      : placeIndustry(S, type, dMin, Math.min(dMin + 9, dMax0));
+    const T = ind && type !== 'sklep' ? maybeVillage(S, ind) : null;
+    if (ind) S.toasts.push({ text: 'Nowy zakład: ' + ind.def.name + (T ? ' i osiedle ' + T.name : ''), at: ind });
   }
   S.sfx.push('unlock'); return true;
 }
@@ -637,6 +690,7 @@ function endOfDay(S) {
   S.yesterday = { day: S.day, inc, exp, by: S.today.by, hit: S.dailyDone };
   S.toasts.push({ text: `Dzień ${S.day}: przychód $${Math.round(inc)}, koszty $${Math.round(exp)} (utrzymanie $${Math.round(up)})`, summary: true });
   S.day++; S.today = { inc: 0, exp: 0, by: {} }; S.dailyDone = false;
+  growLand(S, tune.land_per_day);
   S.dailyGoal = Math.round(tune.daily_goal_base * (1 + tune.daily_goal_growth * (S.day - 1)) / 100) * 100;
   for (const r of S.routes) r.today = 0;
 }
@@ -667,10 +721,12 @@ function stepWorld(S, dt) {
   if (hi !== S.lastHour) {
     if (hi === 0 && S.lastHour === 23) endOfDay(S);
     S.lastHour = hi;
-    S.town.growth += tune.growth_per_hour;
+    for (const T of S.towns) T.growth += T.main ? tune.growth_per_hour : tune.village_growth * (0.4 + rng() * 1.2);
+    if (--S.spawnIn <= 0) { spawnRandom(S); S.spawnIn = tune.spawn_every * (0.6 + rng() * 0.8); }
   }
-  while (S.town.growth >= 1) { S.town.growth -= 1; growTown(S); }
-  S.town.pop = S.houses.reduce((s, x) => s + x.floors, 0) * tune.house_people;
+  for (const T of S.towns) { while (T.growth >= 1) { T.growth -= 1; growTown(S, T); } T.pop = 0; }
+  for (const h of S.houses) h.town.pop += h.floors * tune.house_people;
+  S.pop = S.towns.reduce((s, T) => s + T.pop, 0);
 
   // Level crossings with a train near are closed to road traffic.
   S.crossBusy.clear();
@@ -692,13 +748,4 @@ function stepWorld(S, dt) {
   for (const f of S.floaters) f.t += dt / Math.max(1, S.speed);
   S.floaters = S.floaters.filter(f => f.t < 2.2);
   checkGoals(S);
-}
-
-/** Jam meter: share of road vehicles standing still. */
-function jamShare(S) {
-  const all = S.cars.length + S.vehicles.filter(v => v.state === 'drive' && v.kind !== 'train').length;
-  if (!all) return 0;
-  let st = 0; for (const c of S.cars) if (c.still > 0.3) st++;
-  for (const v of S.vehicles) if (v.state === 'drive' && v.kind !== 'train' && v.still > 0.3) st++;
-  return st / all;
 }

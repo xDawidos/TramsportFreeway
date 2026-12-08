@@ -4,7 +4,7 @@
 // Every tuning value lives here, each with value, min, max and step. The game reads them live
 // through tune.<name> (index.html); the tweak panel, an add-on, writes them back here.
 window.CONFIG = {
-  seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
+  seed: 0, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address); 0 = a new random map each game
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
 
   // ---- Time ------------------------------------------------------------------------------
@@ -73,7 +73,17 @@ window.CONFIG = {
   house_people: { value: 6, min: 1, max: 30, step: 1 },           // inhabitants per floor
 
   // ---- World ---------------------------------------------------------------------------------
-  map_size: { value: 64, min: 40, max: 96, step: 4 },             // tiles a side (new map)
+  map_size: { value: 112, min: 64, max: 160, step: 8 },           // tiles a side of the whole world under the clouds (new map)
+  land_start: { value: 19, min: 10, max: 40, step: 1 },           // radius of the land out of the clouds at the start
+  land_per_day: { value: 2.5, min: 0, max: 10, step: 0.5 },       // the clouds draw back this many tiles each day
+  land_per_unlock: { value: 2, min: 0, max: 10, step: 0.5 },      // and this much with every investment
+  land_max: { value: 52, min: 20, max: 78, step: 1 },             // the land stops growing at this radius
+  spawn_every: { value: 14, min: 2, max: 72, step: 1 },           // game hours (on average) between new random sources and plants
+  max_per_type: { value: 4, min: 1, max: 10, step: 1 },           // most copies of one kind of building
+  village_chance: { value: 0.65, min: 0, max: 1, step: 0.05 },    // chance a new plant gets a village beside it
+  village_gap: { value: 9, min: 4, max: 30, step: 1 },            // villages stay this far from other towns
+  village_growth: { value: 0.12, min: 0, max: 2, step: 0.01 },    // a village's own growth points per hour
+  village_houses: { value: 5, min: 1, max: 20, step: 1 },         // houses a new village starts with
   town_reserve: { value: 11, min: 6, max: 20, step: 1 },          // industries stay this far from the town centre
   far_step: { value: 3, min: 0, max: 10, step: 1 },               // each unlock places industries this much further out
 };

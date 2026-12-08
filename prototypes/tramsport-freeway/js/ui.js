@@ -55,9 +55,7 @@ function initUI() {
     <div class="stat"><span class="k">Kasa</span><b id="money"></b></div>
     <div class="stat"><span class="k">Wartość firmy</span><b id="value"></b></div>
     <div class="stat"><span class="k" id="date"></span><b id="clock"></b></div>
-    <div id="rush" class="badge">Godzina szczytu</div>
     <div class="stat"><span class="k">Mieszkańcy</span><b id="pop"></b></div>
-    <div class="stat"><span class="k">Korki</span><div class="meter"><i id="jam"></i></div></div>
     <div class="btns">
       <button id="bPause" title="Spacja">II</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="3">3×</button>
       <button id="bTree" class="accent" title="T">Drzewko inwestycji</button><button id="bMute" title="M">Dźwięk</button>
@@ -118,9 +116,8 @@ function updateUI(force) {
   $('#money').textContent = money(S.money); $('#money').className = S.money < 0 ? 'neg' : '';
   $('#value').textContent = money(companyValue(S));
   $('#date').textContent = 'Dzień ' + S.day + ', ' + ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'][(S.day - 1) % 7]; $('#clock').textContent = `${String(hh).padStart(2, '0')}:${String(mm - mm % 5).padStart(2, '0')}`;
-  $('#rush').style.visibility = isRush(h) ? 'visible' : 'hidden';
-  $('#pop').textContent = S.town.pop;
-  const jam = jamShare(S); $('#jam').style.width = Math.round(jam * 100) + '%'; $('#jam').style.background = jam > 0.5 ? '#e9573f' : jam > 0.25 ? '#f2b84b' : '#7fb069';
+  const nv = S.towns.length - 1, pl = nv === 1 ? 'osiedle' : nv % 10 >= 2 && nv % 10 <= 4 && (nv % 100 < 12 || nv % 100 > 14) ? 'osiedla' : 'osiedli';
+  $('#pop').textContent = S.pop + (nv ? ` (+${nv} ${pl})` : '');
   document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('on', +b.dataset.speed === S.speed && scene === 'play'));
   $('#bPause').classList.toggle('on', scene === 'pause'); $('#bMute').classList.toggle('on', muted); $('#bMute').textContent = muted ? 'Wycisz: wł.' : 'Dźwięk';
   document.querySelectorAll('.vbtn').forEach(b => {
@@ -186,7 +183,12 @@ function drawPanel() {
   if (ind.type === 'rynek') {
     h += `<p>Serce miasta. Przyjmuje: ${d.accepts.map(c => icon(c) + CARGO[c].name).join(', ')}.</p><p>Mieszkańców: <b>${S.town.pop}</b> · domów: ${S.houses.length}</p>`;
     h += `<p class="dim">Rozrost: ${Math.round(S.town.growth * 100)}% do nowego domu. Chleb, deski i dostawy do sklepu budowlanego przyspieszają.</p>`;
-    if (S.tech.autobus) h += '<p class="dim">Wybierz Autobus na dolnym pasku, kliknij Rynek, potem zakład.</p>';
+    if (S.tech.autobus) h += '<p class="dim">Wybierz Autobus na dolnym pasku, kliknij Rynek, potem zakład albo osiedle.</p>';
+  } else if (ind.type === 'osiedle') {
+    const T = ind.town, n = S.houses.filter(x => x.town === T).length;
+    h += `<p>Osiedle przy zakładzie. Mieszkańców: <b>${T.pop}</b> · domów: ${n}</p>`;
+    h += `<p>Przyjmuje: ${d.accepts.map(c => icon(c) + CARGO[c].name).join(', ')} (rośnie od nich szybciej).</p>`;
+    h += `<p class="dim">Rozrost: ${Math.round(T.growth * 100)}% do nowego domu. Autobus stąd wozi ludzi do pracy w zakładach albo do miasta.</p>`;
   } else if (d.sink) {
     h += `<p>Przyjmuje: ${d.accepts.map(c => icon(c) + CARGO[c].name).join(', ')}. Płaci za każdą dostawę.</p>`;
   } else {
@@ -221,7 +223,7 @@ function drawPanel() {
 function drawHint() {
   let t;
   if (U.pending) t = `Trasa z: <b>${U.pending.def.name}</b>. Kliknij podświetlony cel (zielona ramka). Esc anuluje.`;
-  else if (U.mode === 'bus') t = 'Autobus: kliknij Rynek, potem zakład, do którego mają jeździć pracownicy.';
+  else if (U.mode === 'bus') t = 'Autobus: kliknij Rynek lub osiedle, potem zakład (pracownicy) albo inne osiedle (pasażerowie).';
   else if (U.mode === 'train') t = 'Pociąg: kliknij zakład, potem cel. Stacje i tory postawią się same (koszt w podpowiedzi).';
   else t = 'Kliknij budynek, który produkuje, potem cel. Przeciągnij, aby przesunąć widok · kółko: zoom · Q/E: obrót';
   if (U.pending && U.mode === 'train' && U.hover >= 0) {
@@ -257,7 +259,7 @@ function drawLabels() {
     const d = ind.def; let h = `<b>${d.name.replace(' (miasto)', '')}</b>`;
     if (d.out) h += ` ${icon(d.out, 16)}${Math.floor(ind.out)}`;
     if (d.inputs) h += Object.keys(d.inputs).map(c => ` <span class="in">${icon(c, 14)}${Math.floor(ind.stock[c] || 0)}</span>`).join('');
-    if (ind.type === 'rynek') h += ` <span class="in">${icon('workers', 14)}${S.town.pop}</span>`;
+    if (d.settlement) h += ` <span class="in">${icon('workers', 14)}${(ind.town || S.town).pop}</span>`;
     let cls = 'lbl';
     if (d.inputs && ind.noInput && ind.out < 1) { h += '<i class="s red">brak wejścia</i>'; cls += ' bad'; }
     else if (ind.full) { h += '<i class="s org">pełny</i>'; cls += ' warnl'; }
@@ -346,6 +348,6 @@ function clickTile(t, picked) {
   }
   if (!ind) { U.sel = null; return; }
   U.sel = ind; sfx('click');
-  const canSource = U.mode === 'bus' ? ind.type === 'rynek' : !!ind.def.out;
+  const canSource = U.mode === 'bus' ? !!ind.def.settlement : !!ind.def.out;
   if (canSource) U.pending = ind;
 }
