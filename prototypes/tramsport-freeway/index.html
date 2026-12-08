@@ -24,7 +24,8 @@
   .stat { display: flex; flex-direction: column; min-width: 70px; } .stat .k { font-size: 14px; color: var(--soft); } .stat b { font-size: 19px; }
   b.neg { color: #d9534f; }
   .btns { margin-left: auto; display: flex; gap: 6px; }
-  #left { position: absolute; top: 84px; left: 12px; width: 318px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 190px); }
+  #left { position: absolute; top: 84px; left: 12px; width: 318px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 150px); overflow: hidden; }
+  #left > #goals { flex-shrink: 1; min-height: 0; overflow: auto; }
   #goals { padding: 10px 14px; }
   .gk { font-size: 14px; color: var(--soft); margin-top: 6px; text-transform: uppercase; letter-spacing: .04em; } .gt { font-weight: 700; font-size: 15px; } .gs { font-size: 14px; color: var(--soft); }
   .bar { height: 8px; border-radius: 5px; background: #eee4d6; overflow: hidden; margin: 4px 0; } .bar i { display: block; height: 100%; }
@@ -34,13 +35,20 @@
   .route .rt { flex: 1; display: flex; flex-direction: column; font-size: 14px; } .route .rt span { color: var(--soft); }
   .route .rt .ic { width: 16px; height: 16px; }
   button.mini { padding: 2px 7px; font-size: 14px; border-radius: 8px; } button.x { color: #b4513f; }
-  #panel { position: absolute; top: 84px; right: 12px; width: 320px; padding: 10px 14px; font-size: 15px; }
+  #right { position: absolute; top: 80px; right: 12px; width: 320px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-height: calc(100vh - 92px); }
+  #panel { width: 320px; box-sizing: border-box; padding: 10px 14px; font-size: 15px; overflow: auto; }
+  #hintBox { padding: 4px; max-width: 320px; box-sizing: border-box; } #hintBox.open { width: 320px; }
+  #bHints { display: block; margin-left: auto; width: 32px; height: 32px; padding: 0; border-radius: 50%; font-size: 18px; font-weight: 800; line-height: 30px; text-align: center; }
+  #hintBox.open #bHints { background: var(--acc); color: #fff; border-color: var(--acc); }
+  #hintBox:not(.open) { background: none; box-shadow: none; padding: 0; } #hintBox:not(.open) #bHints { box-shadow: 0 2px 8px rgba(80,60,40,.18); }
+  #hintBody { display: none; padding: 6px 8px 4px; } #hintBox.open #hintBody { display: block; }
   #panel .ph { display: flex; align-items: center; justify-content: space-between; } #panel h3 { margin: 4px 0; font-size: 19px; }
   #panel p { margin: 6px 0; } .dim { color: var(--soft); font-size: 14px; margin: 4px 0; }
   .stock { font-size: 14px; margin: 6px 0 2px; } .warn { background: #fbe1dc; color: #a33b2b; border-radius: 8px; padding: 4px 8px; margin: 6px 0; font-size: 14px; } .warn.o { background: #fdebd2; color: #9a5a14; }
   .ok { background: #e2f1da; color: #3f6b2e; border-radius: 8px; padding: 4px 8px; margin: 6px 0; font-size: 14px; }
   #panel button.accent { width: 100%; margin: 6px 0; }
-  #bottom { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); padding: 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: calc(100vw - 40px); }
+  #bottom { position: absolute; bottom: 12px; left: 12px; display: flex; align-items: flex-end; gap: 8px; max-width: calc(100vw - 24px); }
+  #opts { padding: 6px 10px; font-size: 14px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; } #opts button.mini { padding: 2px 7px; font-size: 13px; } #opts .ic { vertical-align: middle; }
   #vbar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; }
   #buildWrap { position: relative; } #bBuild { padding: 7px 14px; } #bBuild span { font-size: 15px; font-weight: 700; }
   #buildMenu { position: absolute; bottom: calc(100% + 10px); left: 0; padding: 6px; display: flex; flex-direction: column; gap: 4px; min-width: 210px; max-height: calc(100vh - 200px); overflow: auto; }
@@ -53,15 +61,15 @@
     #top { gap: 10px; padding: 6px 10px; } .stat { min-width: 0; } .stat .k { font-size: 12px; } .stat b { font-size: 16px; }
     .btns { gap: 4px; } .btns button { padding: 4px 7px; font-size: 13px; } #valueStat { display: none; }
     .vbtn.build { padding: 3px 6px; } .vbtn.build span { font-size: 12px; } .vbtn.build .ic { width: 16px; height: 16px; }
-    #bottom { padding: 6px 8px; gap: 4px; } #hint { font-size: 13px; } #fleet { font-size: 12px; }
+    #hint { font-size: 13px; } #fleet { font-size: 12px; }
   }
   #hud > #radial { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
   .rb { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 10px; border-radius: 16px; background: rgba(255, 251, 244, 0.96); box-shadow: 0 4px 16px rgba(80, 60, 40, 0.22); white-space: nowrap; font-weight: 700; font-size: 14px; }
   .rb .ic { margin: 0; } .rb i { font-style: normal; font-weight: 400; color: var(--soft); font-size: 13px; }
   .rb:hover { background: #fff1e2; } .rb.dis { opacity: .55; } .rb.mid { left: 0; top: 0; padding: 4px; border-radius: 50%; }
-  #fleet { display: flex; align-items: center; gap: 4px; margin-left: 10px; font-size: 14px; color: var(--soft); } #fleet .ic { width: 20px; height: 20px; }
+  #fleet { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; font-size: 14px; color: var(--soft); } #fleet .ic { width: 20px; height: 20px; }
   .node .cost { display: flex; justify-content: space-between; align-items: center; } .node .nc .ic { margin: 0 0 0 1px; }
-  #hint { font-size: 15px; color: var(--ink); text-align: center; }
+  #hint { font-size: 14px; color: var(--ink); line-height: 1.35; }
   #toasts { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none !important; }
   .toast { background: var(--card); padding: 8px 16px; border-radius: 12px; box-shadow: 0 4px 16px rgba(80,60,40,.15); font-size: 15px; transition: opacity .6s, transform .6s; }
   .toast.out { opacity: 0; transform: translateY(-8px); } .toast.err { background: #fbe1dc; color: #8f2f22; } .toast.good { background: #e6f4dc; }
@@ -70,7 +78,7 @@
   .lbl { position: absolute; left: 0; top: 0; white-space: nowrap; background: rgba(255,251,244,.88); border-radius: 10px; padding: 2px 8px; font-size: 14px; box-shadow: 0 2px 8px rgba(80,60,40,.12); }
   .lbl b { font-weight: 700; } .lbl .in { color: var(--soft); } .lbl.sel { outline: 2px solid var(--acc); }
   .lbl .s { font-style: normal; margin-left: 6px; border-radius: 6px; padding: 0 5px; color: #fff; } .s.red { background: #e9573f; } .s.org { background: #e8a33a; }
-  .lbl .ex { font-style: normal; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 6px; border-radius: 50%; font-size: 13px; vertical-align: -3px; }
+  .lbl .ex { font-style: normal; font-weight: 800; display: inline-block; text-align: center; width: 16px; height: 16px; line-height: 16px; margin-left: 5px; border-radius: 50%; font-size: 12px; vertical-align: middle; position: relative; top: -1px; }
   .ex.red { background: #e9573f; color: #fff; } .ex.org { background: #f2c94c; color: #5a4100; }
   .lbl.town { background: rgba(106, 90, 205, .9); color: #fff; } .lbl.town .in { color: #e6e1ff; }
   #hint button.mini { padding: 1px 6px; font-size: 13px; vertical-align: middle; } #hint .ic { vertical-align: middle; }
@@ -106,9 +114,9 @@ const STEP = 1 / 60;            // simulation step in seconds; motion is per sec
 const W = 1280, H = 720;        // logical size (the 3D view fills the window)
 const TITLE = 'Tramsport Freeway';
 const CONTROLS = ['Klik na budynek: menu (stwórz trasę, ulepsz, usuń trasę); potem klik na cel', 'Przeciągnij / strzałki / WASD: przesuwanie · kółko: zoom · Q/E: obrót',
-  'Droga na dolnym pasku: przeciągnij po mapie, by budować ($100 za odcinek) · Rondo: klik na skrzyżowanie ($500)',
+  'Buduj (lewy dolny róg) → Budowa / Infrastruktura · Droga: przeciągnij po mapie ($100 za odcinek) · Rondo: klik na skrzyżowanie',
   'Trasa: po wyborze startu klik na drogę dodaje punkt przejazdu · Znak: klik na drogę · B: granice miast',
-  'Spacja: pauza · 1/2/3: prędkość czasu · T: drzewko inwestycji · Esc: anuluj · M: dźwięk'];
+  'Spacja: pauza · 1/2/3: prędkość czasu · T: drzewko inwestycji · H: podpowiedzi · Esc: anuluj · M: dźwięk'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
 let seed;
@@ -185,7 +193,7 @@ function newMap() { CONFIG.seed = Math.floor(rng() * 1e9) + 1; params.delete('se
 function startGame() {
   scene = 'play'; showOverlay();
   R.view.azTarget = Math.round((R.view.azTarget - Math.PI / 4) / (Math.PI / 2)) * (Math.PI / 2) + Math.PI / 4;
-  toast('Postaw garaż w mieście (przycisk Garaż na dole), kup w nim ciężarówkę, potem kliknij Las → Stwórz trasę → Tartak.', 'good');
+  toast('Postaw garaż w mieście (Buduj w lewym dolnym rogu → Budowa → Garaż), kup w nim ciężarówkę, potem kliknij Las → Stwórz trasę → Tartak.', 'good');
 }
 function showOverlay() {
   const o = $('#overlay');
@@ -212,7 +220,7 @@ const scenes = {
       const ls = renderFigures(FIG), box = $('#labels');
       if (box.children.length !== ls.length) { box.innerHTML = ''; ls.forEach(l => box.appendChild(el('div', 'figlbl', l.text))); }
       ls.forEach((l, k) => { const e = box.children[k]; e.style.left = l.x + 'px'; e.style.top = l.y + 'px'; });
-      for (const id of ['top', 'left', 'bottom']) $('#' + id).classList.add('hidden');
+      for (const id of ['top', 'left', 'bottom', 'right']) $('#' + id).classList.add('hidden');
     },
   },
   title: {
@@ -229,6 +237,7 @@ const scenes = {
       if (pressed('Digit1')) S.speed = 1; if (pressed('Digit2')) S.speed = 2; if (pressed('Digit3')) S.speed = 3;
       if (pressed('KeyT')) toggleTree();
       if (pressed('KeyB')) toggleBorders();
+      if (pressed('KeyH')) U.hints = !U.hints;
       handleCamera();
       stepWorld(S, dt * SPEEDS[S.speed]);
       for (const s of S.sfx) sfx(s); S.sfx.length = 0;

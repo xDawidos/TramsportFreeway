@@ -187,7 +187,7 @@ const TECH = [
  * Shown with progress when progress(S) is given.
  */
 const GOALS = [
-  { text: 'Postaw garaż w mieście (Buduj → Budowa → Garaż, na dole)', reward: 0,
+  { text: 'Postaw garaż w mieście (Buduj w lewym dolnym rogu → Budowa → Garaż)', reward: 0,
     test: S => S.industries.some(i => i.def.garage) },
   { text: 'Kliknij garaż i kup ciężarówkę otwartą', reward: 0,
     test: S => S.vehicles.some(v => v.kind === 'truck') || S.industries.some(i => i.def.garage && i.fleet.truck > 0) },

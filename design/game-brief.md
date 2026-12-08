@@ -19,6 +19,9 @@ After play: miasto rzadziej stawia światła, drogi miejskie stawiają się od 5
 After play: znaki które miałeś dodać to znaki tylko i wyłącznie pierwszeństwa. Ustąp i droga z pierwszeństwem. Popraw też aby auta nie wjeżdzały na zablokowane skrzyżowania. jak to zrobisz to zapisz iteracje
 After play: to iteracja 6.5: dodaj wiadukty zwykła droga nie może się łączyć z autostradą w środku ani ich przecinać. 2. pociągi są tworzone tylko przez gracza. Jeden kafelek gry to 2 wagony bądź 1 kolejka i 1 wagon. 3. Mleko jest przyjmowane przez osiedla/sklepy. Wypieki zgoda. Morze pojawia się gdzieś dalej po wielu dniach. Dolny pasek: zamień to na rozwijany guzik budowy> budowa/infrastruktura. który też się rozwija.
 After play: dodaj też drogę wewnętrzną do ulepszeń budynków.  Po tym przyjmij i zapisz tą interacje a i usuń te napisy o drogach w budowie/pełych magazynach/braku wejścia. Zamiast tego daj wykrzyknik żółty/czerwony. Po kliknięciu na przedsiębiorstwo dopiero info jaki jest problem
+After play: guzik buduj wyrównaj do lewego dolnego rogu i usuń z tego dolnego okna napisy. Zamiast tego stwórz rozwijane menu podpowiedzi w górnym rogu pod guzikiem muzyki.
+After play: wyrównaj do reszty podpisów te koła z wykrzyknikami
+After play: i zamień ten podpis podpowiedzi na ikonkę znaku zapytania
 
 **Pitch:** Budujesz firmę transportową na losowej, izometrycznej wyspie — wyznaczasz trasy ciężarówek i pociągów między kopalniami, lasami i przetwórniami, a miasto wokół rośnie, korkuje się w godzinach szczytu i zmusza cię do poprawiania sieci.
 
@@ -91,7 +94,8 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - [x] Wiadukty ($600): zwykła droga nigdy nie łączy się z autostradą w środku ani jej nie przecina na poziomie; przeciągnięta w poprzek prostej autostrady przechodzi nad nią wiaduktem, a autostrada przeciągnięta pod prostą ulicą robi wiadukt pod nią; na wiadukcie nikt nie skręca
 - [x] Problemy zakładów nad mapą tylko jako wykrzyknik: czerwony (brak wejścia), żółty (pełny magazyn, droga dojazdowa w budowie); co dokładnie, mówi panel po kliknięciu zakładu
 - [x] Droga wewnętrzna jest też wśród ulepszeń zakładu (menu Ulepsz przy budynku i panel)
-- [x] Menu budowy: jeden rozwijany przycisk Buduj na dole, w nim grupy Budowa (garaż, magazyn, silos) i Infrastruktura (droga, autostrada, zjazd, droga wewnętrzna, rondo, znak), każda rozwija się osobno
+- [x] Podpowiedzi: okrągły przycisk ? w prawym górnym rogu pod przyciskiem Dźwięk (klawisz H) rozwija okienko, z wolnymi pojazdami i opisem bieżącego narzędzia; wybory narzędzia (rodzaj znaku, rozmiar zjazdu, wagony) stoją obok przycisku Buduj
+- [x] Menu budowy: jeden rozwijany przycisk Buduj w lewym dolnym rogu, bez napisów obok, w nim grupy Budowa (garaż, magazyn, silos) i Infrastruktura (droga, autostrada, zjazd, droga wewnętrzna, rondo, znak), każda rozwija się osobno
 - [x] Ryby i konserwy: łowiska nad wodą (2×1, 1×2 lub 2×2 z pomostem na wodzie) → Przetwórnia żywności (ryby lub mięso → konserwy) → Sklep spożywczy (kupuje też chleb i słodkie wypieki)
 - [x] Ranczo i ubojnia (późno w drzewku): Ranczo → Ubojnia (żywiec → mięso) → Przetwórnia; Mleczarnia: ranczo daje mleko surowe → Mleczarnia (mleko) → osiedla i sklepy spożywcze; mleko + mąka → Piekarnia → słodkie wypieki, droższe niż chleb
 

@@ -101,9 +101,9 @@ function initUI() {
     <div id="goals" class="card"></div>
     <div id="routes" class="card"><h3>Trasy</h3><div id="routeList"></div></div>
   </div>
-  <div id="panel" class="card hidden"></div>
+  <div id="right"><div id="hintBox" class="card"><button id="bHints" title="Podpowiedzi (H)" aria-label="Podpowiedzi">?</button><div id="hintBody"><div id="fleet"></div><div id="hint"></div></div></div><div id="panel" class="card hidden"></div></div>
   <div id="radial" class="hidden"></div>
-  <div id="bottom" class="card"><div id="vbar"><div id="buildWrap"><button id="bBuild" class="vbtn build accent" title="Budowa i infrastruktura">${vicon('droga')}<span>Buduj</span></button><div id="buildMenu" class="card hidden"></div></div></div><div id="hint"></div></div>
+  <div id="bottom"><div id="buildWrap"><button id="bBuild" class="vbtn build accent" title="Budowa i infrastruktura">${vicon('droga')}<span>Buduj</span></button><div id="buildMenu" class="card hidden"></div></div><div id="opts" class="card hidden"></div></div>
   <div id="toasts"></div>
   <div id="tree" class="hidden"><div class="card treecard"><div class="treehead"><h2>Drzewko inwestycji</h2><span id="treeMoney"></span><button id="treeClose">Zamknij (T)</button></div><div id="treeBody"></div></div></div>
   <div id="overlay"></div>`;
@@ -123,19 +123,19 @@ function initUI() {
     grp.append(head, body); $('#buildMenu').appendChild(grp);
   }
   $('#bBuild').onclick = () => { U.menu = !U.menu; if (U.menu && !U.grp) U.grp = BUILD_GROUPS.find(g => g[2].includes(U.build)) ? BUILD_GROUPS.find(g => g[2].includes(U.build))[0] : null; sfx('click'); };
-  $('#vbar').appendChild(Object.assign(el('div', '', ''), { id: 'fleet' }));
+  $('#bHints').onclick = () => { U.hints = !U.hints; sfx('click'); };
   $('#bPause').onclick = () => { scene = scene === 'pause' ? 'play' : 'pause'; };
   hud.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => { S.speed = +b.dataset.speed; if (scene === 'pause') scene = 'play'; });
   $('#bTree').onclick = () => toggleTree();
   $('#treeClose').onclick = () => toggleTree(false);
   $('#bMute').onclick = () => setMuted(!muted);
   $('#bBorders').onclick = () => toggleBorders();
-  $('#hint').addEventListener('pointerdown', e => {
+  $('#opts').addEventListener('pointerdown', e => {
     const b = e.target.closest('[data-sign]'); if (b) { U.signKind = b.dataset.sign; sfx('click'); }
     const r = e.target.closest('[data-ramp]'); if (r) { U.rampSize = r.dataset.ramp.split('x').map(Number); sfx('click'); }
     const w = e.target.closest('[data-wagons]'); if (w) { U.wagons = +w.dataset.wagons; sfx('click'); }
   });
-  for (const id of ['top', 'left', 'panel', 'bottom', 'tree', 'radial']) { const e = $('#' + id); e.addEventListener('pointerdown', ev => ev.stopPropagation()); e.addEventListener('wheel', ev => ev.stopPropagation()); }
+  for (const id of ['top', 'left', 'right', 'bottom', 'tree', 'radial']) { const e = $('#' + id); e.addEventListener('pointerdown', ev => ev.stopPropagation()); e.addEventListener('wheel', ev => ev.stopPropagation()); }
 }
 
 function toggleBorders() { U.borders = !U.borders; toast(U.borders ? 'Granice miast i osiedli: widoczne' : 'Granice miast: ukryte', ''); }
@@ -437,14 +437,17 @@ function drawRadial() {
   box.classList.remove('hidden'); box.style.transform = `translate(${Math.round(pr.x)}px, ${Math.round(pr.y)}px)`;
 }
 
+/** The hint text goes into the drop-down Podpowiedzi box; a tool's choices (sign, junction size, wagons) sit beside Buduj. */
 function drawHint() {
-  let t;
+  let t, o = '';
+  $('#hintBox').classList.toggle('open', !!U.hints);
   if (U.place) {
     const P = U.place, nm = P.kind === 'station' ? 'Stacja załadunkowa (2 kratki)' : `${CARGO[P.ind.def.out].bulk ? 'Silos' : 'Magazyn'} ${P.w}×${P.h}`;
     t = `${nm} przy: <b>${P.ind.def.name}</b>. Kliknij wolne miejsce ${P.kind === 'station' ? 'tak, by obie kratki dotykały zakładu' : 'przy zakładzie lub jego drodze wewnętrznej'}. Esc anuluje.`;
     if (U.hoverTile >= 0) { const sp = attachSpot(S, P.ind, P.kind, U.hoverTile, P.w, P.h); if (sp.err) t += ` · <b>${sp.err}</b>`; }
   } else if (U.build === 'znak') {
-    t = 'Znak (' + money(tune.sign_cost) + '): wybierz ' + Object.keys(SIGNS).map(k => `<button class="mini${U.signKind === k ? ' on' : ''}" data-sign="${k}">${vicon(k)} ${SIGNS[k].name}</button>`).join(' ')
+    o = 'Znak: ' + Object.keys(SIGNS).map(k => `<button class="mini${U.signKind === k ? ' on' : ''}" data-sign="${k}">${vicon(k)} ${SIGNS[k].name}</button>`).join(' ');
+    t = 'Znak (' + money(tune.sign_cost) + '): wybierz rodzaj obok przycisku Buduj'
       + ` i kliknij kratkę drogi tuż przed skrzyżowaniem: ${SIGNS[U.signKind].desc}. Ten sam znak kliknięty znowu: zdejmuje. Esc kończy.`;
     if (U.hoverTile >= 0) { const c = toolCheck(U.hoverTile); if (c.err) t += ` · <b>${c.err}</b>`; }
   } else if (U.build === 'wewn') {
@@ -457,7 +460,8 @@ function drawHint() {
     t = `Autostrada (${money(tune.hwy_cost)} za odcinek, most +${money(tune.bridge_cost)}): przeciągnij. Jedzie się ${tune.hwy_speed}× szybciej, bez skrzyżowań; łączy się z drogami tylko na obu końcach (wjazd i wyjazd) i przez zjazdy. Drogi nie przecina: przeciągnięta pod prostą ulicą robi wiadukt (+${money(tune.viaduct_cost)}). Esc kończy.`;
     if (U.hoverTile >= 0) { const c = toolCheck(U.hoverTile); if (c.err && (!S.road[U.hoverTile] || (!S.hwy[U.hoverTile] && !S.ramp[U.hoverTile]))) t += ` · <b>${c.err}</b>`; }
   } else if (U.build === 'zjazd') {
-    t = `Zjazd z autostrady (${money(tune.ramp_cost)}): wybierz ` + [[2, 3], [3, 2], [3, 3]].map(([w, h]) => `<button class="mini${U.rampSize[0] === w && U.rampSize[1] === h ? ' on' : ''}" data-ramp="${w}x${h}">${vicon('zjazd')} ${w}×${h}</button>`).join(' ')
+    o = 'Zjazd: ' + [[2, 3], [3, 2], [3, 3]].map(([w, h]) => `<button class="mini${U.rampSize[0] === w && U.rampSize[1] === h ? ' on' : ''}" data-ramp="${w}x${h}">${vicon('zjazd')} ${w}×${h}</button>`).join(' ');
+    t = `Zjazd z autostrady (${money(tune.ramp_cost)}): wybierz rozmiar obok przycisku Buduj`
       + ' i kliknij wolne miejsce przy autostradzie. Doprowadź do niego zwykłą drogę. Esc kończy.';
     if (U.hoverTile >= 0) { const c = toolCheck(U.hoverTile); if (c.err) t += ` · <b>${c.err}</b>`; }
   } else if (U.build === 'rondo') {
@@ -468,8 +472,9 @@ function drawHint() {
     if (U.hoverTile >= 0) { const c = canPlaceIn(S, U.build, U.hoverTile % S.N, (U.hoverTile / S.N) | 0); if (c.err) t += ` · <b>${c.err}</b>`; }
   } else if (U.pending && U.mode === 'train') {
     const n = U.wagons = trainWagons(U.wagons);
-    t = `Pociąg z: <b>${U.pending.def.name}</b>. Złóż skład: lokomotywa + ` + Array.from({ length: tune.max_wagons }, (_, k) => `<button class="mini${n === k + 1 ? ' on' : ''}" data-wagons="${k + 1}">${k + 1}</button>`).join('')
-      + ` wag. (${money(trainCost(n))}, wiezie ${n * tune.wagon_cap} szt., ${((1 + n) / 2).toLocaleString('pl-PL')} kratki długości). Kliknij podświetlony cel. Esc anuluje.`;
+    o = `Skład: lokomotywa + ` + Array.from({ length: tune.max_wagons }, (_, k) => `<button class="mini${n === k + 1 ? ' on' : ''}" data-wagons="${k + 1}">${k + 1}</button>`).join('')
+      + ` wag. · ${money(trainCost(n))} · ${n * tune.wagon_cap} szt.`;
+    t = `Pociąg z: <b>${U.pending.def.name}</b>. Złóż skład obok przycisku Buduj (${((1 + n) / 2).toLocaleString('pl-PL')} kratki długości), potem kliknij podświetlony cel. Esc anuluje.`;
   } else if (U.pending) t = `Trasa z: <b>${U.pending.def.name}</b> (${VEHICLE[U.mode].name}). Kliknij podświetlony cel (zielona ramka)${VEHICLE[U.mode].road ? `; klik na drogę dodaje punkt przejazdu (${U.via.length}/4)` : ''}. Esc anuluje.`;
   else if (U.radial) t = 'Wybierz z menu przy budynku: stwórz trasę, ulepsz albo usuń trasę.';
   else if (!garages(S).length) t = 'Zacznij od garażu: Buduj → Budowa → Garaż, potem kliknij miejsce w mieście. W garażu kupujesz ciężarówki.';
@@ -483,11 +488,12 @@ function drawHint() {
     }
   }
   if ($('#hint').innerHTML !== t) $('#hint').innerHTML = t;
+  const ob = $('#opts'); if (ob._o !== o) { ob._o = o; ob.innerHTML = o; ob.classList.toggle('hidden', !o); }
 }
 
 function drawLabels() {
   const box = $('#labels'), seen = new Set(), now = performance.now(), refresh = now - (U.lastLbl || 0) > 250, placed = [];
-  if (refresh) { U.lastLbl = now; U.blockers = ['#top', '#left', '#bottom', '#panel'].map(q => $(q)).filter(e => !e.classList.contains('hidden')).map(e => e.getBoundingClientRect()); }
+  if (refresh) { U.lastLbl = now; U.blockers = ['#top', '#left', '#bottom', '#hintBox', '#panel'].map(q => $(q)).filter(e => !e.classList.contains('hidden')).map(e => e.getBoundingClientRect()); }
   const blocked = (x, y) => (U.blockers || []).some(r => x > r.left - 90 && x < r.right + 90 && y > r.top - 10 && y < r.bottom + 34);
   for (const ind of S.industries) {
     seen.add(ind.id);
