@@ -1,0 +1,273 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Czy wyznaczanie tras i usuwanie korków w rosnącym mieście przez 15–20 minut jest satysfakcjonujące, a drzewko inwestycji ciągle daje następną rzecz do odblokowania? -->
+<!-- Date: 2026-12-08 -->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tramsport Freeway</title>
+<style>
+  :root { --ink: #3f3a36; --soft: #7d746b; --card: rgba(255, 251, 244, 0.9); --line: #e6ddcf; --acc: #c9603a; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: linear-gradient(#bfe4f2, #f8f1e4); }
+  body { font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", "Trebuchet MS", system-ui, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; font-size: 15px; user-select: none; }
+  canvas#game { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh; }
+  .hidden { display: none !important; }
+  .card { background: var(--card); border-radius: 16px; box-shadow: 0 6px 24px rgba(80, 60, 40, 0.14); backdrop-filter: blur(6px); }
+  button { font: inherit; font-size: 14px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; cursor: pointer; }
+  button:hover { background: #fff4ea; } button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button.accent { background: var(--acc); color: #fff; border-color: var(--acc); }
+  .ic { vertical-align: -4px; margin-right: 2px; }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #hud > * { pointer-events: auto; }
+  #top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 22px; padding: 8px 16px; }
+  .stat { display: flex; flex-direction: column; min-width: 70px; } .stat .k { font-size: 14px; color: var(--soft); } .stat b { font-size: 19px; }
+  b.neg { color: #d9534f; }
+  .badge { background: #e9573f; color: #fff; border-radius: 99px; padding: 4px 12px; font-size: 14px; font-weight: 700; }
+  .meter { width: 90px; height: 10px; border-radius: 6px; background: #eee4d6; overflow: hidden; margin-top: 6px; } .meter i { display: block; height: 100%; width: 0; transition: width .4s; }
+  .btns { margin-left: auto; display: flex; gap: 6px; }
+  #left { position: absolute; top: 84px; left: 12px; width: 318px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 190px); }
+  #goals { padding: 10px 14px; }
+  .gk { font-size: 14px; color: var(--soft); margin-top: 6px; text-transform: uppercase; letter-spacing: .04em; } .gt { font-weight: 700; font-size: 15px; } .gs { font-size: 14px; color: var(--soft); }
+  .bar { height: 8px; border-radius: 5px; background: #eee4d6; overflow: hidden; margin: 4px 0; } .bar i { display: block; height: 100%; }
+  #routes { padding: 8px 12px; overflow: auto; min-height: 60px; } #routes h3 { margin: 2px 0 6px; font-size: 16px; }
+  .empty { font-size: 14px; color: var(--soft); }
+  .route { display: flex; align-items: center; gap: 6px; padding: 5px 4px; border-radius: 10px; cursor: pointer; } .route:hover, .route.sel { background: #fff1e2; }
+  .route .rt { flex: 1; display: flex; flex-direction: column; font-size: 14px; } .route .rt span { color: var(--soft); }
+  .route .rt .ic { width: 16px; height: 16px; }
+  button.mini { padding: 2px 7px; font-size: 14px; border-radius: 8px; } button.x { color: #b4513f; }
+  #panel { position: absolute; top: 84px; right: 12px; width: 320px; padding: 10px 14px; font-size: 15px; }
+  #panel .ph { display: flex; align-items: center; justify-content: space-between; } #panel h3 { margin: 4px 0; font-size: 19px; }
+  #panel p { margin: 6px 0; } .dim { color: var(--soft); font-size: 14px; margin: 4px 0; }
+  .stock { font-size: 14px; margin: 6px 0 2px; } .warn { background: #fbe1dc; color: #a33b2b; border-radius: 8px; padding: 4px 8px; margin: 6px 0; font-size: 14px; } .warn.o { background: #fdebd2; color: #9a5a14; }
+  .ok { background: #e2f1da; color: #3f6b2e; border-radius: 8px; padding: 4px 8px; margin: 6px 0; font-size: 14px; }
+  #panel button.accent { width: 100%; margin: 6px 0; }
+  #bottom { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); padding: 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: calc(100vw - 40px); }
+  #vbar { display: flex; gap: 6px; } .vbtn { display: flex; align-items: center; gap: 4px; } .vbtn.locked { opacity: .45; }
+  #hint { font-size: 15px; color: var(--ink); text-align: center; }
+  #toasts { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none !important; }
+  .toast { background: var(--card); padding: 8px 16px; border-radius: 12px; box-shadow: 0 4px 16px rgba(80,60,40,.15); font-size: 15px; transition: opacity .6s, transform .6s; }
+  .toast.out { opacity: 0; transform: translateY(-8px); } .toast.err { background: #fbe1dc; color: #8f2f22; } .toast.good { background: #e6f4dc; }
+  .toast.summary { background: #fff7e8; border: 2px solid #f2c98f; font-weight: 700; } .toast.win { background: #efe2fb; font-size: 19px; font-weight: 700; }
+  #labels { position: absolute; inset: 0; pointer-events: none !important; overflow: hidden; }
+  .lbl { position: absolute; left: 0; top: 0; white-space: nowrap; background: rgba(255,251,244,.88); border-radius: 10px; padding: 2px 8px; font-size: 14px; box-shadow: 0 2px 8px rgba(80,60,40,.12); }
+  .lbl b { font-weight: 700; } .lbl .in { color: var(--soft); } .lbl.sel { outline: 2px solid var(--acc); }
+  .lbl .s { font-style: normal; margin-left: 6px; border-radius: 6px; padding: 0 5px; color: #fff; } .s.red { background: #e9573f; } .s.org { background: #e8a33a; }
+  .floater { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 16px; color: #3f8f3a; text-shadow: 0 1px 0 #fff, 0 0 6px #fff; }
+  #tree { position: absolute; inset: 0; background: rgba(60, 50, 40, .25); display: flex; align-items: center; justify-content: center; }
+  .treecard { padding: 14px 18px; max-width: calc(100vw - 40px); max-height: calc(100vh - 40px); overflow: auto; }
+  .treehead { display: flex; align-items: center; gap: 16px; } .treehead h2 { margin: 0; } .treehead button { margin-left: auto; }
+  #treeBody { position: relative; margin-top: 10px; }
+  #treeBody .links { position: absolute; left: 0; top: 0; }
+  .node { position: absolute; width: 158px; height: 162px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; padding: 8px 10px; border-radius: 14px; background: #fff; border: 2px solid var(--line); cursor: pointer; font-size: 14px; }
+  .node p { margin: 4px 0; color: var(--soft); font-size: 14px; line-height: 1.2; flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; } .node b { font-size: 15px; } .node .cost { font-weight: 700; }
+  .node.own { background: #e6f4dc; border-color: #7fb069; cursor: default; } .node.can { border-color: var(--acc); box-shadow: 0 0 0 3px rgba(240,138,93,.25); }
+  .node.lock { opacity: .55; } .node.poor .cost { color: #b4513f; }
+  #overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; }
+  #overlay.show { display: flex; background: rgba(255, 250, 240, .35); }
+  .titlecard { padding: 28px 40px; text-align: center; max-width: 640px; }
+  .titlecard h1 { font-size: 56px; margin: 0; letter-spacing: .01em; } .titlecard .sub { color: var(--soft); font-size: 17px; margin: 6px 0 18px; }
+  .titlecard ul { text-align: left; display: inline-block; margin: 0 0 18px; padding-left: 20px; font-size: 15px; line-height: 1.6; }
+  .titlecard .go { font-size: 19px; padding: 10px 26px; } .titlecard .row { display: flex; gap: 10px; justify-content: center; }
+  .figlbl { position: absolute; transform: translate(-50%, 0); font-size: 14px; background: rgba(255,251,244,.9); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script src="vendor/three.js"></script>
+<script src="config.js"></script>
+<script>
+'use strict';
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
+const W = 1280, H = 720;        // logical size (the 3D view fills the window)
+const TITLE = 'Tramsport Freeway';
+const CONTROLS = ['Klik: budynek-źródło, potem cel = trasa', 'Przeciągnij / strzałki / WASD: przesuwanie · kółko: zoom · Q/E: obrót',
+  'Spacja: pauza · 1/2/3: prędkość czasu · T: drzewko inwestycji · Esc: anuluj · M: dźwięk'];
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
+const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = []; // window.game.events: anything the game wants a run to see
+const canvas = document.getElementById('game');
+
+// ---- Input: keys by position (event.code), OS key repeat ignored ------------------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code); // true for one step after the key goes down
+addEventListener('keydown', e => {
+  startAudio();
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('pointerdown', () => startAudio());
+addEventListener('blur', () => down.clear());
+
+// ---- Audio: started on first input, mute on M --------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)(); // a check may inject one
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination); audio = { ac, out };
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted)); // the tweak panel (an add-on), when added, moved a value: the volume follows
+function tone(freq, dur, type = 'sine', vol = 0.2, delay = 0) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime + delay, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur + 0.02);
+}
+/** Soft, wooden sounds in the cosy look: a coin on delivery, a chime on unlock. */
+function sfx(name) {
+  if (name === 'coin') { tone(988, 0.12, 'sine', 0.06); tone(1319, 0.18, 'sine', 0.05, 0.06); }
+  else if (name === 'build') { tone(196, 0.18, 'triangle', 0.18); tone(294, 0.14, 'triangle', 0.1, 0.05); }
+  else if (name === 'unlock') [523, 659, 784, 1047].forEach((f, k) => tone(f, 0.35, 'sine', 0.12, k * 0.08));
+  else if (name === 'ding') { tone(1175, 0.6, 'sine', 0.12); tone(1568, 0.5, 'sine', 0.06, 0.02); }
+  else if (name === 'win') [523, 659, 784, 1047, 1319].forEach((f, k) => tone(f, 0.5, 'triangle', 0.12, k * 0.12));
+  else if (name === 'click') tone(660, 0.05, 'triangle', 0.06);
+  else if (name === 'err') tone(180, 0.2, 'square', 0.05);
+}
+</script>
+<script src="js/data.js"></script>
+<script src="js/world.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script>
+'use strict';
+// ---- Scenes ------------------------------------------------------------------------------------
+// title, play, pause (real time), figures (every building, vehicle and load, named). No game over:
+// the brief has no failure; the pause screen offers a new random map instead.
+let scene, state, S, FIG = null;
+const SPEEDS = { 1: 1, 2: 2, 3: 4 };
+function reset() {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  S = newWorld(); state = S;
+  resetRender(S);
+  U.pending = U.sel = U.selRoute = null; U.labels.forEach(l => l.remove()); U.labels.clear();
+}
+function newMap() { CONFIG.seed = Math.floor(rng() * 1e9) + 1; params.delete('seed'); reset(); scene = 'play'; showOverlay(); toast('Nowa losowa mapa', 'good'); }
+function startGame() {
+  scene = 'play'; showOverlay();
+  R.view.azTarget = Math.round((R.view.azTarget - Math.PI / 4) / (Math.PI / 2)) * (Math.PI / 2) + Math.PI / 4;
+  toast('Kliknij Las, potem Tartak, aby wyznaczyć pierwszą trasę.', 'good');
+}
+function showOverlay() {
+  const o = $('#overlay');
+  if (scene === 'title') {
+    o.className = 'show';
+    o.innerHTML = `<div class="card titlecard"><h1>${TITLE}</h1><div class="sub">Firma transportowa na losowej wyspie</div>
+      <ul>${CONTROLS.map(c => `<li>${c}</li>`).join('')}</ul>
+      <div class="row"><button class="accent go" id="goBtn">Zacznij grę (Enter)</button></div></div>`;
+    $('#goBtn').onclick = () => startGame();
+  } else if (scene === 'pause') {
+    o.className = 'show';
+    o.innerHTML = `<div class="card titlecard"><h1>Pauza</h1><div class="sub">Spacja lub P: wróć do gry</div>
+      <div class="row"><button class="accent go" id="resBtn">Wróć</button><button class="go" id="newBtn">Nowa losowa mapa</button></div></div>`;
+    $('#resBtn').onclick = () => { scene = 'play'; showOverlay(); };
+    $('#newBtn').onclick = () => newMap();
+  } else { o.className = ''; o.innerHTML = ''; }
+}
+
+const scenes = {
+  figures: {
+    update() {},
+    draw() {
+      if (!FIG) FIG = buildFigures();
+      const ls = renderFigures(FIG), box = $('#labels');
+      if (box.children.length !== ls.length) { box.innerHTML = ''; ls.forEach(l => box.appendChild(el('div', 'figlbl', l.text))); }
+      ls.forEach((l, k) => { const e = box.children[k]; e.style.left = l.x + 'px'; e.style.top = l.y + 'px'; });
+      for (const id of ['top', 'left', 'bottom']) $('#' + id).classList.add('hidden');
+    },
+  },
+  title: {
+    update() {
+      if (pressed('Enter') || pressed('Space')) startGame();
+      R.view.azTarget += STEP * 0.05; // a slow turn behind the title
+    },
+    draw() { render3D(S, frameDt); updateUI(); },
+  },
+  play: {
+    update(dt) {
+      if (pressed('Escape')) { if (U.pending || U.sel || U.tree) { U.pending = null; U.sel = null; toggleTree(false); } else { scene = 'pause'; showOverlay(); } return; }
+      if (pressed('Space') || pressed('KeyP')) { scene = 'pause'; showOverlay(); return; }
+      if (pressed('Digit1')) S.speed = 1; if (pressed('Digit2')) S.speed = 2; if (pressed('Digit3')) S.speed = 3;
+      if (pressed('KeyT')) toggleTree();
+      handleCamera();
+      stepWorld(S, dt * SPEEDS[S.speed]);
+      for (const s of S.sfx) sfx(s); S.sfx.length = 0;
+    },
+    draw() { render3D(S, frameDt * SPEEDS[S.speed]); updateUI(); },
+  },
+  pause: {
+    update() {
+      if (pressed('Space') || pressed('KeyP') || pressed('Escape')) { scene = 'play'; showOverlay(); }
+      if (pressed('KeyT')) toggleTree();
+      handleCamera();
+    },
+    draw() { render3D(S, 0); updateUI(); },
+  },
+};
+function handleCamera() {
+  const sp = 0.35 * R.view.zoom, k = (a, b) => down.has(a) || down.has(b);
+  if (k('ArrowLeft', 'KeyA')) panBy(sp, 0); if (k('ArrowRight', 'KeyD')) panBy(-sp, 0);
+  if (k('ArrowUp', 'KeyW')) panBy(0, sp); if (k('ArrowDown', 'KeyS')) panBy(0, -sp);
+  if (pressed('KeyQ')) R.view.azTarget -= Math.PI / 2; if (pressed('KeyE')) R.view.azTarget += Math.PI / 2;
+  if (pressed('Equal') || pressed('NumpadAdd')) R.view.zoom = Math.max(4, R.view.zoom * 0.85);
+  if (pressed('Minus') || pressed('NumpadSubtract')) R.view.zoom = Math.min(36, R.view.zoom / 0.85);
+  const v = R.view; v.tx = Math.max(S.N * 0.12, Math.min(S.N * 0.88, v.tx)); v.tz = Math.max(S.N * 0.12, Math.min(S.N * 0.88, v.tz));
+}
+
+// ---- Loop: fixed step, frame time clamped ---------------------------------------------
+function step() {
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  const before = scene;
+  scenes[scene].update(STEP); hit.clear();
+  if (before !== scene) showOverlay();
+}
+let last, acc = 0, ALPHA = 1, frameDt = 0, lastDraw = 0; // ALPHA: how far the frame is between the last two steps
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now; // a stall never fast-forwards the game
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP;
+  drawFrame();
+}
+function drawFrame() { const n = clock.now(); frameDt = Math.min(0.1, Math.max(0, n - lastDraw)); lastDraw = n; scenes[scene].draw(); }
+function frame() { tick(); requestAnimationFrame(frame); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+// ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; },
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+};
+
+initRender(canvas); initUI(); initPointer(canvas);
+reset();
+scene = params.get('scene') || 'title';
+showOverlay();
+last = clock.now(); lastDraw = last;
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

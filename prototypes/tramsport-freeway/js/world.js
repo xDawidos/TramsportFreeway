@@ -1,0 +1,704 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: Czy wyznaczanie tras i usuwanie korków w rosnącym mieście przez 15–20 minut jest satysfakcjonujące, a drzewko inwestycji ciągle daje następną rzecz do odblokowania?
+// Date: 2026-12-08
+// The simulation: map generation, road and rail paths, vehicles and traffic, industries,
+// the town that grows, money, goals. Runs on the fixed step; reads tune.* live; rng() only.
+'use strict';
+
+const T_WATER = 0, T_GRASS = 1, T_SAND = 2;
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // +x, +z, -x, -z
+
+// ---------------------------------------------------------------------------------------------
+// Noise
+function makeNoise(N, cell) {
+  const g = Math.ceil(N / cell) + 2, lat = new Float32Array(g * g);
+  for (let i = 0; i < lat.length; i++) lat[i] = rng();
+  const sm = t => t * t * (3 - 2 * t);
+  return (x, z) => {
+    const fx = x / cell, fz = z / cell, ix = Math.floor(fx), iz = Math.floor(fz);
+    const tx = sm(fx - ix), tz = sm(fz - iz);
+    const a = lat[iz * g + ix], b = lat[iz * g + ix + 1], c = lat[(iz + 1) * g + ix], d = lat[(iz + 1) * g + ix + 1];
+    return (a + (b - a) * tx) * (1 - tz) + (c + (d - c) * tx) * tz;
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Binary heap for A*
+class Heap {
+  constructor() { this.k = []; this.p = []; }
+  push(item, pri) {
+    const k = this.k, p = this.p; let i = k.length; k.push(item); p.push(pri);
+    while (i > 0) { const j = (i - 1) >> 1; if (p[j] <= p[i]) break; [k[i], k[j]] = [k[j], k[i]]; [p[i], p[j]] = [p[j], p[i]]; i = j; }
+  }
+  pop() {
+    const k = this.k, p = this.p, top = k[0], lk = k.pop(), lp = p.pop();
+    if (k.length) {
+      k[0] = lk; p[0] = lp; let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1; let m = i;
+        if (l < k.length && p[l] < p[m]) m = l; if (r < k.length && p[r] < p[m]) m = r;
+        if (m === i) break; [k[i], k[m]] = [k[m], k[i]]; [p[i], p[m]] = [p[m], p[i]]; i = m;
+      }
+    }
+    return top;
+  }
+  get size() { return this.k.length; }
+}
+
+/** A* over the grid. cost(tile) returns the step cost or Infinity; goal(tile) ends the search. */
+function astar(S, start, goalTile, cost, goalFn) {
+  const N = S.N, gx = goalTile % N, gz = (goalTile / N) | 0;
+  const g = new Float32Array(N * N).fill(Infinity), from = new Int32Array(N * N).fill(-1);
+  const h = new Heap(); g[start] = 0; h.push(start, 0);
+  const isGoal = goalFn || (t => t === goalTile);
+  while (h.size) {
+    const t = h.pop();
+    if (isGoal(t)) {
+      const path = [t]; let c = t; while (c !== start) { c = from[c]; path.push(c); }
+      return path.reverse();
+    }
+    const x = t % N, z = (t / N) | 0;
+    for (const [dx, dz] of DIRS) {
+      const nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
+      const n = nz * N + nx, c = (n === goalTile || (goalFn && goalFn(n))) ? 1 : cost(n, t);
+      if (c === Infinity) continue;
+      const ng = g[t] + c;
+      if (ng < g[n]) { g[n] = ng; from[n] = t; h.push(n, ng + (goalFn ? 0 : Math.abs(nx - gx) + Math.abs(nz - gz))); }
+    }
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// World creation
+
+/** Builds a fresh map from the current seed. */
+function newWorld() {
+  const N = tune.map_size, S = {
+    N, tile: new Uint8Array(N * N), trees: new Uint8Array(N * N), road: new Uint8Array(N * N),
+    rail: new Uint8Array(N * N), occ: new Int32Array(N * N), house: new Int32Array(N * N),
+    industries: [], houses: [], routes: [], vehicles: [], cars: [],
+    money: tune.start_money, time: 0, day: 1, lastHour: -1, speed: 1,
+    tech: {}, goalIdx: 0, delivered: {}, made: {}, today: { inc: 0, exp: 0, by: {} },
+    yesterday: null, dailyGoal: tune.daily_goal_base, dailyDone: false,
+    town: { cx: N >> 1, cz: N >> 1, radius: 9, growth: 0, pop: 0 },
+    pathCache: new Map(), junction: new Map(), crossBusy: new Set(),
+    floaters: [], toasts: [], sfx: [], dirty: { roads: true, rails: true, houses: true, trees: true, inds: true },
+    nextId: 1, unlocks: 0, won: false, valuePeak: 0, carAcc: 0,
+  };
+  for (const t of TECH) if (t.owned) S.tech[t.id] = true;
+  const c = N / 2, nA = makeNoise(N, 9), nB = makeNoise(N, 4), nF = makeNoise(N, 6);
+  // Island shape: a noisy disc; only the piece joined to the centre stays.
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+    const r = Math.hypot(x + 0.5 - c, z + 0.5 - c) / (N / 2);
+    const v = r + (nA(x, z) - 0.5) * 0.42 + (nB(x, z) - 0.5) * 0.12;
+    S.tile[z * N + x] = v < 0.8 ? (v > 0.74 ? T_SAND : T_GRASS) : T_WATER;
+  }
+  const keep = new Uint8Array(N * N), q = [(c | 0) * N + (c | 0)]; keep[q[0]] = 1;
+  while (q.length) {
+    const t = q.pop(), x = t % N, z = (t / N) | 0;
+    for (const [dx, dz] of DIRS) { const n = (z + dz) * N + x + dx; if (x + dx >= 0 && z + dz >= 0 && x + dx < N && z + dz < N && !keep[n] && S.tile[n]) { keep[n] = 1; q.push(n); } }
+  }
+  for (let i = 0; i < N * N; i++) if (!keep[i]) S.tile[i] = T_WATER;
+  // Forests: clumps where the forest noise is high.
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+    const i = z * N + x, f = nF(x + 31, z + 17);
+    if (S.tile[i] === T_GRASS && f > 0.63) S.trees[i] = 1 + Math.floor(rng() * 3);
+    else if (S.tile[i] === T_GRASS && rng() < 0.025) S.trees[i] = 1;
+  }
+  buildTown(S);
+  placeIndustry(S, 'rynek', 0, 0, { at: [S.town.cx + 1, S.town.cz + 1] });
+  placeIndustry(S, 'las', tune.town_reserve + 1, tune.town_reserve + 8, { forest: true });
+  placeIndustry(S, 'tartak', tune.town_reserve, tune.town_reserve + 7);
+  fillHouses(S, 0.6);
+  S.lastHour = Math.floor(tune.start_hour);
+  return S;
+}
+
+const inMap = (S, x, z) => x >= 0 && z >= 0 && x < S.N && z < S.N;
+const free = (S, i) => S.tile[i] !== T_WATER && !S.road[i] && !S.rail[i] && !S.occ[i] && !S.house[i];
+function roadDegree(S, t) {
+  const N = S.N, x = t % N, z = (t / N) | 0; let d = 0;
+  for (const [dx, dz] of DIRS) if (inMap(S, x + dx, z + dz) && S.road[(z + dz) * N + x + dx]) d++;
+  return d;
+}
+function setRoad(S, i) { S.road[i] = 1; S.trees[i] = 0; S.dirty.roads = S.dirty.trees = true; S.pathCache.clear(); }
+
+/** Lays the starting street grid around the centre: blocks of 3 between streets. */
+function buildTown(S) {
+  const N = S.N, cx = S.town.cx, cz = S.town.cz, L = [-8, -4, 0, 4, 8];
+  for (const o of L) for (let k = 0; k < 4; k++) {
+    const a = L[k], b = L[k + 1], inner = Math.abs(o) <= 4 && Math.abs(a) <= 4 && Math.abs(b) <= 4;
+    for (const axis of [0, 1]) {
+      if (!inner && rng() > 0.55) continue;
+      for (let s = a; s <= b; s++) {
+        const x = axis ? cx + o : cx + s, z = axis ? cz + s : cz + o;
+        if (inMap(S, x, z) && S.tile[z * N + x] !== T_WATER) setRoad(S, z * N + x);
+      }
+    }
+  }
+  // Keep only the street network joined to the centre.
+  const keep = new Uint8Array(N * N), start = cz * N + cx, q = [start]; keep[start] = 1;
+  while (q.length) {
+    const t = q.pop(), x = t % N, z = (t / N) | 0;
+    for (const [dx, dz] of DIRS) { const n = (z + dz) * N + x + dx; if (inMap(S, x + dx, z + dz) && S.road[n] && !keep[n]) { keep[n] = 1; q.push(n); } }
+  }
+  for (let i = 0; i < N * N; i++) if (S.road[i] && !keep[i]) S.road[i] = 0;
+  for (let i = 0; i < N * N; i++) if (S.road[i]) S.trees[i] = 0;
+}
+
+/** Puts houses on free tiles beside roads inside the town radius. */
+function fillHouses(S, chance) {
+  const N = S.N, { cx, cz, radius } = S.town;
+  for (let z = cz - radius; z <= cz + radius; z++) for (let x = cx - radius; x <= cx + radius; x++) {
+    if (!inMap(S, x, z)) continue; const i = z * N + x;
+    if (!free(S, i) || S.tile[i] !== T_GRASS || !besideRoad(S, i)) continue;
+    const d = Math.hypot(x - cx, z - cz); if (d > radius) continue;
+    if (rng() < chance * (1 - d / (radius + 4))) addHouse(S, i, rng() < 0.3 ? 2 : 1);
+  }
+}
+function besideRoad(S, i) {
+  const N = S.N, x = i % N, z = (i / N) | 0;
+  return DIRS.some(([dx, dz]) => inMap(S, x + dx, z + dz) && S.road[(z + dz) * N + x + dx]);
+}
+function roadBeside(S, i) {
+  const N = S.N, x = i % N, z = (i / N) | 0;
+  for (const [dx, dz] of DIRS) if (inMap(S, x + dx, z + dz) && S.road[(z + dz) * N + x + dx]) return (z + dz) * N + x + dx;
+  return -1;
+}
+const WALLS = ['#fbf6ec', '#f6e8d8', '#f3dcd4', '#e9eef0', '#f7efd2', '#e3ecdf'];
+const ROOFS = ['#e07a5f', '#d98c6c', '#8fa9c1', '#c96f63', '#a3b88f', '#e5a76a'];
+function addHouse(S, i, floors) {
+  S.trees[i] = 0;
+  S.houses.push({ i, floors, wall: WALLS[Math.floor(rng() * WALLS.length)], roof: ROOFS[Math.floor(rng() * ROOFS.length)], rot: rng() < 0.5 ? 0 : 1, door: roadBeside(S, i) });
+  S.house[i] = S.houses.length; S.dirty.houses = S.dirty.trees = true;
+}
+
+/**
+ * Places an industry of a type on a free 2x2 spot between two distances from the town centre,
+ * and joins its door to the road network with a new country road.
+ */
+function placeIndustry(S, type, dMin, dMax, opt = {}) {
+  const N = S.N, { cx, cz } = S.town, maxR = N * 0.42;
+  let best = null;
+  for (let attempt = 0; attempt < 1500 && !best; attempt++) {
+    let x, z;
+    if (opt.at) { [x, z] = opt.at; } else {
+      const widen = Math.floor(attempt / 300) * 3;
+      const a = rng() * Math.PI * 2, d = Math.min(maxR, dMin - widen * 0.5 + rng() * (dMax - dMin + widen));
+      x = Math.round(cx + Math.cos(a) * d); z = Math.round(cz + Math.sin(a) * d);
+    }
+    if (!inMap(S, x - 1, z - 1) || !inMap(S, x + 2, z + 2)) continue;
+    let ok = true, treeCount = 0;
+    for (let dz = -1; dz <= 2 && ok; dz++) for (let dx = -1; dx <= 2 && ok; dx++) {
+      const i = (z + dz) * N + x + dx, core = dx >= 0 && dz >= 0 && dx < 2 && dz < 2;
+      if (core && (!free(S, i) || S.tile[i] === T_WATER)) ok = false;
+      if (!core && (S.occ[i] || (S.tile[i] === T_WATER && !opt.at))) ok = false;
+      treeCount += S.trees[i] ? 1 : 0;
+    }
+    if (!ok) continue;
+    if (opt.forest && treeCount < 5 && attempt < 1200) continue;
+    // The door: a perimeter tile that is road already or free land.
+    const ring = [[-1, 0], [-1, 1], [2, 0], [2, 1], [0, -1], [1, -1], [0, 2], [1, 2]];
+    let door = -1;
+    for (const [dx, dz] of ring) { const i = (z + dz) * N + x + dx; if (S.road[i]) { door = i; break; } }
+    if (door < 0) for (const [dx, dz] of ring) { const i = (z + dz) * N + x + dx; if (free(S, i) && S.tile[i] !== T_WATER) { door = i; break; } }
+    if (door < 0) { if (opt.at) break; continue; }
+    best = { x, z, door };
+  }
+  if (!best) return null;
+  const ind = { id: S.nextId++, type, def: INDUSTRY[type], x: best.x, z: best.z, door: best.door,
+    stock: {}, out: 0, workers: 0, upgraded: false, working: 0, prog: 0, noInput: false, full: false, station: -1, madeToday: 0 };
+  for (const c of ind.def.accepts || []) ind.stock[c] = 0;
+  S.industries.push(ind);
+  for (let dz = 0; dz < 2; dz++) for (let dx = 0; dx < 2; dx++) {
+    const i = (best.z + dz) * N + best.x + dx; S.occ[i] = S.industries.length; if (type !== 'las') S.trees[i] = 0;
+  }
+  if (S.house[best.door]) removeHouse(S, best.door);
+  connectRoad(S, best.door);
+  S.dirty.inds = S.dirty.trees = true;
+  return ind;
+}
+function removeHouse(S, i) {
+  const k = S.house[i] - 1; S.houses.splice(k, 1); S.house.fill(0);
+  S.houses.forEach((h, j) => { S.house[h.i] = j + 1; }); S.dirty.houses = true;
+}
+
+/** Lays a road from a tile to the nearest road of the network (a country road). */
+function connectRoad(S, from) {
+  if (S.road[from] && roadDegree(S, from) > 0) return;
+  const N = S.N, cost = n => {
+    if (S.tile[n] === T_WATER || S.occ[n] || S.house[n]) return Infinity;
+    if (S.road[n]) return 1;
+    return (S.tile[n] === T_SAND ? 4 : 3) + (S.trees[n] ? 2 : 0) + (S.rail[n] ? 3 : 0);
+  };
+  const path = astar(S, from, -1, cost, n => S.road[n] && n !== from);
+  if (path) for (const t of path) setRoad(S, t);
+  else setRoad(S, from);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Paths
+
+/** A road path between two road tiles, cached until roads change. */
+function roadPath(S, a, b) {
+  const key = a * 100000 + b; let p = S.pathCache.get(key);
+  if (p !== undefined) return p;
+  p = a === b ? [a] : astar(S, a, b, n => S.road[n] ? 1 : Infinity);
+  if (S.pathCache.size > 4000) S.pathCache.clear();
+  S.pathCache.set(key, p); return p;
+}
+
+/** Puts a station on a free tile beside an industry, facing the other one. */
+function placeStation(S, ind, toward) {
+  if (ind.station >= 0) return ind.station;
+  const N = S.N, ring = [[-1, 0], [-1, 1], [2, 0], [2, 1], [0, -1], [1, -1], [0, 2], [1, 2]];
+  let best = -1, bd = Infinity;
+  for (const [dx, dz] of ring) {
+    const x = ind.x + dx, z = ind.z + dz, i = z * N + x;
+    if (!inMap(S, x, z) || !free(S, i) || S.tile[i] === T_WATER) continue;
+    const d = Math.hypot(x - toward.x, z - toward.z); if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+/** A rail path between two station tiles over open land; crosses roads at level crossings. */
+function railPath(S, a, b) {
+  return astar(S, a, b, n => {
+    if (S.tile[n] === T_WATER || S.occ[n] || S.house[n]) return Infinity;
+    if (S.rail[n]) return 0.6;
+    if (S.road[n]) return roadDegree(S, n) > 2 ? Infinity : 5;
+    return 1 + (S.trees[n] ? 0.5 : 0) + (S.tile[n] === T_SAND ? 0.5 : 0);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Routes and vehicles
+
+const vcfg = (kind, what) => tune[VEHICLE[kind].cfg + '_' + what];
+const storeCap = ind => tune.store_cap * (ind.upgraded ? tune.storage_mult : 1);
+const tileDist = (S, a, b) => Math.abs(a % S.N - b % S.N) + Math.abs(((a / S.N) | 0) - ((b / S.N) | 0));
+
+/** What a route from one industry to another would carry, or why it cannot be made. */
+function routeCargo(S, from, to, kind) {
+  if (from === to) return { err: 'To ten sam budynek' };
+  if (kind === 'bus') {
+    if (from.type !== 'rynek') return { err: 'Autobus jeździ z Rynku do zakładu' };
+    if (!to.def.out) return { err: 'Autobus wozi pracowników do zakładu, który produkuje' };
+    return { cargo: 'workers' };
+  }
+  const c = from.def.out;
+  if (!c) return { err: from.def.name + ' niczego nie produkuje' };
+  if (!to.def.accepts || !to.def.accepts.includes(c)) return { err: to.def.name + ' nie przyjmuje: ' + CARGO[c].name };
+  return { cargo: c };
+}
+
+/** Prices a train line: stations and the track not yet laid. */
+function planRail(S, from, to) {
+  const sa = placeStation(S, from, to), sb = placeStation(S, to, from);
+  if (sa < 0 || sb < 0) return { err: 'Brak miejsca na stację' };
+  const p = railPath(S, sa, sb);
+  if (!p) return { err: 'Nie da się poprowadzić torów' };
+  const newTiles = p.filter(t => !S.rail[t]).length;
+  const stations = (from.station < 0 ? 1 : 0) + (to.station < 0 ? 1 : 0);
+  return { sa, sb, path: p, cost: newTiles * tune.track_cost + stations * tune.station_cost };
+}
+
+/** Creates a route with one vehicle; returns the route or {err}. */
+function createRoute(S, from, to, kind) {
+  if (VEHICLE[kind].tech && !S.tech[VEHICLE[kind].tech]) return { err: VEHICLE[kind].name + ': odblokuj w drzewku' };
+  const rc = routeCargo(S, from, to, kind); if (rc.err) return rc;
+  const dup = S.routes.find(r => r.from === from && r.to === to && r.kind === kind);
+  if (dup) return addVehicle(S, dup) ? dup : { err: 'Brak pieniędzy' };
+  let fwd, extra = 0, plan = null;
+  if (kind === 'train') {
+    plan = planRail(S, from, to); if (plan.err) return plan;
+    extra = plan.cost; fwd = plan.path;
+  } else {
+    fwd = roadPath(S, from.door, to.door);
+    if (!fwd) return { err: 'Brak połączenia drogowego' };
+  }
+  const price = extra + vcfg(kind, 'cost');
+  if (S.money < price) return { err: `Potrzeba $${Math.round(price)}` };
+  if (plan) {
+    from.station = plan.sa; to.station = plan.sb;
+    for (const t of plan.path) { S.rail[t] = 1; S.trees[t] = 0; }
+    S.dirty.rails = S.dirty.trees = S.dirty.inds = true;
+    spend(S, extra, 'Tory i stacje');
+  }
+  const r = { id: S.nextId++, kind, from, to, cargo: rc.cargo, fwd, vehicles: [], today: 0, total: 0,
+    dist: tileDist(S, from.door, to.door) };
+  S.routes.push(r); addVehicle(S, r); S.sfx.push('build');
+  return r;
+}
+
+function addVehicle(S, r) {
+  const cost = vcfg(r.kind, 'cost'); if (S.money < cost) return false;
+  spend(S, cost, VEHICLE[r.kind].name);
+  const v = { id: S.nextId++, kind: r.kind, route: r, amt: 0, state: 'load', wait: 0, path: null, i: 0, f: 0,
+    x: 0, z: 0, hd: 0, still: 0, ghost: 0, hold: new Set() };
+  placeInYard(S, v, r.from); r.vehicles.push(v); S.vehicles.push(v); return true;
+}
+function sellVehicle(S, r) {
+  const v = r.vehicles.pop(); if (!v) return;
+  releaseAll(S, v); S.vehicles.splice(S.vehicles.indexOf(v), 1);
+  earn(S, vcfg(r.kind, 'cost') * tune.sell_back, 'Sprzedaż pojazdu', null);
+  if (!r.vehicles.length) S.routes.splice(S.routes.indexOf(r), 1);
+}
+function deleteRoute(S, r) { while (r.vehicles.length) sellVehicle(S, r); }
+
+function placeInYard(S, v, ind) {
+  const N = S.N, k = ind.def.station || v.kind !== 'train' ? 0 : 0;
+  const tile = v.kind === 'train' ? ind.station : ind.door;
+  v.at = ind; v.path = null; v.yard = tile;
+  const bx = ind.x + 1, bz = ind.z + 1, tx = tile % N + 0.5, tz = ((tile / N) | 0) + 0.5;
+  v.x = tx + (bx - tx) * 0.35 + k; v.z = tz + (bz - tz) * 0.35;
+}
+
+function spend(S, amt, why) { S.money -= amt; S.today.exp += amt; S.today.by[why] = (S.today.by[why] || 0) - amt; }
+function earn(S, amt, why, at) {
+  S.money += amt; S.today.inc += amt; S.today.by[why] = (S.today.by[why] || 0) + amt;
+  if (at) S.floaters.push({ x: at.x + 1, z: at.z + 1, text: '+$' + Math.round(amt), t: 0 });
+}
+
+// ---- Movement on lanes ------------------------------------------------------------------------
+function dirOf(S, a, b) { const d = b - a; return d === 1 ? 0 : d === S.N ? 1 : d === -1 ? 2 : 3; }
+const edgeKey = (S, a, b) => a * 4 + dirOf(S, a, b);
+
+/** Builds the per-step lane occupancy: which vehicles sit on each directed edge. */
+function buildLanes(S, list) {
+  const m = new Map();
+  for (const v of list) {
+    if (!v.path || v.i >= v.path.length - 1) continue;
+    const k = edgeKey(S, v.path[v.i], v.path[v.i + 1]);
+    let a = m.get(k); if (!a) m.set(k, a = []); a.push(v);
+  }
+  return m;
+}
+const isJunction = (S, t) => S.road[t] && (roadDegree(S, t) > 2 || S.rail[t]);
+
+function acquire(S, v, t) {
+  if (S.rail[t] && S.road[t] && v.kind !== 'train' && S.crossBusy.has(t)) return false;
+  let h = S.junction.get(t); if (!h) S.junction.set(t, h = new Set());
+  if (h.has(v)) return true;
+  if (h.size >= tune.junction_capacity) return false;
+  h.add(v); v.hold.add(t); return true;
+}
+function release(S, v, t) { const h = S.junction.get(t); if (h) h.delete(v); v.hold.delete(t); }
+function releaseAll(S, v) { for (const t of [...v.hold]) release(S, v, t); }
+
+/** Moves a vehicle along its path, keeping the gap and waiting at full crossings. True on arrival. */
+function moveAlong(S, v, lanes, speed, dt, rail) {
+  const p = v.path, gap = tune.gap * (v.kind === 'train' ? 2.2 : v.kind === 'bigtruck' || v.kind === 'bus' ? 1.35 : 1);
+  if (v.i >= p.length - 1) return true;
+  let limit = speed * dt;
+  const ghost = v.ghost > 0;
+  if (!ghost) {
+    const here = lanes.get(edgeKey(S, p[v.i], p[v.i + 1])) || [];
+    let ahead = Infinity;
+    for (const o of here) if (o !== v && (o.f > v.f || (o.f === v.f && o.id < v.id))) ahead = Math.min(ahead, o.f - v.f);
+    if (ahead === Infinity && v.i + 2 < p.length) {
+      const nxt = lanes.get(edgeKey(S, p[v.i + 1], p[v.i + 2])) || [];
+      for (const o of nxt) if (o !== v) ahead = Math.min(ahead, 1 - v.f + o.f);
+    }
+    limit = Math.min(limit, ahead - gap);
+    if (!rail) {
+      const b = p[v.i + 1], hold = tune.junction_hold;
+      if (b !== p[p.length - 1] && isJunction(S, b) && v.f + limit > 1 - hold && !acquire(S, v, b))
+        limit = Math.min(limit, 1 - hold - v.f);
+    }
+  }
+  limit = Math.max(0, limit);
+  v.still = limit < 1e-4 ? v.still + dt : 0;
+  if (v.still > 10) { v.ghost = 1.5; v.still = 0; }
+  if (v.ghost > 0) v.ghost -= dt;
+  v.f += limit;
+  while (v.f >= 1) {
+    v.f -= 1; v.i++;
+    if (v.i >= p.length - 1) { v.f = 0; return true; }
+  }
+  if (!rail && v.hold.size) {
+    const a = p[v.i];
+    for (const t of [...v.hold]) if (t !== p[v.i + 1] && (t !== a || v.f > tune.junction_hold)) release(S, v, t);
+  }
+  return false;
+}
+
+/** World position on a path at (i, f), keeping to the right-hand lane. */
+function posOn(S, p, i, f, lane) {
+  while (f < 0 && i > 0) { i--; f += 1; }
+  f = Math.max(0, f);
+  const N = S.N, a = p[i], b = p[Math.min(i + 1, p.length - 1)];
+  const ax = a % N + 0.5, az = ((a / N) | 0) + 0.5, bx = b % N + 0.5, bz = ((b / N) | 0) + 0.5;
+  let dx = bx - ax, dz = bz - az; const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
+  return { x: ax + (bx - ax) * f - dz * lane, z: az + (bz - az) * f + dx * lane, hd: Math.atan2(dx, dz) };
+}
+
+// ---- Route vehicles ------------------------------------------------------------------------
+function stepVehicle(S, v, lanes, dt) {
+  const r = v.route, rail = v.kind === 'train';
+  if (v.state === 'drive') {
+    if (moveAlong(S, v, lanes, vcfg(v.kind, 'speed'), dt, rail)) {
+      releaseAll(S, v); const ind = v.dest; placeInYard(S, v, ind);
+      v.state = ind === r.to ? 'unload' : 'load'; v.wait = 0;
+    } else {
+      const q = posOn(S, v.path, v.i, v.f, rail ? 0 : 0.2); v.x = q.x; v.z = q.z; v.hd = q.hd;
+    }
+    return;
+  }
+  const ind = v.at, rate = tune.load_rate * (ind.upgraded ? 2 : 1) * dt;
+  if (v.state === 'load') {
+    v.wait += dt;
+    const cap = vcfg(v.kind, 'cap');
+    if (r.cargo === 'workers') v.amt = Math.min(cap, Math.max(4, S.town.pop / 6));
+    else { const take = Math.min(rate, ind.out, cap - v.amt); if (take > 0) { v.amt += take; ind.out -= take; } }
+    // Full, or half full after max_wait, or anything after three times that.
+    const ready = v.amt >= cap - 1e-6 || (v.wait > tune.max_wait && v.amt >= cap * tune.min_load) || (v.wait > tune.max_wait * 3 && v.amt >= 1);
+    if (ready) depart(S, v, r.from, r.to, lanes);
+  } else if (v.state === 'unload') {
+    v.wait += dt;
+    const give = Math.min(rate, v.amt);
+    if (give > 0) {
+      const acc = deliver(S, r, give);
+      v.amt -= acc; v.pay = (v.pay || 0) + acc;
+      if (acc < give - 1e-6 && v.wait > tune.max_wait) v.wait = 1e9; // destination full: go back with the rest
+    }
+    if (v.amt < 1e-6 || v.wait > 1e8) {
+      if (v.pay) { S.floaters.push({ x: r.to.x + 1, z: r.to.z + 1, text: '+$' + Math.round(v.pay * unitPay(S, r)), t: 0 }); S.sfx.push('coin'); }
+      v.pay = 0; depart(S, v, r.to, r.from, lanes);
+    }
+  }
+}
+function unitPay(S, r) { return CARGO[r.cargo].price * tune.price_scale * (1 + r.dist / tune.dist_bonus_tiles); }
+
+/** Hands cargo to the destination; pays for what it takes. Returns the amount taken. */
+function deliver(S, r, amt) {
+  const ind = r.to, c = r.cargo;
+  let take = amt;
+  if (c === 'workers') { ind.workers = Math.min(30, ind.workers + amt); }
+  else if (!ind.def.sink) { take = Math.max(0, Math.min(amt, storeCap(ind) - (ind.stock[c] || 0))); ind.stock[c] = (ind.stock[c] || 0) + take; }
+  if (take <= 0) return 0;
+  const key = ind.type + '_' + c;
+  S.delivered[key] = (S.delivered[key] || 0) + take; r.today += take; r.total += take;
+  S.today.inc += 0;
+  const pay = take * unitPay(S, r);
+  S.money += pay; S.today.inc += pay; S.today.by[CARGO[c].name] = (S.today.by[CARGO[c].name] || 0) + pay;
+  const T = S.town;
+  if (c === 'chleb') T.growth += take * tune.growth_per_bread;
+  if (c === 'deski' && ind.type === 'rynek') T.growth += take * tune.growth_per_planks;
+  if (ind.type === 'sklep') T.growth += take * tune.growth_per_material;
+  return take;
+}
+
+function depart(S, v, from, to, lanes) {
+  const r = v.route, rail = v.kind === 'train';
+  const p = rail ? (to === r.to ? r.fwd : r.fwd.slice().reverse()) : roadPath(S, from.door, to.door);
+  if (!p || p.length < 2) { v.wait = 0; return; }
+  // Leave the yard only when the first edge has room.
+  const here = lanes.get(edgeKey(S, p[0], p[1])) || [];
+  if (here.some(o => o.f < tune.gap * 1.5)) return;
+  v.path = p; v.i = 0; v.f = 0; v.dest = to; v.state = 'drive'; v.wait = 0; v.still = 0;
+}
+
+// ---- Cars ------------------------------------------------------------------------------------
+const CAR_COLORS = ['#f28c8c', '#8cc7f2', '#f2d38c', '#a7e0b5', '#d4b3f0', '#ffffff', '#f6a96b', '#7f9bb3'];
+/** Rush-hour curve: peak around 7-9 and 16-18, quiet at night. */
+function trafficCurve(h) {
+  const peak = Math.max(Math.exp(-((h - 8) ** 2) / 2.2), Math.exp(-((h - 17) ** 2) / 2.2));
+  const day = h >= 6 && h <= 21 ? tune.day_traffic : tune.night_traffic;
+  return Math.max(day, peak);
+}
+function isRush(h) { return (h >= 7 && h < 9) || (h >= 16 && h < 18); }
+
+function spawnCars(S, dt, lanes) {
+  const h = hourOf(S), rate = tune.car_rate * S.town.pop * trafficCurve(h) / tune.sec_per_hour;
+  S.carAcc += rate * dt;
+  let tries = 0;
+  while (S.carAcc >= 1 && tries++ < 6) {
+    S.carAcc -= 1;
+    if (S.cars.length >= tune.max_cars || !S.houses.length) continue;
+    const hs = S.houses[Math.floor(rng() * S.houses.length)]; if (hs.door < 0 || !S.road[hs.door]) continue;
+    let dest; const roll = rng();
+    if (roll < 0.45) { const o = S.houses[Math.floor(rng() * S.houses.length)]; dest = o.door; }
+    else { const inds = S.industries; dest = inds[Math.floor(rng() * inds.length)].door; }
+    if (dest < 0 || dest === hs.door || !S.road[dest]) continue;
+    const morning = h < 12, a = morning ? hs.door : dest, b = morning ? dest : hs.door;
+    const p = roadPath(S, a, b); if (!p || p.length < 3) continue;
+    const here = lanes.get(edgeKey(S, p[0], p[1])) || [];
+    if (here.some(o => o.f < tune.gap)) continue;
+    const car = { id: S.nextId++, kind: 'car', path: p, i: 0, f: 0, x: 0, z: 0, hd: 0, still: 0, ghost: 0, hold: new Set(),
+      color: CAR_COLORS[Math.floor(rng() * CAR_COLORS.length)], life: 0 };
+    S.cars.push(car); here.push(car); lanes.set(edgeKey(S, p[0], p[1]), here);
+  }
+  S.carAcc = Math.min(S.carAcc, 3);
+}
+
+// ---- Industries --------------------------------------------------------------------------------
+function stepIndustry(S, ind, dt) {
+  const d = ind.def; if (!d.out) return;
+  const hours = dt / tune.sec_per_hour, cap = storeCap(ind);
+  ind.workers = Math.max(0, ind.workers - tune.workers_decay * hours);
+  let mult = tune.prod_scale * (1 + tune.workers_bonus * Math.min(1, ind.workers / 30));
+  const boosted = d.boost && (ind.stock[d.boost] || 0) > 0.05;
+  if (boosted) mult *= 1 + tune.tools_bonus;
+  let can = d.rate * mult * hours;
+  can = Math.min(can, Math.max(0, cap - ind.out));
+  ind.noInput = false;
+  if (d.inputs) for (const c in d.inputs) {
+    const have = (ind.stock[c] || 0) / d.inputs[c];
+    if (have < can) can = have;
+    if ((ind.stock[c] || 0) < d.inputs[c]) ind.noInput = true;
+  }
+  can = Math.max(0, can);
+  if (d.inputs) for (const c in d.inputs) ind.stock[c] = Math.max(0, (ind.stock[c] || 0) - can * d.inputs[c]);
+  if (boosted) ind.stock[d.boost] = Math.max(0, ind.stock[d.boost] - can * 0.25);
+  ind.out += can; S.made[d.out] = (S.made[d.out] || 0) + can;
+  ind.full = ind.out >= cap - 0.5;
+  ind.working = can > 0 ? 1.2 : Math.max(0, ind.working - dt);
+  if (ind.full || (d.inputs && ind.noInput && ind.out < 1)) ind.noInput = d.inputs ? ind.noInput : false;
+}
+
+// ---- Town growth ----------------------------------------------------------------------------------
+function growTown(S) {
+  const T = S.town, roll = rng();
+  if (roll < 0.15 && S.houses.length) {
+    const h = S.houses[Math.floor(rng() * S.houses.length)];
+    const d = Math.hypot(h.i % S.N - T.cx, ((h.i / S.N) | 0) - T.cz);
+    if (h.floors < 4 && d < T.radius * 0.7) { h.floors++; S.dirty.houses = true; return; }
+  }
+  if (roll < 0.85 && tryHouse(S)) return;
+  if (!extendRoad(S)) { T.radius = Math.min(S.N * 0.45, T.radius + 1); }
+  tryHouse(S);
+}
+function tryHouse(S) {
+  const N = S.N, T = S.town, cand = [];
+  for (let z = T.cz - T.radius; z <= T.cz + T.radius; z++) for (let x = T.cx - T.radius; x <= T.cx + T.radius; x++) {
+    if (!inMap(S, x, z)) continue; const i = z * N + x;
+    if (S.tile[i] !== T_GRASS || !free(S, i) || !besideRoad(S, i)) continue;
+    if (Math.hypot(x - T.cx, z - T.cz) > T.radius) continue;
+    cand.push(i);
+  }
+  if (!cand.length) return false;
+  cand.sort((a, b) => Math.hypot(a % N - T.cx, ((a / N) | 0) - T.cz) - Math.hypot(b % N - T.cx, ((b / N) | 0) - T.cz));
+  const pick = cand[Math.floor(Math.pow(rng(), 2) * cand.length)];
+  addHouse(S, pick, 1); return true;
+}
+/** Pushes a new street out of the town edge, 3-6 tiles, never alongside another road. */
+function extendRoad(S) {
+  const N = S.N, T = S.town;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const x0 = T.cx + Math.round((rng() * 2 - 1) * (T.radius + 1)), z0 = T.cz + Math.round((rng() * 2 - 1) * (T.radius + 1));
+    if (!inMap(S, x0, z0) || !S.road[z0 * N + x0]) continue;
+    const [dx, dz] = DIRS[Math.floor(rng() * 4)];
+    if (Math.hypot(x0 + dx * 3 - T.cx, z0 + dz * 3 - T.cz) < Math.hypot(x0 - T.cx, z0 - T.cz)) continue;
+    const len = 3 + Math.floor(rng() * 4), tiles = [];
+    for (let s = 1; s <= len; s++) {
+      const x = x0 + dx * s, z = z0 + dz * s; if (!inMap(S, x, z)) break;
+      const i = z * N + x;
+      if (S.road[i]) { tiles.push(i); break; }
+      if (!free(S, i) || S.tile[i] === T_WATER) break;
+      const sides = [[dz, dx], [-dz, -dx]].some(([sx, sz]) => inMap(S, x + sx, z + sz) && S.road[(z + sz) * N + x + sx]);
+      if (sides && s > 1) break;
+      tiles.push(i);
+    }
+    const fresh = tiles.filter(t => !S.road[t]);
+    if (fresh.length < 2) continue;
+    for (const t of fresh) setRoad(S, t);
+    const far = Math.max(...fresh.map(t => Math.hypot(t % N - T.cx, ((t / N) | 0) - T.cz)));
+    T.radius = Math.min(N * 0.45, Math.max(T.radius, Math.ceil(far)));
+    return true;
+  }
+  return false;
+}
+
+// ---- Tech, goals, the day ----------------------------------------------------------------------
+function canBuy(S, t) { return !S.tech[t.id] && t.req.every(r => S.tech[r]) && S.money >= t.cost; }
+function buyTech(S, t) {
+  if (!canBuy(S, t)) return false;
+  spend(S, t.cost, 'Inwestycje'); S.tech[t.id] = true; S.unlocks++;
+  const dMin = tune.town_reserve + tune.far_step * S.unlocks;
+  for (const type of t.spawn || []) {
+    if (type === 'sklep' && S.industries.some(i => i.type === 'sklep')) continue;
+    const ind = type === 'sklep'
+      ? placeIndustry(S, 'sklep', 4, S.town.radius + 2)
+      : placeIndustry(S, type, Math.min(dMin, S.N * 0.36), Math.min(dMin + 9, S.N * 0.42));
+    if (ind) S.toasts.push({ text: 'Nowy zakład: ' + ind.def.name, at: ind });
+  }
+  S.sfx.push('unlock'); return true;
+}
+const hourOf = S => (tune.start_hour + S.time / tune.sec_per_hour) % 24;
+function companyValue(S) {
+  return S.money + S.vehicles.reduce((s, v) => s + vcfg(v.kind, 'cost') * tune.sell_back, 0);
+}
+
+function endOfDay(S) {
+  let up = 0; for (const v of S.vehicles) up += vcfg(v.kind, 'upkeep');
+  if (up) spend(S, up, 'Utrzymanie pojazdów');
+  const inc = S.today.inc, exp = S.today.exp;
+  S.yesterday = { day: S.day, inc, exp, by: S.today.by, hit: S.dailyDone };
+  S.toasts.push({ text: `Dzień ${S.day}: przychód $${Math.round(inc)}, koszty $${Math.round(exp)} (utrzymanie $${Math.round(up)})`, summary: true });
+  S.day++; S.today = { inc: 0, exp: 0, by: {} }; S.dailyDone = false;
+  S.dailyGoal = Math.round(tune.daily_goal_base * (1 + tune.daily_goal_growth * (S.day - 1)) / 100) * 100;
+  for (const r of S.routes) r.today = 0;
+}
+
+function checkGoals(S) {
+  const g = GOALS[S.goalIdx];
+  if (g) {
+    const done = g.test ? g.test(S) : g.progress(S) >= g.goal;
+    if (done) {
+      S.goalIdx++; if (g.reward) earn(S, g.reward, 'Nagrody za cele', null);
+      S.toasts.push({ text: 'Cel ukończony: ' + g.text + (g.reward ? ` (+$${g.reward})` : ''), goal: true }); S.sfx.push('ding');
+    }
+  }
+  if (!S.dailyDone && S.today.inc >= S.dailyGoal) {
+    S.dailyDone = true; const rw = Math.round(S.dailyGoal * 0.25);
+    earn(S, rw, 'Nagrody za cele', null);
+    S.toasts.push({ text: `Cel dnia osiągnięty (+$${rw})`, goal: true }); S.sfx.push('ding');
+  }
+  if (!S.won && TECH.every(t => S.tech[t.id]) && companyValue(S) >= tune.goal_value) {
+    S.won = true; S.toasts.push({ text: 'Imperium transportowe! Wszystkie łańcuchy działają. Graj dalej.', win: true }); S.sfx.push('win');
+  }
+}
+
+/** One fixed step of the whole world. dt is in game-seconds. */
+function stepWorld(S, dt) {
+  S.time += dt;
+  const h = hourOf(S), hi = Math.floor(h);
+  if (hi !== S.lastHour) {
+    if (hi === 0 && S.lastHour === 23) endOfDay(S);
+    S.lastHour = hi;
+    S.town.growth += tune.growth_per_hour;
+  }
+  while (S.town.growth >= 1) { S.town.growth -= 1; growTown(S); }
+  S.town.pop = S.houses.reduce((s, x) => s + x.floors, 0) * tune.house_people;
+
+  // Level crossings with a train near are closed to road traffic.
+  S.crossBusy.clear();
+  for (const v of S.vehicles) if (v.kind === 'train' && v.state === 'drive') {
+    for (let k = -2; k <= 3; k++) { const t = v.path[v.i + k]; if (t !== undefined && S.road[t] && S.rail[t]) S.crossBusy.add(t); }
+  }
+  for (const ind of S.industries) stepIndustry(S, ind, dt);
+
+  const road = S.vehicles.filter(v => v.kind !== 'train').concat(S.cars);
+  const lanes = buildLanes(S, road), railLanes = buildLanes(S, S.vehicles.filter(v => v.kind === 'train'));
+  spawnCars(S, dt, lanes);
+  for (const v of S.vehicles) stepVehicle(S, v, v.kind === 'train' ? railLanes : lanes, dt);
+  for (let k = S.cars.length - 1; k >= 0; k--) {
+    const c = S.cars[k]; c.life += dt;
+    const done = moveAlong(S, c, lanes, tune.car_speed, dt, false);
+    if (done || c.life > 90) { releaseAll(S, c); S.cars.splice(k, 1); continue; }
+    const q = posOn(S, c.path, c.i, c.f, 0.2); c.x = q.x; c.z = q.z; c.hd = q.hd;
+  }
+  for (const f of S.floaters) f.t += dt / Math.max(1, S.speed);
+  S.floaters = S.floaters.filter(f => f.t < 2.2);
+  checkGoals(S);
+}
+
+/** Jam meter: share of road vehicles standing still. */
+function jamShare(S) {
+  const all = S.cars.length + S.vehicles.filter(v => v.state === 'drive' && v.kind !== 'train').length;
+  if (!all) return 0;
+  let st = 0; for (const c of S.cars) if (c.still > 0.3) st++;
+  for (const v of S.vehicles) if (v.state === 'drive' && v.kind !== 'train' && v.still > 0.3) st++;
+  return st / all;
+}

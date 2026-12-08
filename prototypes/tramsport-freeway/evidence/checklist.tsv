@@ -1,0 +1,35 @@
+L1	pass	evidence/play-rush.png	pastel low-poly island, soft shadows, turquoise water, light-grey roads, rail with ties (play-train.png), a roof colour per plant, loads on trucks and wagons, smoke
+L2	pass	evidence/play-rush.png	Islanders-like pastel look; growing town with rush-hour cars; goods chains and train lines (play-train.png)
+L3	pass	evidence/play-start.png	orthographic camera about 35 degrees down at 45 degrees; pan, zoom, Q/E turns (evidence/play.png after KeyE)
+F1	pass	evidence/play-start.png	seeded island with sand, forests and the town's street grid
+F2	pass	evidence/play-late.png	19 plants at random spots across the island, added as the tree is bought, further out each time
+F3	pass	evidence/play-routes.png	routes Las to Tartak and Tartak to Rynek made by two clicks each; trucks follow the roads
+F4	pass	evidence/play-late.png	stock chips over each plant, red "brak wejścia" and orange "pełny" signs; logs and planks on trucks, ore and coal on wagons (play-train.png)
+F5	pass	evidence/play-rush.png	clock and weekday, "Godzina szczytu" at 08:20, residents' cars filling the streets
+F6	pass	evidence/play-late.png	the town grew from 312 to 420 people, new houses and streets
+F7	pass	evidence/tree.png	13 nodes: 7 chains plus Magazyn, worker bus, big trucks, van (Narzędzia), rail
+F8	pass	evidence/play-train.png	stations by the plants, track laid on its own, train with loaded wagons; level crossings with barriers
+F9	pass	evidence/play-routes.png	income and costs in the goals card, day summary toast with upkeep; +$ floats in play-late.png
+F10	pass	evidence/play-rush.png	near, daily and main goals on screen; "Cel dnia osiągnięty" toast with its ding
+S1	pass	evidence/play-routes.png	point-to-point routes on the generated roads
+S2	pass	evidence/play-late.png	random island and plant spots from the seed
+S3	pass	evidence/play-late.png	town grew houses and streets over two days
+S4	pass	evidence/tree.png	investment tree with Magazyn, worker bus and the new chains
+S5	pass	evidence/play-rush.png	residents' cars at rush hour; queues at crossings (jam meter 16% at the peak in play)
+S6	pass	evidence/play-rush.png	clock, days, weekday and the rush-hour badge
+S7	pass	evidence/play-train.png	rail line with stations, track and a running train
+S8	pass	evidence/tree.png	chains: wood, coal, iron and steel, tools, food, cement, glass and windows; all delivered in play (play-late.png)
+S9	not_assessed	-	"later" in the brief: no losing in this build, as asked
+M1	pass	evidence/play-start.png	island, small town, Las and Tartak with the red missing-input sign
+M2	pass	evidence/play-fixcheck.png	the clock starts at 6:00 on "Dzień 1, poniedziałek"
+M3	pass	index.html:164	the opening hint "Kliknij Las, potem Tartak"; the first goal says the same (play-start.png)
+M4	pass	evidence/play-routes.png	the route line drawn, trucks loading logs and driving among cars, unloading at the Tartak
+M5	pass	evidence/play-routes.png	the Tartak working: 19 planks in stock; smoke puffs from its chimney
+M6	pass	evidence/play-rush.png	"Dostarcz 20 desek" done (the next goal is up); +$ floats over the destination
+M7	pass	evidence/play-rush.png	fragment of M8 ("Ok. 7:30"): the rush begins at 7:00
+M8	pass	evidence/play-rush.png	streets fill at the morning rush; vehicles queue at crossings
+C1	pass	evidence/play-routes.png	fragment of C2: the day summary shows truck upkeep eating the day's income
+C2	pass	evidence/play-late.png	unlocked plants appear far from town, across the island
+C3	pass	evidence/play-train.png	rush hours 7-9 and 16-18; a train line bypasses the streets; Magazyn upgrade in the tree
+C4	pass	index.html:150	no game over screen; a purchase is refused below its price
+C5	pass	evidence/play-late.png	the town grows; Huta żelaza waits for ore and coal, Huta szkła for sand and coal

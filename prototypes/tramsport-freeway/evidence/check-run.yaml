@@ -1,0 +1,182 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-12-08 09:40:57"
+checks:
+  - id: boots
+    result: not_run
+    mark: not assessed
+    why: "nonfinite-stock-fixed-after-run-2-and-a-one-shot-run-shows-no-nonfinite-or-uncaught-but-a-third-check-run-is-refused"
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/play-rush.png"
+    item: "Look: pastelowa makieta low-poly na pływającej wyspie; miękkie cienie, delikatna mgła przy krawędziach; trawa szałwiowo-zielona, woda turkusowa, drogi jasnoszare, tory ciemnobrązowe z podkładami; każda przetwórnia ma własny kolor dachu (tartak miodowy, huta rdzawoczerwona, elektrownia grafitowa, młyn kremowy); sygnatura: ładunek widoczny na pakach ciężarówek i platformach wagonów (bale, deski, węgiel, ruda) i dym z kominów; every figure drawn, no emoji, no plain circles."
+  - id: L2
+    result: pass
+    evidence: "evidence/play-rush.png"
+    item: "References: Islanders (styl — pastelowa wyspa low-poly, miękkie światło), Mini Motorways *(guessed)* (rosnące miasto i korki jako problem do rozwiązania), OpenTTD *(guessed)* (łańcuchy towarów, trasy od-do, kolej)."
+  - id: L3
+    result: pass
+    evidence: "evidence/play-start.png"
+    item: "View: 3D, kamera ortograficzna (prawdziwy rzut izometryczny) · Camera: ok. 35° z góry, przesuwanie, zoom, obrót o 90°."
+  - id: F1
+    result: pass
+    evidence: "evidence/play-start.png"
+    item: "Losowa wyspa izometryczna (seed): teren, woda, las, złoża, miasto startowe z siatką dróg"
+  - id: F2
+    result: pass
+    evidence: "evidence/play-late.png"
+    item: "Losowo rozmieszczone przetwórnie; nowe pojawiają się wraz z odblokowaniem łańcucha"
+  - id: F3
+    result: pass
+    evidence: "evidence/play-routes.png"
+    item: "Trasy od-do: klik źródło → klik cel; ciężarówka szuka drogi po sieci ulic"
+  - id: F4
+    result: pass
+    evidence: "evidence/play-late.png"
+    item: "Widoczny ładunek na pojazdach, stany magazynów nad budynkami, ikony braku wejścia / pełnego wyjścia"
+  - id: F5
+    result: pass
+    evidence: "evidence/play-rush.png"
+    item: "Zegar i dni z godzinami szczytu; auta mieszkańców jeżdżą dom↔praca i tworzą korki (pojazdy stoją w kolejce)"
+  - id: F6
+    result: pass
+    evidence: "evidence/play-late.png"
+    item: "Rozrost miasta: nowe domy i ulice dobudowują się z czasem"
+  - id: F7
+    result: pass
+    evidence: "evidence/tree.png"
+    item: "Drzewko inwestycji: 7 łańcuchów + ulepszenia — magazyn buforowy, autobus pracowniczy (+wydajność przetwórni), większa ciężarówka, mały pojazd dostawczy, kolej"
+  - id: F8
+    result: pass
+    evidence: "evidence/play-train.png"
+    item: "Kolej: stawiasz dwie stacje, tory kładą się same (koszt za kafel), pociąg wozi dużo naraz; na przejazdach auta czekają"
+  - id: F9
+    result: pass
+    evidence: "evidence/play-routes.png"
+    item: "Pieniądze: przychód i koszty na ekranie ze źródłami, +$ unosi się z miejsca dostawy, podsumowanie dnia"
+  - id: F10
+    result: pass
+    evidence: "evidence/play-rush.png"
+    item: "Cele: bliski / dzienny / główny zawsze na ekranie, „dzwonek” po ukończeniu"
+  - id: S1
+    result: pass
+    evidence: "evidence/play-routes.png"
+    item: "trasy od-do po losowych drogach — in the slice"
+  - id: S2
+    result: pass
+    evidence: "evidence/play-late.png"
+    item: "losowa mapa i losowe przetwórnie — in the slice"
+  - id: S3
+    result: pass
+    evidence: "evidence/play-late.png"
+    item: "rozrastające się miasto i drogi — in the slice"
+  - id: S4
+    result: pass
+    evidence: "evidence/tree.png"
+    item: "drzewko inwestycyjne (magazyn, autobus pracowniczy, nowe łańcuchy) — in the slice"
+  - id: S5
+    result: pass
+    evidence: "evidence/play-rush.png"
+    item: "samochody osobowe i korki — in the slice"
+  - id: S6
+    result: pass
+    evidence: "evidence/play-rush.png"
+    item: "czas i godziny szczytu — in the slice"
+  - id: S7
+    result: pass
+    evidence: "evidence/play-train.png"
+    item: "kolej — in the slice"
+  - id: S8
+    result: pass
+    evidence: "evidence/tree.png"
+    item: "łańcuchy coraz bardziej zaawansowane (7 łańcuchów) — in the slice"
+  - id: S9
+    result: not_run
+    mark: not assessed
+    why: "\"later\" in the brief: no losing in this build, as asked"
+    item: "przegrana — later"
+  - id: M1
+    result: pass
+    evidence: "evidence/play-start.png"
+    item: "Losowa wyspa, małe miasto z kilkoma ulicami, las i tartak z ikonką braku drewna."
+  - id: M2
+    result: pass
+    evidence: "evidence/play-fixcheck.png"
+    item: "Licznik: 6:00, poniedziałek."
+  - id: M3
+    result: pass
+    evidence: "index.html:164"
+    item: "Dymek: „Kliknij las, potem tartak”."
+  - id: M4
+    result: pass
+    evidence: "evidence/play-routes.png"
+    item: "Gracz klika — rysuje się linia trasy, wyjeżdża pierwsza ciężarówka, widać jak ładuje bale, jedzie ulicą między autami mieszkańców i rozładowuje w tartaku."
+  - id: M5
+    result: pass
+    evidence: "evidence/play-routes.png"
+    item: "Tartak rusza (dym z komina), rośnie stos desek."
+  - id: M6
+    result: pass
+    evidence: "evidence/play-rush.png"
+    item: "Cel: „Dostarcz 20 desek do miasta” — gracz robi drugą trasę tartak → miasto i za każdy kurs nad miastem unosi się +$."
+  - id: M7
+    result: pass
+    evidence: "evidence/play-rush.png"
+    item: "Ok."
+  - id: M8
+    result: pass
+    evidence: "evidence/play-rush.png"
+    item: "7:30 zaczyna się poranny szczyt: ulice gęstnieją, ciężarówki stają w korku — pierwszy moment, gdy widać, że miasto żyje i trzeba coś z tym zrobić."
+  - id: C1
+    result: pass
+    evidence: "evidence/play-routes.png"
+    item: "Po ok."
+  - id: C2
+    result: pass
+    evidence: "evidence/play-late.png"
+    item: "3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odblokowana przetwórnia (np. kopalnia węgla) pojawia się daleko, po drugiej stronie miasta."
+  - id: C3
+    result: pass
+    evidence: "evidence/play-train.png"
+    item: "Szczyty 7–9 i 16–18 zapychają centrum — gracz omija je inną trasą, buforem magazynowym albo koleją."
+  - id: C4
+    result: pass
+    evidence: "index.html:150"
+    item: "Brak przegranej: przy pustej kasie po prostu nie można nic kupić *(inferred (strong))*."
+  - id: C5
+    result: pass
+    evidence: "evidence/play-late.png"
+    item: "Z czasem miasto rośnie (więcej aut), a nowe łańcuchy wymagają dowozu dwóch towarów naraz (ruda + węgiel) — proporcje do zbalansowania."
+measures:
+  - id: step-time
+    value: 0.700
+    unit: ms
+    by: browser
+    detail: "mean 0.020 ms, slowest 0.700 ms, 250 steps"

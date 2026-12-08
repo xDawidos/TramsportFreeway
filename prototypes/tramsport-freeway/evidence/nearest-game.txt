@@ -1,0 +1,1 @@
+Nearest game: Mini Motorways; this one differs in that the player never draws roads: the roads and the town grow on their own from a random map, and the player only sets point-to-point freight routes (trucks, buses, trains) between processing plants whose 7 production chains interlock and are bought through an investment tree, with rush-hour car traffic as the obstacle.

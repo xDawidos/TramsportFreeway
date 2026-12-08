@@ -1,0 +1,93 @@
+time	2026-12-08 09:40:57
+keep	lines	0	pinned	0
+checklist	L1	unlisted	-	Look: pastelowa makieta low-poly na pływającej wyspie; miękkie cienie, delikatna mgła przy krawędziach; trawa szałwiowo-zielona, woda turkusowa, drogi jasnoszare, tory ciemnobrązowe z podkładami; każda przetwórnia ma własny kolor dachu (tartak miodowy, huta rdzawoczerwona, elektrownia grafitowa, młyn kremowy); sygnatura: ładunek widoczny na pakach ciężarówek i platformach wagonów (bale, deski, węgiel, ruda) i dym z kominów; every figure drawn, no emoji, no plain circles.	
+checklist	L2	unlisted	-	References: Islanders (styl — pastelowa wyspa low-poly, miękkie światło), Mini Motorways *(guessed)* (rosnące miasto i korki jako problem do rozwiązania), OpenTTD *(guessed)* (łańcuchy towarów, trasy od-do, kolej).	
+checklist	L3	unlisted	-	View: 3D, kamera ortograficzna (prawdziwy rzut izometryczny) · Camera: ok. 35° z góry, przesuwanie, zoom, obrót o 90°.	
+checklist	F1	unlisted	-	Losowa wyspa izometryczna (seed): teren, woda, las, złoża, miasto startowe z siatką dróg	
+checklist	F2	unlisted	-	Losowo rozmieszczone przetwórnie; nowe pojawiają się wraz z odblokowaniem łańcucha	
+checklist	F3	unlisted	-	Trasy od-do: klik źródło → klik cel; ciężarówka szuka drogi po sieci ulic	
+checklist	F4	unlisted	-	Widoczny ładunek na pojazdach, stany magazynów nad budynkami, ikony braku wejścia / pełnego wyjścia	
+checklist	F5	unlisted	-	Zegar i dni z godzinami szczytu; auta mieszkańców jeżdżą dom↔praca i tworzą korki (pojazdy stoją w kolejce)	
+checklist	F6	unlisted	-	Rozrost miasta: nowe domy i ulice dobudowują się z czasem	
+checklist	F7	unlisted	-	Drzewko inwestycji: 7 łańcuchów + ulepszenia — magazyn buforowy, autobus pracowniczy (+wydajność przetwórni), większa ciężarówka, mały pojazd dostawczy, kolej	
+checklist	F8	unlisted	-	Kolej: stawiasz dwie stacje, tory kładą się same (koszt za kafel), pociąg wozi dużo naraz; na przejazdach auta czekają	
+checklist	F9	unlisted	-	Pieniądze: przychód i koszty na ekranie ze źródłami, +$ unosi się z miejsca dostawy, podsumowanie dnia	
+checklist	F10	unlisted	-	Cele: bliski / dzienny / główny zawsze na ekranie, „dzwonek” po ukończeniu	
+checklist	S1	unlisted	-	trasy od-do po losowych drogach — in the slice	
+checklist	S2	unlisted	-	losowa mapa i losowe przetwórnie — in the slice	
+checklist	S3	unlisted	-	rozrastające się miasto i drogi — in the slice	
+checklist	S4	unlisted	-	drzewko inwestycyjne (magazyn, autobus pracowniczy, nowe łańcuchy) — in the slice	
+checklist	S5	unlisted	-	samochody osobowe i korki — in the slice	
+checklist	S6	unlisted	-	czas i godziny szczytu — in the slice	
+checklist	S7	unlisted	-	kolej — in the slice	
+checklist	S8	unlisted	-	łańcuchy coraz bardziej zaawansowane (7 łańcuchów) — in the slice	
+checklist	S9	unlisted	-	przegrana — later	
+checklist	M1	unlisted	-	Losowa wyspa, małe miasto z kilkoma ulicami, las i tartak z ikonką braku drewna.	
+checklist	M2	unlisted	-	Licznik: 6:00, poniedziałek.	
+checklist	M3	unlisted	-	Dymek: „Kliknij las, potem tartak”.	
+checklist	M4	unlisted	-	Gracz klika — rysuje się linia trasy, wyjeżdża pierwsza ciężarówka, widać jak ładuje bale, jedzie ulicą między autami mieszkańców i rozładowuje w tartaku.	
+checklist	M5	unlisted	-	Tartak rusza (dym z komina), rośnie stos desek.	
+checklist	M6	unlisted	-	Cel: „Dostarcz 20 desek do miasta” — gracz robi drugą trasę tartak → miasto i za każdy kurs nad miastem unosi się +$.	
+checklist	M7	unlisted	-	Ok.	
+checklist	M8	unlisted	-	7:30 zaczyna się poranny szczyt: ulice gęstnieją, ciężarówki stają w korku — pierwszy moment, gdy widać, że miasto żyje i trzeba coś z tym zrobić.	
+checklist	C1	unlisted	-	Po ok.	
+checklist	C2	unlisted	-	3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odblokowana przetwórnia (np. kopalnia węgla) pojawia się daleko, po drugiej stronie miasta.	
+checklist	C3	unlisted	-	Szczyty 7–9 i 16–18 zapychają centrum — gracz omija je inną trasą, buforem magazynowym albo koleją.	
+checklist	C4	unlisted	-	Brak przegranej: przy pustej kasie po prostu nie można nic kupić *(inferred (strong))*.	
+checklist	C5	unlisted	-	Z czasem miasto rośnie (więcej aut), a nowe łańcuchy wymagają dowozu dwóch towarów naraz (ruda + węgiel) — proporcje do zbalansowania.	
+webgl	ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+browser	HeadlessChrome/158.0.0.0
+console	play	1008	[.WebGL-0x327c0037bc00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+scene	play	0	title
+scene	play	1	play
+nonfinite	play	59	industries.2.stock.drewno	NaN
+measure	step-time	play	0.020	0.700	250
+lane	play	stop	4.2	554
+console	play	0	[.WebGL-0x327c0037bc00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+console	play	0	[.WebGL-0x327c0037bc00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+uncaught	play	0
+text	play	html	28,20,61,37	15.0	4.44	inside	Kasa
+text	play	html	28,37,107,60	15.0	10.89	inside	$12 000
+text	play	html	129,20,221,37	15.0	4.44	inside	Wartość firmy
+text	play	html	129,37,208,60	15.0	10.89	inside	$12 000
+text	play	html	243,20,294,37	15.0	4.44	inside	Dzień 1
+text	play	html	243,37,298,60	15.0	10.89	inside	06:40
+text	play	html	496,20,575,37	15.0	4.44	inside	Mieszkańcy
+text	play	html	496,37,533,60	15.0	10.89	inside	312
+text	play	html	597,24,630,41	15.0	4.44	inside	Korki
+text	play	html	863,32,871,49	15.0	11.23	inside	II
+text	play	html	899,32,917,49	15.0	11.23	inside	1×
+text	play	html	945,32,963,49	15.0	11.23	inside	2×
+text	play	html	991,32,1009,49	15.0	11.23	inside	3×
+text	play	html	1037,32,1164,49	15.0	4.02	inside	Drzewko inwestycji
+text	play	html	1192,32,1241,49	15.0	11.23	inside	Dźwięk
+text	play	html	26,100,106,117	15.0	4.44	inside	Cel teraz
+text	play	html	26,117,282,155	15.0	10.89	inside	Kliknij Las, potem Tartak: pierwsza trasa
+text	play	html	26,161,95,178	15.0	4.44	inside	Cel dnia
+text	play	html	26,178,156,197	15.0	10.89	inside	Zarób dziś $1500
+text	play	html	26,213,196,230	15.0	4.44	inside	$0 przychodu · koszty $0
+text	play	html	26,236,125,253	15.0	4.44	inside	Cel główny
+text	play	html	26,253,281,291	15.0	10.89	inside	Imperium transportowe: wszystkie łańcuchy i $250 000
+text	play	html	26,307,267,324	15.0	4.44	inside	Inwestycje 1 / 13 · wartość $12 000
+text	play	html	24,354,68,374	15.0	10.89	inside	Trasy
+text	play	html	24,380,317,414	15.0	4.44	inside	Brak tras. Kliknij budynek, który produkuje, a potem budynek
+text	play	html	364,624,441,641	15.0	11.23	inside	Ciężarówka
+text	play	html	494,615,569,649	15.0	11.23	inside	Duża ciężarówka
+text	play	html	628,624,703,641	15.0	11.23	inside	Furgonetka
+text	play	html	755,615,839,649	15.0	11.23	inside	Autobus pracowniczy
+text	play	html	899,624,944,641	15.0	11.23	inside	Pociąg
+text	play	html	338,662,941,700	15.0	10.89	inside	Kliknij budynek, który produkuje, potem cel. Przeciągnij, ab
+text	play	html	439,92,841,111	15.0	9.81	inside	Kliknij Las, potem Tartak, aby wyznaczyć pierwszą trasę.
+text	play	html	468,255,511,272	15.0	10.82	inside	Rynek
+text	play	html	531,255,558,272	15.0	4.42	inside	312
+text	play	html	197,129,221,146	15.0	10.82	inside	Las
+text	play	html	242,129,251,146	15.0	10.82	inside	4
+text	play	html	768,287,812,304	15.0	10.82	inside	Tartak
+text	play	html	834,287,846,304	15.0	10.82	inside	0
+text	play	html	862,287,872,304	15.0	4.42	inside	0
+text	play	html	883,287,965,304	15.0	3.56	inside	brak wejścia
+screen	play	drawn
+shot	play	prototypes/tramsport-freeway/evidence/play.png
+responds	changed	124
+overlap	play	Kliknij Las, potem Tartak: pierwsza trasa	Las
+overlap	play	Kliknij Las, potem Tartak: pierwsza trasa	4

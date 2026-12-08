@@ -1,0 +1,79 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: Czy wyznaczanie tras i usuwanie korków w rosnącym mieście przez 15–20 minut jest satysfakcjonujące, a drzewko inwestycji ciągle daje następną rzecz do odblokowania?
+// Date: 2026-12-08
+// Every tuning value lives here, each with value, min, max and step. The game reads them live
+// through tune.<name> (index.html); the tweak panel, an add-on, writes them back here.
+window.CONFIG = {
+  seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
+  volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
+
+  // ---- Time ------------------------------------------------------------------------------
+  sec_per_hour: { value: 6, min: 2, max: 20, step: 0.5 },        // real seconds per game hour at 1x
+  start_hour: { value: 6, min: 0, max: 23, step: 1 },            // clock at the start of a map
+
+  // ---- Money -----------------------------------------------------------------------------
+  start_money: { value: 12000, min: 0, max: 100000, step: 500 },  // $
+  dist_bonus_tiles: { value: 30, min: 5, max: 100, step: 1 },     // pay x2 at this many tiles of distance
+  price_scale: { value: 1.4, min: 0.2, max: 4, step: 0.05 },        // multiplies every cargo price
+  goal_value: { value: 250000, min: 20000, max: 1000000, step: 10000 }, // company value for the main goal ($)
+  daily_goal_base: { value: 1500, min: 0, max: 20000, step: 100 },// $ the first daily goal asks
+  daily_goal_growth: { value: 0.25, min: 0, max: 2, step: 0.05 }, // +25% a day
+
+  // ---- Vehicles ---------------------------------------------------------------------------
+  truck_cost: { value: 2500, min: 0, max: 20000, step: 100 },     // $
+  truck_cap: { value: 10, min: 1, max: 60, step: 1 },             // units
+  truck_speed: { value: 1.7, min: 0.3, max: 6, step: 0.1 },       // tiles / game-second at 1x
+  truck_upkeep: { value: 260, min: 0, max: 3000, step: 10 },      // $ per day
+  bigtruck_cost: { value: 4500, min: 0, max: 30000, step: 100 },
+  bigtruck_cap: { value: 22, min: 1, max: 80, step: 1 },
+  bigtruck_speed: { value: 1.4, min: 0.3, max: 6, step: 0.1 },
+  bigtruck_upkeep: { value: 420, min: 0, max: 3000, step: 10 },
+  van_cost: { value: 1800, min: 0, max: 20000, step: 100 },
+  van_cap: { value: 5, min: 1, max: 40, step: 1 },
+  van_speed: { value: 2.5, min: 0.3, max: 6, step: 0.1 },
+  van_upkeep: { value: 150, min: 0, max: 3000, step: 10 },
+  bus_cost: { value: 3000, min: 0, max: 20000, step: 100 },
+  bus_cap: { value: 20, min: 1, max: 60, step: 1 },               // workers
+  bus_speed: { value: 1.8, min: 0.3, max: 6, step: 0.1 },
+  bus_upkeep: { value: 200, min: 0, max: 3000, step: 10 },
+  train_cost: { value: 14000, min: 0, max: 100000, step: 500 },
+  train_cap: { value: 60, min: 5, max: 300, step: 5 },
+  train_speed: { value: 3.2, min: 0.5, max: 10, step: 0.1 },
+  train_upkeep: { value: 900, min: 0, max: 10000, step: 50 },
+  track_cost: { value: 70, min: 0, max: 1000, step: 5 },          // $ per rail tile
+  station_cost: { value: 1500, min: 0, max: 20000, step: 100 },   // $ per station
+  load_rate: { value: 6, min: 1, max: 60, step: 1 },              // units per game-second
+  max_wait: { value: 6, min: 0, max: 30, step: 0.5 },             // game-seconds a vehicle waits for a full load
+  min_load: { value: 0.5, min: 0, max: 1, step: 0.05 },           // share of a load a vehicle leaves with after max_wait
+  sell_back: { value: 0.6, min: 0, max: 1, step: 0.05 },          // share of the price back when a vehicle is sold
+
+  // ---- Industries ---------------------------------------------------------------------------
+  prod_scale: { value: 1, min: 0.2, max: 5, step: 0.05 },        // multiplies every production rate
+  store_cap: { value: 30, min: 5, max: 300, step: 5 },           // units an industry holds per cargo
+  storage_mult: { value: 3, min: 1, max: 10, step: 0.5 },        // Magazyn / Zsyp rudy multiplies storage
+  storage_cost: { value: 2500, min: 0, max: 20000, step: 100 },  // $ for a Magazyn on one building
+  chute_cost: { value: 3500, min: 0, max: 20000, step: 100 },    // $ for a Zsyp rudy on an ore mine
+  workers_bonus: { value: 0.6, min: 0, max: 3, step: 0.05 },     // +60% production with a full crew
+  workers_decay: { value: 1.5, min: 0, max: 10, step: 0.1 },     // workers going home per hour
+  tools_bonus: { value: 0.5, min: 0, max: 3, step: 0.05 },       // furniture +50% with tools in stock
+
+  // ---- Town and traffic --------------------------------------------------------------------
+  car_rate: { value: 0.3, min: 0, max: 1, step: 0.01 },          // cars per inhabitant per hour at rush peak
+  car_speed: { value: 2.0, min: 0.3, max: 6, step: 0.1 },
+  max_cars: { value: 260, min: 0, max: 800, step: 10 },
+  night_traffic: { value: 0.05, min: 0, max: 1, step: 0.01 },     // share of peak at night
+  day_traffic: { value: 0.3, min: 0, max: 1, step: 0.01 },        // share of peak midday
+  junction_hold: { value: 0.32, min: 0.05, max: 1, step: 0.01 },  // tiles of box at a crossing one vehicle holds
+  junction_capacity: { value: 1, min: 1, max: 4, step: 1 },       // vehicles inside a crossing at once
+  gap: { value: 0.42, min: 0.1, max: 1, step: 0.01 },             // tiles between vehicles in a queue
+  growth_per_hour: { value: 0.35, min: 0, max: 5, step: 0.05 },   // town growth points per hour on its own
+  growth_per_bread: { value: 0.08, min: 0, max: 2, step: 0.01 },  // points per loaf
+  growth_per_material: { value: 0.12, min: 0, max: 2, step: 0.01 },// points per cement / window / tool at the shop
+  growth_per_planks: { value: 0.02, min: 0, max: 1, step: 0.01 },
+  house_people: { value: 6, min: 1, max: 30, step: 1 },           // inhabitants per floor
+
+  // ---- World ---------------------------------------------------------------------------------
+  map_size: { value: 64, min: 40, max: 96, step: 4 },             // tiles a side (new map)
+  town_reserve: { value: 11, min: 6, max: 20, step: 1 },          // industries stay this far from the town centre
+  far_step: { value: 3, min: 0, max: 10, step: 1 },               // each unlock places industries this much further out
+};
