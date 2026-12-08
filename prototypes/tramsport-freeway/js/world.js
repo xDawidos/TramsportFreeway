@@ -5,7 +5,8 @@
 // the town that grows, money, goals. Runs on the fixed step; reads tune.* live; rng() only.
 'use strict';
 
-const T_CLOUD = 0, T_GRASS = 1, T_SAND = 2; // T_CLOUD: land still under the clouds
+const T_CLOUD = 0, T_GRASS = 1, T_SAND = 2, T_WATER = 3; // T_CLOUD: land still under the clouds
+const W_RIVER = 1, W_LAKE = 2, W_SEA = 3; // what water a tile is (S.wplan)
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // +x, +z, -x, -z
 
 // ---------------------------------------------------------------------------------------------
@@ -81,6 +82,8 @@ function newWorld() {
     rail: new Uint8Array(N * N), occ: new Int32Array(N * N), house: new Int32Array(N * N),
     plan: new Uint8Array(N * N), block: new Uint8Array(N * N), jam: new Float32Array(N * N),
     priv: new Uint8Array(N * N), dens: new Float32Array(N * N), densIn: 0, sign: new Map(),
+    wplan: new Uint8Array(N * N), island: new Uint8Array(N * N), hwy: new Uint8Array(N * N), ramp: new Uint8Array(N * N),
+    bridge: new Uint8Array(N * N), ramps: [], lightIn: 0,
     builds: [], works: [], ctrl: new Map(), workIn: tune.roadwork_every, instant: true,
     landV: new Float32Array(N * N), treePlan: new Uint8Array(N * N), landR: tune.land_start,
     industries: [], houses: [], routes: [], vehicles: [], cars: [], towns: [],
@@ -94,7 +97,7 @@ function newWorld() {
   };
   S.towns.push(S.town);
   for (const t of TECH) if (t.owned) S.tech[t.id] = true;
-  const c = N / 2, nA = makeNoise(N, 11), nB = makeNoise(N, 4), nF = makeNoise(N, 6);
+  const c = N / 2, nA = makeNoise(N, 11), nB = makeNoise(N, 4), nF = makeNoise(N, 6), nL = makeNoise(N, 7), nI = makeNoise(N, 5);
   // Where land comes out of the clouds: a noisy distance from the centre; land is everything
   // under the current radius that joins the centre. The edge of the world stays cloud.
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
@@ -102,7 +105,13 @@ function newWorld() {
     S.landV[i] = edge < 3 ? 1e6 : Math.hypot(x + 0.5 - c, z + 0.5 - c) + (nA(x, z) - 0.5) * 16 + (nB(x, z) - 0.5) * 5;
     const f = nF(x + 31, z + 17);
     S.treePlan[i] = f > 0.63 ? 1 + Math.floor(rng() * 3) : rng() < 0.025 ? 1 : 0;
+    // Water: the sea past the coast (with islands in it) and lakes inland, away from the town.
+    const dc = Math.hypot(x + 0.5 - c, z + 0.5 - c);
+    if (S.landV[i] > tune.coast_r) { if (nI(x + 7, z + 3) > 1 - tune.island_chance && S.landV[i] < tune.land_max - 3) S.island[i] = 1; else S.wplan[i] = W_SEA; }
+    else if (dc > 13 && nL(x + 51, z + 9) > 1 - tune.lake_chance) S.wplan[i] = W_LAKE;
   }
+  for (let k = 0; k < tune.river_count; k++) makeRiver(S, k);
+  for (let i = 0; i < N * N; i++) if (S.wplan[i]) S.treePlan[i] = 0;
   revealLand(S);
   buildTown(S);
   placeIndustry(S, 'rynek', 0, 0, { at: [S.town.cx + 1, S.town.cz + 1] }).town = S.town;
@@ -115,13 +124,36 @@ function newWorld() {
   return S;
 }
 
+/**
+ * Draws a river, one tile wide, right across the map: a gentle wave that passes the town centre at
+ * 13 tiles or more, flowing into the sea or a lake where it meets one. Kept 4-connected.
+ */
+function makeRiver(S, k) {
+  const N = S.N, c = N / 2, a = rng() * Math.PI, dx = Math.cos(a), dz = Math.sin(a), px = -dz, pz = dx;
+  const side = (k % 2 ? -1 : 1) * (rng() < 0.5 ? 1 : -1), off = side * (14 + rng() * 5 + k * 9);
+  const f1 = 0.05 + rng() * 0.05, f2 = 0.13 + rng() * 0.08, p1 = rng() * 6, p2 = rng() * 6;
+  let last = -1;
+  for (let s = -N; s <= N; s += 0.35) {
+    const o = off + 2.6 * Math.sin(s * f1 + p1) + 1.2 * Math.sin(s * f2 + p2);
+    const x = Math.floor(c + dx * s + px * o), z = Math.floor(c + dz * s + pz * o);
+    if (!inMap(S, x, z)) { last = -1; continue; }
+    const t = z * N + x; if (t === last) continue;
+    if (last >= 0) { const lx = last % N, lz = (last / N) | 0; if (lx !== x && lz !== z) mark(S, lz * N + x); }
+    mark(S, t); last = t;
+  }
+  function mark(S, t) { if (S.wplan[t] !== W_SEA) { S.wplan[t] = W_RIVER; S.island[t] = 0; } }
+}
 /** Lifts land out of the clouds up to the current radius, joined to the centre. Returns tiles added. */
 function revealLand(S) {
   const N = S.N, start = (N >> 1) * N + (N >> 1), seen = new Uint8Array(N * N), q = [start];
   seen[start] = 1; let added = 0;
   while (q.length) {
     const t = q.pop(), x = t % N, z = (t / N) | 0;
-    if (S.tile[t] === T_CLOUD) { S.tile[t] = T_GRASS; S.trees[t] = S.treePlan[t]; added++; }
+    if (S.tile[t] === T_CLOUD) {
+      if (S.wplan[t]) S.tile[t] = T_WATER;
+      else { S.tile[t] = DIRS.some(([dx, dz]) => inMap(S, x + dx, z + dz) && S.wplan[(z + dz) * N + x + dx] === W_SEA) ? T_SAND : T_GRASS; S.trees[t] = S.tile[t] === T_GRASS ? S.treePlan[t] : 0; }
+      added++;
+    }
     for (const [dx, dz] of DIRS) {
       const n = (z + dz) * N + x + dx; if (!inMap(S, x + dx, z + dz) || seen[n]) continue;
       if (S.tile[n] !== T_CLOUD || S.landV[n] < S.landR) { seen[n] = 1; q.push(n); }
@@ -139,21 +171,48 @@ function growLand(S, by) {
   return n;
 }
 
+/** How far from the centre new plants may go: the land out of the clouds, short of the coast. */
+const landReach = S => Math.min(S.landR, tune.coast_r + 4) - 2;
 const inMap = (S, x, z) => x >= 0 && z >= 0 && x < S.N && z < S.N;
-const free = (S, i) => S.tile[i] !== T_CLOUD && !S.road[i] && !S.plan[i] && !S.priv[i] && !S.rail[i] && !S.occ[i] && !S.house[i];
+const free = (S, i) => S.tile[i] !== T_CLOUD && S.tile[i] !== T_WATER && !S.road[i] && !S.plan[i] && !S.priv[i] && !S.rail[i] && !S.occ[i] && !S.house[i];
+const isWater = (S, i) => S.tile[i] === T_WATER;
+/** A plain street tile: a road that is not motorway, junction or bridge (doors and houses use these). */
+const street = (S, i) => !!S.road[i] && !S.hwy[i] && !S.ramp[i] && !S.bridge[i];
+/** Motorway tile at an end of its line: the one way on and off besides the junctions. */
+function hwyEnd(S, t) {
+  const N = S.N, x = t % N, z = (t / N) | 0; let d = 0;
+  for (const [dx, dz] of DIRS) if (inMap(S, x + dx, z + dz) && S.hwy[(z + dz) * N + x + dx]) d++;
+  return d <= 1;
+}
+/**
+ * Whether two neighbouring road tiles join: a bridge only along its span; a motorway joins other
+ * roads only at its two ends and through junction tiles.
+ */
+function link(S, a, b) {
+  if (!S.road[a] || !S.road[b]) return false;
+  const ax = Math.abs(b - a) === 1 ? 1 : 2;
+  if ((S.bridge[a] && S.bridge[a] !== ax) || (S.bridge[b] && S.bridge[b] !== ax)) return false;
+  if (S.hwy[a] !== S.hwy[b]) { const h = S.hwy[a] ? a : b, o = h === a ? b : a; if (!S.ramp[o] && !hwyEnd(S, h)) return false; }
+  return true;
+}
+/** Roads joined to a tile: 3 or 4 make a crossing. */
 function roadDegree(S, t) {
   const N = S.N, x = t % N, z = (t / N) | 0; let d = 0;
-  for (const [dx, dz] of DIRS) if (inMap(S, x + dx, z + dz) && S.road[(z + dz) * N + x + dx]) d++;
+  for (const [dx, dz] of DIRS) if (inMap(S, x + dx, z + dz) && link(S, t, (z + dz) * N + x + dx)) d++;
   return d;
 }
 function setRoad(S, i) { S.road[i] = 1; S.plan[i] = 0; S.trees[i] = 0; S.dirty.roads = S.dirty.trees = true; S.pathCache.clear(); }
+/** Bridge axis for a water tile on a line of tiles: 1 along x, 2 along z. */
+const spanAxis = (a, b) => Math.abs(b - a) === 1 ? 1 : 2;
 
 // ---- Roads the game plans: built one piece at a time ------------------------------------------------
 /**
  * Plans a road along tiles (in building order). While the world is being made it appears at once;
- * later each piece takes road_build_time game-seconds, one after another along the line.
+ * later each piece takes road_build_min to road_build_max game-seconds, one after another along the line.
+ * Water on the line becomes a bridge.
  */
 function planRoad(S, tiles, ind, town) {
+  tiles.forEach((t, k) => { if (isWater(S, t)) S.bridge[t] = spanAxis(t, tiles[k ? k - 1 : k + 1] !== undefined ? tiles[k ? k - 1 : k + 1] : t + 1); });
   const fresh = tiles.filter(t => !S.road[t]);
   if (S.instant) { for (const t of fresh) setRoad(S, t); return; }
   const todo = fresh.filter(t => !S.plan[t]);
@@ -168,7 +227,8 @@ function stepBuilds(S, dt) {
     while (b.k < b.tiles.length && S.road[b.tiles[b.k]]) b.k++; // the player may have built it already
     if (b.k >= b.tiles.length) continue;
     b.t += dt;
-    if (b.t >= tune.road_build_time) { b.t = 0; setRoad(S, b.tiles[b.k]); b.k++; }
+    if (b.need === undefined) b.need = tune.road_build_min + rng() * Math.max(0, tune.road_build_max - tune.road_build_min);
+    if (b.t >= b.need) { b.t = 0; b.need = undefined; setRoad(S, b.tiles[b.k]); b.k++; }
   }
   const before = S.builds.length;
   S.builds = S.builds.filter(b => b.k < b.tiles.length);
@@ -180,23 +240,73 @@ const buildFronts = S => S.builds.map(b => b.tiles[b.k]).filter(t => t !== undef
 const roadLeft = (S, ind) => S.builds.filter(b => b.ind === ind).reduce((n, b) => n + b.tiles.length - b.k, 0);
 
 // ---- Roads the player builds, and roundabouts ------------------------------------------------------------
-/** Can the player lay a road piece here? Returns {ok} or {err}. */
-function canRoadAt(S, t) {
+/**
+ * The way a bridge piece over water would span: along the stroke it is painted in (prev → t), else
+ * towards the road or bridge it continues. Null when it would bend: bridges are straight.
+ */
+function bridgeAxis(S, t, prev) {
+  const N = S.N;
+  if (prev >= 0 && tileDist(S, prev, t) === 1) {
+    const ax = spanAxis(prev, t);
+    if (S.bridge[prev] && S.bridge[prev] !== ax) return null;
+    return ax;
+  }
+  for (const [d, ax] of [[1, 1], [-1, 1], [N, 2], [-N, 2]]) { const n = t + d; if (S.road[n] && (!S.bridge[n] || S.bridge[n] === ax)) return ax; }
+  return 1;
+}
+/** Can the player lay a road (or motorway) piece here? Over water it is a bridge. Returns {ok, cost} or {err}. */
+function canRoadAt(S, t, hwy, prev) {
   if (t < 0) return { err: 'Poza mapą' };
   if (S.tile[t] === T_CLOUD) return { err: 'Tu są chmury' };
-  if (S.road[t]) return { err: 'Tu już jest droga' };
+  if (S.road[t]) return { err: S.hwy[t] ? 'Tu już jest autostrada' : 'Tu już jest droga' };
   if (S.occ[t] || S.house[t]) return { err: 'Tu stoi budynek' };
   if (S.rail[t]) return { err: 'Tu biegną tory' };
   if (S.priv[t]) return { err: 'Tu jest droga wewnętrzna' };
-  if (S.money < tune.road_cost) return { err: 'Potrzeba $' + tune.road_cost };
-  return { ok: true };
+  if (hwy && S.plan[t]) return { err: 'Tu gra wytyczyła drogę' };
+  const water = isWater(S, t);
+  if (water && !bridgeAxis(S, t, prev)) return { err: 'Most musi być prosty' };
+  const cost = (hwy ? tune.hwy_cost : tune.road_cost) + (water ? tune.bridge_cost : 0);
+  if (S.money < cost) return { err: 'Potrzeba $' + cost };
+  return { ok: true, cost, water };
 }
-/** Lays one road piece for road_cost; a planned piece is finished at once. */
-function buildRoadAt(S, t) {
-  const c = canRoadAt(S, t); if (c.err) return c;
-  spend(S, tune.road_cost, 'Drogi'); setRoad(S, t);
-  for (const h of S.houses) if (h.door < 0 || !S.road[h.door]) { const d = roadBeside(S, h.i); if (d >= 0) h.door = d; }
-  return { ok: true };
+/** Lays one road piece for road_cost (a bridge over water costs bridge_cost more); a planned piece is finished at once. */
+function buildRoadAt(S, t, prev) {
+  const c = canRoadAt(S, t, false, prev); if (c.err) return c;
+  if (c.water) S.bridge[t] = bridgeAxis(S, t, prev);
+  spend(S, c.cost, 'Drogi'); setRoad(S, t);
+  for (const h of S.houses) if (h.door < 0 || !street(S, h.door)) { const d = roadBeside(S, h.i); if (d >= 0) h.door = d; }
+  return c;
+}
+/** Lays one motorway piece: faster driving, no crossings; joins other roads only at its ends and junctions. */
+function buildHwyAt(S, t, prev) {
+  const c = canRoadAt(S, t, true, prev); if (c.err) return c;
+  if (c.water) S.bridge[t] = bridgeAxis(S, t, prev);
+  spend(S, c.cost, 'Drogi'); S.hwy[t] = 1; setRoad(S, t);
+  return c;
+}
+/**
+ * Where a motorway junction of w×h tiles can go around a hovered tile: free land, touching the
+ * motorway. Returns {tiles, x, z, w, h} or {err}.
+ */
+function rampSpot(S, t, w, h) {
+  if (t < 0) return { err: 'Poza mapą' };
+  const x = t % S.N, z = (t / S.N) | 0; let why = 'Zjazd musi przylegać do autostrady';
+  for (let dz = 0; dz < h; dz++) for (let dx = 0; dx < w; dx++) {
+    const tiles = blockTiles(S, x - dx, z - dz, w, h); if (!tiles) continue;
+    if (!tiles.every(i => free(S, i))) { why = 'Zjazd potrzebuje wolnego lądu'; continue; }
+    if (!tiles.some(i => DIRS.some(([ex, ez]) => { const n = i + ex + ez * S.N; return S.hwy[n] && !S.ramp[n]; }))) continue;
+    return { tiles, x: x - dx, z: z - dz, w, h };
+  }
+  return { err: why };
+}
+/** Builds a motorway junction: its tiles join the motorway beside it to any road that reaches them. */
+function buildRamp(S, t, w, h) {
+  const sp = rampSpot(S, t, w, h); if (sp.err) return sp;
+  if (S.money < tune.ramp_cost) return { err: 'Potrzeba $' + tune.ramp_cost };
+  spend(S, tune.ramp_cost, 'Drogi');
+  for (const i of sp.tiles) { S.ramp[i] = 1; setRoad(S, i); }
+  S.ramps.push(sp); S.dirty.roads = true;
+  return { ok: true, spot: sp };
 }
 /** Can a roundabout go on this tile: a crossing of three or four roads, no rails, none there yet. */
 function canRoundabout(S, t) {
@@ -221,7 +331,7 @@ function openRoadwork(S) {
   const T = towns[Math.floor(rng() * towns.length)], cand = [];
   for (let z = T.cz - T.radius; z <= T.cz + T.radius; z++) for (let x = T.cx - T.radius; x <= T.cx + T.radius; x++) {
     if (!inMap(S, x, z)) continue; const i = z * N + x;
-    if (!S.road[i] || S.rail[i] || S.block[i] || doors.has(i) || S.ctrl.has(i) || roadDegree(S, i) !== 2) continue;
+    if (!street(S, i) || S.rail[i] || S.block[i] || doors.has(i) || S.ctrl.has(i) || roadDegree(S, i) !== 2) continue;
     if (Math.hypot(x - T.cx, z - T.cz) > T.radius) continue;
     cand.push(i);
   }
@@ -240,32 +350,51 @@ function rerouteThrough(S, tile) {
   }
 }
 
-// ---- Road signs --------------------------------------------------------------------------------------
+// ---- Priority signs -----------------------------------------------------------------------------------
+/** The player's signs: only priority at crossings. Each stands on a way into a crossing. */
 const SIGNS = {
-  nocar: { name: 'Zakaz wjazdu dla osobowych', desc: 'auta mieszkańców jadą inną drogą' },
-  notruck: { name: 'Zakaz wjazdu dla ciężarówek', desc: 'twoje pojazdy jadą inną drogą' },
-  oneway: { name: 'Jednokierunkowa', desc: 'klik ustawia kierunek, drugi klik odwraca, trzeci zdejmuje' },
+  yield: { name: 'Ustąp pierwszeństwa', desc: 'pojazdy z tego wlotu czekają, aż skrzyżowanie i drogi z pierwszeństwem będą wolne' },
+  prio: { name: 'Droga z pierwszeństwem', desc: 'pojazdy z tego wlotu jadą pierwsze; wloty bez tego znaku ustępują' },
 };
-/** Puts a sign of a kind on a road tile; clicking the same sign again changes or takes it off. */
+/** The crossings next to a road tile, one step away. */
+function crossingsBeside(S, t) {
+  const N = S.N, x = t % N, z = (t / N) | 0, out = [];
+  for (const [dx, dz] of DIRS) { const n = (z + dz) * N + x + dx; if (inMap(S, x + dx, z + dz) && link(S, t, n) && roadDegree(S, n) > 2) out.push(n); }
+  return out;
+}
+/** Puts a priority sign on a way into a crossing; the same sign clicked again takes it off, the other swaps it. */
 function placeSign(S, t, kind) {
-  if (t < 0 || !S.road[t]) return { err: 'Znak stawiasz na drodze' };
+  if (t < 0 || !S.road[t]) return { err: 'Znak stawiasz na drodze przy skrzyżowaniu' };
   if (S.rail[t]) return { err: 'Nie na przejeździe kolejowym' };
-  const old = S.sign.get(t), N = S.N;
+  if (S.hwy[t] || S.ramp[t]) return { err: 'Nie na autostradzie ani zjeździe' };
+  if (roadDegree(S, t) > 2) return { err: 'Znak stawiasz na wlocie, kratkę przed skrzyżowaniem' };
+  const cr = crossingsBeside(S, t); if (!cr.length) return { err: 'Tu nie ma skrzyżowania: znak stawiasz kratkę przed nim' };
+  const old = S.sign.get(t);
   let res;
-  if (old && old.kind === kind) {
-    if (kind === 'oneway' && !old.flipped) { old.dir = (old.dir + 2) % 4; old.flipped = true; res = { ok: 'odwrócony' }; }
-    else { S.sign.delete(t); res = { ok: 'zdjęty' }; }
-  } else {
-    if (S.money < tune.sign_cost) return { err: 'Potrzeba $' + tune.sign_cost };
-    let dir = 0;
-    if (kind === 'oneway') {
-      if (roadDegree(S, t) > 2) return { err: 'Jednokierunkową stawiasz na prostym odcinku, nie na skrzyżowaniu' };
-      dir = S.road[t + 1] || S.road[t - 1] ? 0 : 1; // along the street
-    }
-    spend(S, tune.sign_cost, 'Drogi'); S.sign.set(t, { kind, dir, flipped: false }); res = { ok: 'postawiony' };
+  if (old && old.kind === kind) { S.sign.delete(t); res = { ok: 'zdjęty' }; }
+  else {
+    if (!old && S.money < tune.sign_cost) return { err: 'Potrzeba $' + tune.sign_cost };
+    if (!old) spend(S, tune.sign_cost, 'Drogi');
+    S.sign.set(t, { kind, dir: dirOf(S, t, cr[0]) }); res = { ok: old ? 'zamieniony' : 'postawiony' };
   }
-  S.pathCache.clear(); S.dirty.ctrl = true; rerouteThrough(S, t);
+  S.pathCache.clear(); S.dirty.ctrl = true;
   return res;
+}
+/** Whether a way in (from tile a) into crossing t must give way: a yield sign, or a priority road elsewhere at t. */
+function minorWay(S, a, t) {
+  const g = S.sign.get(a);
+  if (g) return g.kind === 'yield';
+  const N = S.N, x = t % N, z = (t / N) | 0;
+  return DIRS.some(([dx, dz]) => { const n = (z + dz) * N + x + dx; const h = n !== a && S.sign.get(n); return h && h.kind === 'prio' && link(S, n, t); });
+}
+/** Whether anyone with the right of way is coming into crossing t now (on the last part of a way in that has priority). */
+function majorComing(S, t, lanes) {
+  const N = S.N, x = t % N, z = (t / N) | 0;
+  for (const [dx, dz] of DIRS) {
+    const n = (z + dz) * N + x + dx; if (!inMap(S, x + dx, z + dz) || !link(S, n, t) || minorWay(S, n, t)) continue;
+    for (const o of lanes.get(edgeKey(S, n, t)) || []) if (o.f > 0.35) return true;
+  }
+  return false;
 }
 function stepRoadworks(S, dt) {
   for (const w of S.works) w.t -= dt;
@@ -277,15 +406,14 @@ function stepRoadworks(S, dt) {
     if (S.works.length < tune.roadwork_count) openRoadwork(S);
   }
 }
-/** Each hour the town puts lights on the crossing where vehicles waited longest, if long enough. */
+/** Every few hours the town puts lights on the crossing where vehicles waited longest, if long enough. */
 function placeLights(S) {
   const N = S.N; let best = -1, bw = tune.light_jam;
   for (let i = 0; i < N * N; i++) {
-    if (S.jam[i] <= bw || S.ctrl.has(i) || !S.road[i] || S.rail[i] || roadDegree(S, i) < 3) continue;
+    if (S.jam[i] <= bw || S.ctrl.has(i) || !street(S, i) || S.rail[i] || roadDegree(S, i) < 3) continue;
     if (!townAt(S, i % N + 0.5, ((i / N) | 0) + 0.5)) continue;
     best = i; bw = S.jam[i];
   }
-  for (let i = 0; i < N * N; i++) S.jam[i] *= 0.5;
   if (best < 0) return null;
   S.ctrl.set(best, { kind: 'light', phase: 0, t: 0 }); S.dirty.ctrl = true;
   const T = townAt(S, best % N + 0.5, ((best / N) | 0) + 0.5);
@@ -304,8 +432,10 @@ function buildTown(S) {
     for (const axis of [0, 1]) {
       if (!inner && rng() > 0.55) continue;
       for (let s = a; s <= b; s++) {
-        const x = axis ? cx + o : cx + s, z = axis ? cz + s : cz + o;
-        if (inMap(S, x, z) && S.tile[z * N + x] !== T_CLOUD) setRoad(S, z * N + x);
+        const x = axis ? cx + o : cx + s, z = axis ? cz + s : cz + o, i = z * N + x;
+        if (!inMap(S, x, z) || S.tile[i] === T_CLOUD) continue;
+        if (isWater(S, i)) { if (S.wplan[i] !== W_RIVER) continue; S.bridge[i] = axis ? 2 : 1; }
+        setRoad(S, i);
       }
     }
   }
@@ -313,9 +443,9 @@ function buildTown(S) {
   const keep = new Uint8Array(N * N), start = cz * N + cx, q = [start]; keep[start] = 1;
   while (q.length) {
     const t = q.pop(), x = t % N, z = (t / N) | 0;
-    for (const [dx, dz] of DIRS) { const n = (z + dz) * N + x + dx; if (inMap(S, x + dx, z + dz) && S.road[n] && !keep[n]) { keep[n] = 1; q.push(n); } }
+    for (const [dx, dz] of DIRS) { const n = (z + dz) * N + x + dx; if (inMap(S, x + dx, z + dz) && link(S, t, n) && !keep[n]) { keep[n] = 1; q.push(n); } }
   }
-  for (let i = 0; i < N * N; i++) if (S.road[i] && !keep[i]) S.road[i] = 0;
+  for (let i = 0; i < N * N; i++) if (S.road[i] && !keep[i]) { S.road[i] = 0; S.bridge[i] = 0; }
   for (let i = 0; i < N * N; i++) if (S.road[i]) S.trees[i] = 0;
 }
 
@@ -331,13 +461,13 @@ function fillHouses(S, chance, T) {
 }
 function besideRoad(S, i) {
   const N = S.N, x = i % N, z = (i / N) | 0;
-  return DIRS.some(([dx, dz]) => inMap(S, x + dx, z + dz) && S.road[(z + dz) * N + x + dx]);
+  return DIRS.some(([dx, dz]) => inMap(S, x + dx, z + dz) && street(S, (z + dz) * N + x + dx));
 }
-/** The road (or road being built) beside a tile, or -1. */
+/** The street (or street being built) beside a tile, or -1; never a motorway or a bridge. */
 function roadBeside(S, i) {
   const N = S.N, x = i % N, z = (i / N) | 0;
-  for (const [dx, dz] of DIRS) if (inMap(S, x + dx, z + dz) && S.road[(z + dz) * N + x + dx]) return (z + dz) * N + x + dx;
-  for (const [dx, dz] of DIRS) if (inMap(S, x + dx, z + dz) && S.plan[(z + dz) * N + x + dx]) return (z + dz) * N + x + dx;
+  for (const [dx, dz] of DIRS) if (inMap(S, x + dx, z + dz) && street(S, (z + dz) * N + x + dx)) return (z + dz) * N + x + dx;
+  for (const [dx, dz] of DIRS) if (inMap(S, x + dx, z + dz) && S.plan[(z + dz) * N + x + dx] && !isWater(S, (z + dz) * N + x + dx)) return (z + dz) * N + x + dx;
   return -1;
 }
 const besidePlanned = (S, i) => roadBeside(S, i) >= 0;
@@ -349,47 +479,60 @@ function addHouse(S, i, floors, T) {
   S.house[i] = S.houses.length; S.dirty.houses = S.dirty.trees = true;
 }
 
+/** The tiles around a w×h block's sides (no corners), as [dx, dz] from its corner. */
+function sideRing(w, h) {
+  const r = [];
+  for (let dz = 0; dz < h; dz++) r.push([-1, dz], [w, dz]);
+  for (let dx = 0; dx < w; dx++) r.push([dx, -1], [dx, h]);
+  return r;
+}
 /**
- * Places an industry of a type on a free 2x2 spot between two distances from the town centre,
- * and joins its door to the road network with a new country road.
+ * Places an industry of a type on a free spot (2x2; a fishery 2x1, 1x2 or 2x2 on the shore with a
+ * jetty over the water) between two distances from the town centre, and joins its door to the
+ * road network with a new country road. Never on an island: those wait for the player's bridge.
  */
 function placeIndustry(S, type, dMin, dMax, opt = {}) {
-  const N = S.N, [cx, cz] = opt.near || [S.town.cx, S.town.cz], maxR = opt.near ? dMax + 3 : S.landR - 2;
+  const N = S.N, [cx, cz] = opt.near || [S.town.cx, S.town.cz], maxR = opt.near ? dMax + 3 : landReach(S);
+  const shore = INDUSTRY[type].water;
   let best = null;
-  for (let attempt = 0; attempt < 1500 && !best; attempt++) {
+  for (let attempt = 0; attempt < (shore ? 3000 : 1500) && !best; attempt++) {
     let x, z;
     if (opt.at) { [x, z] = opt.at; } else {
       const widen = Math.floor(attempt / 300) * 3;
       const a = rng() * Math.PI * 2, d = Math.min(maxR, dMin - widen * 0.5 + rng() * (dMax - dMin + widen));
       x = Math.round(cx + Math.cos(a) * d); z = Math.round(cz + Math.sin(a) * d);
     }
-    if (!inMap(S, x - 1, z - 1) || !inMap(S, x + 2, z + 2)) continue;
+    const [w, h] = shore ? [[2, 1], [1, 2], [2, 2]][Math.floor(rng() * 3)] : [2, 2];
+    if (!inMap(S, x - 1, z - 1) || !inMap(S, x + w, z + h)) continue;
     let ok = true, treeCount = 0;
-    for (let dz = -1; dz <= 2 && ok; dz++) for (let dx = -1; dx <= 2 && ok; dx++) {
-      const i = (z + dz) * N + x + dx, core = dx >= 0 && dz >= 0 && dx < 2 && dz < 2;
-      if (core && (!(free(S, i) || (opt.clear && S.house[i])) || S.tile[i] === T_CLOUD)) ok = false;
+    for (let dz = -1; dz <= h && ok; dz++) for (let dx = -1; dx <= w && ok; dx++) {
+      const i = (z + dz) * N + x + dx, core = dx >= 0 && dz >= 0 && dx < w && dz < h;
+      if (core && (!(free(S, i) || (opt.clear && S.house[i])) || S.tile[i] === T_CLOUD || (S.island[i] && !opt.at))) ok = false;
       if (!core && (S.occ[i] || (S.tile[i] === T_CLOUD && !opt.at))) ok = false;
       treeCount += S.trees[i] ? 1 : 0;
     }
     if (!ok) continue;
     if (opt.forest && treeCount < 5 && attempt < 1200) continue;
-    // The door: a perimeter tile that is road already or free land.
-    const ring = [[-1, 0], [-1, 1], [2, 0], [2, 1], [0, -1], [1, -1], [0, 2], [1, 2]];
-    let door = -1;
-    for (const [dx, dz] of ring) { const i = (z + dz) * N + x + dx; if (S.road[i]) { door = i; break; } }
-    if (door < 0) for (const [dx, dz] of ring) { const i = (z + dz) * N + x + dx; if (free(S, i) && S.tile[i] !== T_CLOUD) { door = i; break; } }
-    if (door < 0) { if (opt.at) break; continue; }
-    best = { x, z, door };
+    const ring = sideRing(w, h).map(([dx, dz]) => (z + dz) * N + x + dx);
+    // A fishery's jetty: a water tile on its side, not under a bridge.
+    let pier = -1;
+    if (shore) { pier = ring.find(i => isWater(S, i) && !S.road[i] && !S.occ[i] && !S.rail[i]); if (pier === undefined) continue; }
+    // The door: a perimeter tile that is a street already or free land.
+    let door = ring.find(i => street(S, i));
+    if (door === undefined) door = ring.find(i => free(S, i) && !S.island[i]);
+    if (door === undefined) { if (opt.at) break; continue; }
+    best = { x, z, door, w, h, pier };
   }
   if (!best) return null;
-  const ind = { id: S.nextId++, type, def: INDUSTRY[type], x: best.x, z: best.z, door: best.door,
-    stock: {}, out: 0, workers: 0, town: null, upgraded: false, working: 0, prog: 0, noInput: false, full: false, station: -1, madeToday: 0 };
+  const ind = { id: S.nextId++, type, def: INDUSTRY[type], x: best.x, z: best.z, w: best.w, h: best.h, door: best.door, pier: best.pier,
+    stock: {}, out: 0, out2: 0, workers: 0, town: null, upgraded: false, working: 0, prog: 0, noInput: false, full: false, station: -1, madeToday: 0 };
   for (const c of ind.def.accepts || []) ind.stock[c] = 0;
   S.industries.push(ind);
-  for (let dz = 0; dz < 2; dz++) for (let dx = 0; dx < 2; dx++) {
+  for (let dz = 0; dz < best.h; dz++) for (let dx = 0; dx < best.w; dx++) {
     const i = (best.z + dz) * N + best.x + dx; if (S.house[i]) removeHouse(S, i);
     S.occ[i] = S.industries.length; if (type !== 'las') S.trees[i] = 0;
   }
+  if (best.pier >= 0) S.occ[best.pier] = S.industries.length;
   if (S.house[best.door]) removeHouse(S, best.door);
   connectRoad(S, best.door, ind);
   S.dirty.inds = S.dirty.trees = true;
@@ -400,16 +543,27 @@ function removeHouse(S, i) {
   S.houses.forEach((h, j) => { S.house[h.i] = j + 1; }); S.dirty.houses = true;
 }
 
+/**
+ * The game's own road-building cost of stepping from t onto n: streets are cheap, open land dearer,
+ * a river is crossed straight over by a bridge; lakes, the sea, motorways and bridges are not crossed.
+ */
+function gameRoadCost(S, n, t) {
+  if (S.tile[n] === T_CLOUD || S.occ[n] || S.house[n] || S.priv[n] || S.hwy[n] || S.ramp[n] || S.island[n]) return Infinity;
+  if (isWater(S, t) && isWater(S, 2 * t - n)) return Infinity; // off a bridge only straight ahead
+  if (isWater(S, n)) {
+    if (S.wplan[n] !== W_RIVER || S.road[n] || S.plan[n] || isWater(S, t) || S.rail[n]) return Infinity;
+    const b = 2 * n - t; if (isWater(S, b) || S.tile[b] === T_CLOUD || S.occ[b] || S.house[b] || S.hwy[b]) return Infinity;
+    return 9;
+  }
+  if (S.bridge[n]) return Infinity;
+  if (S.road[n]) return 1;
+  if (S.plan[n]) return 1.2; // join a road already being built
+  return (S.tile[n] === T_SAND ? 4 : 3) + (S.trees[n] ? 2 : 0) + (S.rail[n] ? 3 : 0);
+}
 /** Lays a road from a tile to the nearest road of the network (a country road). */
 function connectRoad(S, from, ind) {
   if (S.road[from] && roadDegree(S, from) > 0) return;
-  const N = S.N, cost = n => {
-    if (S.tile[n] === T_CLOUD || S.occ[n] || S.house[n] || S.priv[n]) return Infinity;
-    if (S.road[n]) return 1;
-    if (S.plan[n]) return 1.2; // join a road already being built
-    return (S.tile[n] === T_SAND ? 4 : 3) + (S.trees[n] ? 2 : 0) + (S.rail[n] ? 3 : 0);
-  };
-  const path = astar(S, from, -1, cost, n => S.road[n] && n !== from);
+  const path = astar(S, from, -1, (n, t) => gameRoadCost(S, n, t), n => street(S, n) && n !== from);
   // Built from the network outwards, so the new road grows towards the building.
   if (path) planRoad(S, path.slice().reverse(), ind);
   else planRoad(S, [from], ind);
@@ -418,32 +572,25 @@ function connectRoad(S, from, ind) {
 // ---------------------------------------------------------------------------------------------
 // Paths
 
-/** Whether a vehicle may drive from tile t onto road tile n: road signs (no cars, no trucks, one way). */
-function enterOk(S, n, t, car) {
-  const g = S.sign.get(n); if (!g) return true;
-  if (g.kind === 'nocar') return !car;
-  if (g.kind === 'notruck') return car;
-  return dirOf(S, t, n) === g.dir; // one way
-}
-/** A town car's road path: shortest, around roadworks and by the signs; cached until roads change. */
+/** A town car's road path: shortest, around roadworks; cached until roads change. */
 function roadPath(S, a, b) {
   const key = a * 100000 + b; let p = S.pathCache.get(key);
   if (p !== undefined) return p;
-  p = a === b ? [a] : astar(S, a, b, (n, t) => S.road[n] && !S.block[n] && enterOk(S, n, t, true) ? 1 : Infinity);
+  p = a === b ? [a] : astar(S, a, b, (n, t) => link(S, t, n) && !S.block[n] ? (S.hwy[n] ? 0.7 : 1) : Infinity);
   if (S.pathCache.size > 4000) S.pathCache.clear();
   S.pathCache.set(key, p); return p;
 }
 /**
  * A company vehicle's path: the quickest way now, not only the shortest. Tiles cost more with
- * traffic on them, crossings and lights cost a little, crossings that jam often cost more;
- * roadworks and signs close tiles. Not cached: it reads the traffic of this moment.
+ * traffic on them, crossings and lights cost a little (more where it must give way), crossings
+ * that jam often cost more; roadworks close tiles. Not cached: it reads the traffic of this moment.
  */
 function truckPath(S, a, b) {
   if (a === b) return [a];
   return astar(S, a, b, (n, t) => {
-    if (!S.road[n] || S.block[n] || !enterOk(S, n, t, false)) return Infinity;
+    if (!link(S, t, n) || S.block[n]) return Infinity;
     const c = S.ctrl.get(n), cross = roadDegree(S, n) > 2;
-    return 1 + tune.path_traffic * S.dens[n] + (c ? (c.kind === 'light' ? tune.path_light : 0) : cross ? tune.path_cross : 0) + Math.min(2, S.jam[n] * 0.05);
+    return (S.hwy[n] ? 1 / tune.hwy_speed : 1) + tune.path_traffic * S.dens[n] + (c ? (c.kind === 'light' ? tune.path_light : 0) : cross ? tune.path_cross * (minorWay(S, t, n) ? 3 : 1) : 0) + Math.min(2, S.jam[n] * 0.05);
   });
 }
 /** A company path through waypoints in order: a → via... → b, or null if a leg has no way. */
@@ -489,7 +636,8 @@ function placeStation(S, ind, toward) {
 /** A rail path between two station tiles over open land; crosses roads at level crossings. */
 function railPath(S, a, b) {
   return astar(S, a, b, n => {
-    if (S.tile[n] === T_CLOUD || S.occ[n] || S.house[n]) return Infinity;
+    if (S.tile[n] === T_CLOUD || S.occ[n] || S.house[n] || S.hwy[n] || S.ramp[n] || S.bridge[n]) return Infinity;
+    if (isWater(S, n)) return S.wplan[n] === W_RIVER && !S.rail[n] ? 8 : S.rail[n] ? 0.6 : Infinity; // a rail bridge over a river
     if (S.rail[n]) return 0.6;
     if (S.road[n]) return roadDegree(S, n) > 2 ? Infinity : 5;
     return 1 + (S.trees[n] ? 0.5 : 0) + (S.tile[n] === T_SAND ? 0.5 : 0);
@@ -520,7 +668,7 @@ function routeCargo(S, from, to, kind) {
     if (!to.def.out && !to.def.settlement) return { err: 'Autobus wozi ludzi do zakładu albo do innego miasta' };
     return { cargo: 'workers' };
   }
-  let cands = from.def.warehouse ? from.types.slice() : from.def.out ? [from.def.out] : [];
+  let cands = from.def.warehouse ? from.types.slice() : from.def.out ? outsOf(S, from) : [];
   if (!cands.length) return { err: from.def.warehouse ? 'Magazyn jest pusty: najpierw zwieź do niego towar' : from.def.name + ' niczego nie produkuje' };
   const box = VEHICLE[kind].box;
   if (box) {
@@ -542,9 +690,20 @@ function takesCargo(to, c) {
   if (to.def.warehouse) return to.types.includes(c) || to.types.length < whSlots(to);
   return !!(to.def.accepts && to.def.accepts.includes(c));
 }
+/** Whether a plant makes its second product now (its investment is bought). */
+const out2On = (S, ind) => !!(ind.def.out2 && S.tech[ind.def.tech2]);
+/**
+ * What a plant can send out: its product, and its second product once that is open. The dearer
+ * second product comes first while the plant is making or holding it.
+ */
+function outsOf(S, ind) {
+  if (!out2On(S, ind)) return [ind.def.out];
+  const busy2 = ind.out2 > 0 || Object.keys(ind.def.inputs2 || {}).every(c => (ind.stock[c] || 0) > 0) || !ind.def.inputs2;
+  return busy2 ? [ind.def.out2, ind.def.out] : [ind.def.out, ind.def.out2];
+}
 /** Cargo waiting at a building for a route: a plant's output, or one kind in a warehouse. */
-const availOut = (ind, c) => ind.def.warehouse ? ind.stock[c] || 0 : ind.out;
-function takeOut(ind, c, n) { if (ind.def.warehouse) ind.stock[c] -= n; else ind.out -= n; }
+const availOut = (ind, c) => ind.def.warehouse ? ind.stock[c] || 0 : c === ind.def.out2 ? ind.out2 || 0 : ind.out;
+function takeOut(ind, c, n) { if (ind.def.warehouse) ind.stock[c] -= n; else if (c === ind.def.out2) ind.out2 -= n; else ind.out -= n; }
 /** The town a tile lies in (its radius plus a margin), or null. */
 function townAt(S, x, z) { return S.towns.find(T => Math.hypot(x - T.cx, z - T.cz) <= T.radius + 2) || null; }
 /** What the player can build in a town: the tech it needs and its price. */
@@ -552,6 +711,8 @@ const BUILDS = {
   garaz: { tech: null, cost: () => tune.garage_cost }, magazyn: { tech: 'magazyn', cost: () => tune.wh_cost },
   silos: { tech: 'zywnosc', cost: () => tune.silo_cost },
   droga: { tool: true, name: 'Droga', tech: null, cost: () => tune.road_cost },
+  autostrada: { tool: true, name: 'Autostrada', tech: null, cost: () => tune.hwy_cost },
+  zjazd: { tool: true, name: 'Zjazd', tech: null, cost: () => tune.ramp_cost },
   rondo: { tool: true, name: 'Rondo', tech: null, cost: () => tune.roundabout_cost },
   znak: { tool: true, name: 'Znak', tech: null, cost: () => tune.sign_cost },
   wewn: { tool: true, name: 'Droga wewn.', tech: null, cost: () => tune.road_cost },
@@ -570,6 +731,7 @@ function canPlaceIn(S, type, x, z) {
     const i = (z + dz) * N + x + dx, core = dx >= 0 && dz >= 0 && dx < 2 && dz < 2;
     if (S.occ[i]) return { err: 'Za blisko innego budynku' };
     if (core && (S.road[i] || S.rail[i] || S.priv[i] || S.tile[i] === T_CLOUD)) return { err: 'Tu jest droga albo tor' };
+    if (core && isWater(S, i)) return { err: 'Tu jest woda' };
   }
   return { ok: true };
 }
@@ -762,7 +924,7 @@ function placeInYard(S, v, ind) {
   const N = S.N, k = ind.def.station || v.kind !== 'train' ? 0 : 0;
   const tile = v.kind === 'train' ? ind.station : ind.door;
   v.at = ind; v.path = null; v.yard = tile;
-  const bx = ind.x + 1, bz = ind.z + 1, tx = tile % N + 0.5, tz = ((tile / N) | 0) + 0.5;
+  const bx = ind.x + (ind.w || 2) / 2, bz = ind.z + (ind.h || 2) / 2, tx = tile % N + 0.5, tz = ((tile / N) | 0) + 0.5;
   v.x = tx + (bx - tx) * 0.35 + k; v.z = tz + (bz - tz) * 0.35;
 }
 
@@ -792,12 +954,16 @@ const isJunction = (S, t) => S.road[t] && (roadDegree(S, t) > 2 || S.rail[t]);
  * Asks to enter a crossing t coming from tile a. A light lets in only the direction on green;
  * lights and roundabouts let more vehicles inside at once than a plain crossing.
  */
-function acquire(S, v, t, a) {
+function acquire(S, v, t, a, out, lanes) {
   if (S.rail[t] && S.road[t] && v.kind !== 'train' && S.crossBusy.has(t)) return false;
   let h = S.junction.get(t); if (!h) S.junction.set(t, h = new Set());
   if (h.has(v)) return true;
+  // Do not block the box: go in only when there is room on the way out.
+  if (out !== undefined && lanes) for (const o of lanes.get(edgeKey(S, t, out)) || []) if (o !== v && o.f < tune.gap + 0.12) return false;
   const c = S.ctrl.get(t);
   if (c && c.kind === 'light' && a !== undefined && dirOf(S, a, t) % 2 !== c.phase) return false;
+  // Give way: from a minor way in, only into an empty crossing with nobody coming on the priority road.
+  if (!c && a !== undefined && lanes && minorWay(S, a, t) && (h.size > 0 || majorComing(S, t, lanes))) return false;
   const cap = !c ? tune.junction_capacity : c.kind === 'light' ? tune.light_capacity : tune.roundabout_capacity;
   if (h.size >= cap) return false;
   h.add(v); v.hold.add(t); return true;
@@ -809,7 +975,7 @@ function releaseAll(S, v) { for (const t of [...v.hold]) release(S, v, t); }
 function moveAlong(S, v, lanes, speed, dt, rail) {
   const p = v.path, gap = tune.gap * (v.kind === 'train' ? 2.2 : v.kind === 'bigtruck' || v.kind === 'bus' ? 1.35 : 1);
   if (v.i >= p.length - 1) return true;
-  let limit = speed * dt;
+  let limit = speed * dt * (!rail && S.hwy[p[v.i]] && S.hwy[p[v.i + 1]] ? tune.hwy_speed : 1);
   const ghost = v.ghost > 0;
   if (!ghost) {
     const here = lanes.get(edgeKey(S, p[v.i], p[v.i + 1])) || [];
@@ -822,7 +988,7 @@ function moveAlong(S, v, lanes, speed, dt, rail) {
     limit = Math.min(limit, ahead - gap);
     if (!rail) {
       const b = p[v.i + 1], hold = tune.junction_hold;
-      if (b !== p[p.length - 1] && isJunction(S, b) && v.f + limit > 1 - hold && !acquire(S, v, b, p[v.i])) {
+      if (b !== p[p.length - 1] && isJunction(S, b) && v.f + limit > 1 - hold && !acquire(S, v, b, p[v.i], p[v.i + 2], lanes)) {
         limit = Math.min(limit, 1 - hold - v.f); S.jam[b] += dt;
       }
     }
@@ -1023,7 +1189,7 @@ function depart(S, v, from, to, lanes) {
     : viaPath(S, from.door, to.door, to === r.to ? r.via : (r.via || []).slice().reverse());
   if (!p || p.length < 2) {
     v.wait = 0; v.noWay = (v.noWay || 0) + 1;
-    if (v.noWay === 120 && !r.warned) { r.warned = true; S.toasts.push({ text: `Trasa ${r.from.def.name} → ${r.to.def.name}: brak przejazdu (znak, roboty albo punkt przejazdu odcina drogę)` }); }
+    if (v.noWay === 120 && !r.warned) { r.warned = true; S.toasts.push({ text: `Trasa ${r.from.def.name} → ${r.to.def.name}: brak przejazdu (roboty albo punkt przejazdu odcina drogę)` }); }
     return;
   }
   v.noWay = 0; r.warned = false;
@@ -1093,6 +1259,14 @@ function stepIndustry(S, ind, dt) {
   if (boosted) ind.stock[d.boost] = Math.max(0, ind.stock[d.boost] - can * 0.25);
   ind.out += can; S.made[d.out] = (S.made[d.out] || 0) + can;
   ind.full = ind.out >= cap - 0.5;
+  // The second product (sweet pastries, raw milk), once its investment is bought.
+  if (out2On(S, ind)) {
+    let c2 = d.rate2 * mult * hours; c2 = Math.min(c2, Math.max(0, cap - ind.out2));
+    if (d.inputs2) for (const c in d.inputs2) c2 = Math.min(c2, (ind.stock[c] || 0) / d.inputs2[c]);
+    c2 = Math.max(0, c2);
+    if (d.inputs2) for (const c in d.inputs2) ind.stock[c] -= c2 * d.inputs2[c];
+    ind.out2 += c2; S.made[d.out2] = (S.made[d.out2] || 0) + c2; if (c2 > 0) can += c2;
+  }
   ind.working = can > 0 ? 1.2 : Math.max(0, ind.working - dt);
   if (ind.full || (d.inputs && ind.noInput && ind.out < 1)) ind.noInput = d.inputs ? ind.noInput : false;
 }
@@ -1136,12 +1310,19 @@ function extendRoad(S, T) {
     for (let s = 1; s <= len; s++) {
       const x = x0 + dx * s, z = z0 + dz * s; if (!inMap(S, x, z)) break;
       const i = z * N + x;
+      if (S.hwy[i] || S.ramp[i] || S.bridge[i]) break;
       if (S.road[i] || S.plan[i]) { tiles.push(i); break; }
+      if (isWater(S, i)) { // a town bridges a river straight over, if land waits on the far bank
+        const b = (z + dz) * N + x + dx;
+        if (S.wplan[i] === W_RIVER && !S.rail[i] && inMap(S, x + dx, z + dz) && (free(S, b) || street(S, b))) { tiles.push(i); continue; }
+        break;
+      }
       if (!free(S, i) || S.tile[i] === T_CLOUD) break;
       const sides = [[dz, dx], [-dz, -dx]].some(([sx, sz]) => inMap(S, x + sx, z + sz) && (S.road[(z + sz) * N + x + sx] || S.plan[(z + sz) * N + x + sx]));
       if (sides && s > 1) break;
       tiles.push(i);
     }
+    while (tiles.length && isWater(S, tiles[tiles.length - 1])) tiles.pop(); // never end on a bridge
     const fresh = tiles.filter(t => !S.road[t] && !S.plan[t]);
     if (fresh.length < 2) continue;
     planRoad(S, fresh, null, T);
@@ -1177,7 +1358,7 @@ function spawnRandom(S) {
   const kinds = openKinds(S).filter(k => S.industries.filter(i => i.type === k).length < tune.max_per_type);
   if (!kinds.length) return null;
   const type = kinds[Math.floor(rng() * kinds.length)];
-  const ind = placeIndustry(S, type, tune.town_reserve, S.landR - 2, { forest: type === 'las' });
+  const ind = placeIndustry(S, type, tune.town_reserve, landReach(S), { forest: type === 'las' });
   if (!ind) return null;
   const T = maybeVillage(S, ind);
   S.toasts.push({ text: 'Nowy zakład: ' + ind.def.name + (T ? ' i osiedle ' + T.name : '') });
@@ -1192,7 +1373,7 @@ function buyTech(S, t) {
   spend(S, t.cost, 'Inwestycje'); S.tech[t.id] = true; S.unlocks++;
   if (!closedBefore && closedOpen(S)) S.toasts.push({ text: 'Nowość w garażu: ciężarówka zamknięta (meble, mąka, papier i inne towary w skrzyni)', goal: true });
   growLand(S, tune.land_per_unlock);
-  const dMax0 = S.landR - 2, dMin = Math.min(tune.town_reserve + tune.far_step * S.unlocks, dMax0 - 6);
+  const dMax0 = landReach(S), dMin = Math.min(tune.town_reserve + tune.far_step * S.unlocks, dMax0 - 6);
   for (const type of t.spawn || []) {
     const civic = INDUSTRY[type].civic;
     if (civic && S.industries.some(i => i.type === type)) continue;
@@ -1252,7 +1433,8 @@ function stepWorld(S, dt) {
     S.lastHour = hi;
     for (const T of S.towns) T.growth += T.main ? tune.growth_per_hour : tune.village_growth * (0.4 + rng() * 1.2);
     for (const w of S.industries) if (w.def.warehouse) warehouseAuto(S, w);
-    placeLights(S);
+    if (--S.lightIn <= 0) { S.lightIn = tune.light_every; placeLights(S); }
+    for (let i = 0; i < S.N * S.N; i++) S.jam[i] *= 0.5;
     if (--S.spawnIn <= 0) { spawnRandom(S); S.spawnIn = tune.spawn_every * (0.6 + rng() * 0.8); }
   }
   for (const T of S.towns) { while (T.growth >= 1) { T.growth -= 1; growTown(S, T); } T.pop = 0; }

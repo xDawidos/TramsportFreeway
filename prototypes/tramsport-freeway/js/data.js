@@ -29,6 +29,13 @@ const CARGO = {
   glina:     { name: 'Glina',     price: 10,  color: '#c4774f', box: 'open', bulk: true },
   cegla:     { name: 'Cegła',     price: 40,  color: '#b5523b', box: 'open' },
   prefabrykat:{ name: 'Prefabrykaty', price: 380, color: '#d9d4c9', box: 'open' },
+  ryby:      { name: 'Ryby',      price: 15,  color: '#7fa7c4', box: 'closed' },
+  zywiec:    { name: 'Żywiec',    price: 14,  color: '#8a6a4f', box: 'open' },
+  mieso:     { name: 'Mięso',     price: 34,  color: '#c75a5a', box: 'closed' },
+  konserwy:  { name: 'Konserwy',  price: 72,  color: '#b8c2c9', box: 'closed' },
+  surowe:    { name: 'Mleko surowe', price: 12, color: '#eef3f6', box: 'closed' },
+  mleko:     { name: 'Mleko',     price: 30,  color: '#ffffff', box: 'closed' },
+  wypieki:   { name: 'Słodkie wypieki', price: 82, color: '#e9a0b4', box: 'closed' },
   workers:   { name: 'Pracownicy',price: 3,   color: '#f2a65a' },
 };
 
@@ -37,9 +44,11 @@ const CARGO = {
  * alt: an input that can stand in for another (charcoal for coal);
  * rate: units of output per game hour; accepts: cargo taken in. boost: an input that only speeds
  * production. sink: takes cargo and pays, makes nothing. roof: the colour that tells it apart.
+ * out2/inputs2/rate2: a second product, made once the investment tech2 is bought.
+ * water: stands on the shore with a jetty over the water (sizes 2x1, 1x2 or 2x2).
  */
 const INDUSTRY = {
-  rynek:      { name: 'Rynek (miasto)', sink: true, settlement: true, accepts: ['deski', 'meble', 'chleb', 'maka', 'papier', 'ksiazki', 'wegiel_drz'], roof: '#e98a6b' },
+  rynek:      { name: 'Rynek (miasto)', sink: true, settlement: true, accepts: ['deski', 'meble', 'chleb', 'maka', 'papier', 'ksiazki', 'wegiel_drz', 'mleko'], roof: '#e98a6b' },
   las:        { name: 'Las',          out: 'drewno', rate: 7, roof: '#7fa25a', primary: true },
   tartak:     { name: 'Tartak',       out: 'deski', inputs: { drewno: 1 }, rate: 8, roof: '#e5b45e' },
   meblarnia:  { name: 'Meblarnia',    out: 'meble', inputs: { deski: 2 }, rate: 3, boost: 'narzedzia', roof: '#c5926a' },
@@ -52,7 +61,8 @@ const INDUSTRY = {
   sklep:      { name: 'Sklep budowlany', sink: true, civic: true, accepts: ['narzedzia', 'cement', 'okna', 'kamien', 'piasek', 'zelazo', 'stal', 'szklo', 'cegla', 'prefabrykat'], roof: '#6aa6c9' },
   farma:      { name: 'Farma',        out: 'zboze', rate: 9, roof: '#d98868', primary: true },
   mlyn:       { name: 'Młyn',         out: 'maka', inputs: { zboze: 1 }, rate: 8, roof: '#f1e4c3' },
-  piekarnia:  { name: 'Piekarnia',    out: 'chleb', inputs: { maka: 1, drewno: 1 }, alt: { drewno: 'wegiel_drz' }, rate: 6, roof: '#d7a26c' },
+  piekarnia:  { name: 'Piekarnia',    out: 'chleb', inputs: { maka: 1, drewno: 1 }, alt: { drewno: 'wegiel_drz' }, rate: 6, roof: '#d7a26c',
+    out2: 'wypieki', inputs2: { mleko: 1, maka: 1 }, rate2: 4, tech2: 'mleczarnia' },
   kamieniolom:{ name: 'Kamieniołom',  out: 'kamien', rate: 8, roof: '#9c9a92', primary: true },
   cementownia:{ name: 'Cementownia',  out: 'cement', inputs: { kamien: 1, wegiel: 1 }, alt: { wegiel: 'wegiel_drz' }, rate: 5, roof: '#d8d2c4' },
   piaskownia: { name: 'Piaskownia',   out: 'piasek', rate: 10, roof: '#e3c98a', primary: true },
@@ -65,6 +75,13 @@ const INDUSTRY = {
   glinianka:  { name: 'Glinianka',    out: 'glina', rate: 9, roof: '#c4774f', primary: true },
   ceglarnia:  { name: 'Ceglarnia',    out: 'cegla', inputs: { glina: 1, wegiel: 1 }, alt: { wegiel: 'wegiel_drz' }, rate: 6, roof: '#b5523b' },
   prefabrykaty:{ name: 'Fabryka prefabrykatów', out: 'prefabrykat', inputs: { cegla: 2, okna: 1 }, rate: 2, roof: '#8c9aa3' },
+  lowisko:    { name: 'Łowisko',      out: 'ryby', rate: 7, roof: '#4f8fb3', primary: true, water: true },
+  przetwornia:{ name: 'Przetwórnia żywności', out: 'konserwy', inputs: { ryby: 1 }, alt: { ryby: 'mieso' }, rate: 5, roof: '#9fb5c0' },
+  spozywczy:  { name: 'Sklep spożywczy', sink: true, civic: true, accepts: ['konserwy', 'chleb', 'wypieki'], roof: '#7fb069' },
+  ranczo:     { name: 'Ranczo',       out: 'zywiec', rate: 6, roof: '#b5523b', primary: true,
+    out2: 'surowe', rate2: 7, tech2: 'mleczarnia' },
+  ubojnia:    { name: 'Ubojnia',      out: 'mieso', inputs: { zywiec: 1 }, rate: 6, roof: '#c9a0a0' },
+  mleczarnia: { name: 'Mleczarnia',   out: 'mleko', inputs: { surowe: 1 }, rate: 7, roof: '#8fb8de' },
   garaz:      { name: 'Garaż',        garage: true, accepts: [], roof: '#6f8fa8' },
   magazyn:    { name: 'Magazyn',      warehouse: true, accepts: [], roof: '#c98b4e' },
   silos:      { name: 'Silos',        warehouse: true, silo: true, accepts: [], roof: '#d9c27a' },
@@ -74,7 +91,7 @@ const INDUSTRY = {
 // What each industry accepts: its recipe's inputs, their stand-ins and its boost.
 for (const k in INDUSTRY) {
   const d = INDUSTRY[k];
-  if (!d.accepts) d.accepts = Object.keys(d.inputs || {}).concat(Object.values(d.alt || {}), d.boost ? [d.boost] : []);
+  if (!d.accepts) d.accepts = Object.keys(d.inputs || {}).concat(Object.values(d.alt || {}), d.boost ? [d.boost] : [], Object.keys(d.inputs2 || {}).filter(c => !(d.inputs || {})[c]));
 }
 
 /**
@@ -154,6 +171,13 @@ const TECH = [
     desc: 'Las → Papiernia (drewno → papier) → Miasto.', spawn: ['papiernia'] },
   { id: 'ksiazki',  name: 'Papier II: książkarnia', cost: 10000, req: ['papier'],   col: 2, row: 4,
     desc: 'Papiernia → Książkarnia (2 papiery → książki) → Miasto.', spawn: ['ksiazkarnia'] },
+  // Fish, the ranch and the dairy (late)
+  { id: 'ryby',     name: 'Ryby i konserwy',   cost: 9000,  req: ['piekarnia'],      col: 3, row: 5,
+    desc: 'Łowiska nad wodą (z pomostem) → Przetwórnia żywności (ryby → konserwy) → Sklep spożywczy, który kupuje też chleb.', spawn: ['lowisko', 'przetwornia', 'spozywczy'] },
+  { id: 'ranczo',   name: 'Ranczo i ubojnia',  cost: 24000, req: ['ryby', 'kolej'],  col: 4, row: 5,
+    desc: 'Ranczo → Ubojnia (żywiec → mięso) → Przetwórnia żywności (mięso zamiast ryb → konserwy).', spawn: ['ranczo', 'ubojnia', 'przetwornia', 'spozywczy'] },
+  { id: 'mleczarnia', name: 'Mleczarnia i wypieki', cost: 20000, req: ['ranczo'],   col: 5, row: 5,
+    desc: 'Ranczo daje też mleko surowe → Mleczarnia (mleko). Mleko + mąka → Piekarnia → słodkie wypieki, droższe niż chleb, do Sklepu spożywczego.', spawn: ['mleczarnia'] },
   { id: 'biblioteka', name: 'Papier III: biblioteka', cost: 18000, req: ['ksiazki'], col: 3, row: 4,
     desc: 'Biblioteka w mieście płaci za książki o połowę więcej i przyspiesza rozrost.', spawn: ['biblioteka'] },
 ];

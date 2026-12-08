@@ -68,6 +68,14 @@ function makeLoad(c, len, wid) {
     case 'wegiel_drz': for (let k = 0; k < 4; k++) { const m = add(g, new THREE.CapsuleGeometry(0.045, 0.05, 2, 6), '#5b4a40', (k % 2 - 0.5) * W * 0.5, 0.05, (Math.floor(k / 2) - 0.5) * L * 0.4, Math.PI / 2); m.scale.set(1, 1, 0.8); } break;
     case 'cegla': for (let k = 0; k < 2; k++) { box(g, W * 0.4, 0.12, L * 0.38, '#b5523b', (k - 0.5) * W * 0.45, 0, -L * 0.2); box(g, W * 0.4, 0.12, L * 0.38, '#c4654b', (k - 0.5) * W * 0.45, 0, L * 0.2); } box(g, W * 0.9, 0.02, L * 0.9, '#a5835f', 0, -0.01, 0); break;
     case 'prefabrykat': for (let k = 0; k < 2; k++) { box(g, 0.025, 0.2, L * 0.8, '#d9d4c9', (k - 0.5) * W * 0.4, 0, 0); box(g, 0.03, 0.07, 0.1, '#7cc3dd', (k - 0.5) * W * 0.4, 0.08, -L * 0.15); box(g, 0.03, 0.07, 0.1, '#7cc3dd', (k - 0.5) * W * 0.4, 0.08, L * 0.18); } break;
+    case 'ryby': case 'mieso': case 'konserwy': case 'mleko': case 'wypieki': { // crates (fish on ice, meat, cans, bottles, cake boxes)
+      const top = { ryby: '#e9f6fb', mieso: '#f3d1c8', konserwy: '#e07a5f', mleko: '#8fb8de', wypieki: '#ffffff' }[c];
+      for (let k = 0; k < 2; k++) { box(g, W * 0.75, 0.09, L * 0.38, col, 0, 0, (k - 0.5) * L * 0.45); box(g, W * 0.7, 0.012, L * 0.34, top, 0, 0.09, (k - 0.5) * L * 0.45); }
+      break;
+    }
+    case 'surowe': cyl(g, 0.09, 0.09, L * 0.9, 12, '#e8edf1', 0, 0.1, 0, Math.PI / 2); box(g, 0.06, 0.03, 0.08, '#9aa3ab', 0, 0.19, 0); break;
+    case 'zywiec': { for (const s2 of [-1, 1]) box(g, 0.015, 0.14, L * 0.9, '#8a6447', s2 * W * 0.42, 0, 0);
+      for (let k = 0; k < 2; k++) { box(g, W * 0.5, 0.09, L * 0.3, '#f4efe6', 0, 0.02, (k - 0.5) * L * 0.42); box(g, W * 0.3, 0.092, L * 0.12, '#3d3a3a', 0, 0.02, (k - 0.5) * L * 0.42); } break; }
     case 'narzedzia': for (let k = 0; k < 2; k++) { box(g, W * 0.7, 0.09, L * 0.35, '#d9534f', 0, 0, (k - 0.5) * L * 0.45); box(g, W * 0.72, 0.015, 0.02, '#f6d7a6', 0, 0.05, (k - 0.5) * L * 0.45); } break;
   }
   return g;
@@ -134,7 +142,7 @@ function makeVehicle(kind) {
  * Builds an industry model centred on its 2x2 footprint. Returns {group, smoke: [Vector3], spin}.
  * Each kind has its own silhouette; its roof colour comes from INDUSTRY[type].roof.
  */
-function makeIndustry(type, upgraded) {
+function makeIndustry(type, upgraded, size) {
   const g = new THREE.Group(), roof = INDUSTRY[type].roof, smoke = [], out = { group: g, smoke, spin: null };
   const pad = (c = '#ebe4d6') => box(g, 1.9, 0.04, 1.9, c, 0, 0, 0);
   const wall = '#f6efe3';
@@ -418,6 +426,72 @@ function makeIndustry(type, upgraded) {
       for (const [x, c] of [[-0.75, '#e07a5f'], [0.05, '#8fa9c1']]) { box(g, 0.12, 0.12, 0.12, c, x, 0.04, -0.15); }
       break;
     }
+    case 'lowisko': { // a fish shed on the shore: blue roof, ice crates, nets drying; bigger: a smokehouse too
+      const w = size ? size.w : 2, h = size ? size.h : 1, big = w === 2 && h === 2;
+      const s0 = new THREE.Group(); g.add(s0); if (w === 1) s0.rotation.y = Math.PI / 2;
+      const z0 = big ? -0.5 : 0;
+      add(s0, new THREE.BoxGeometry(1.9, 0.04, 0.9), '#e6ddcb', 0, 0.02, z0);
+      box(s0, 0.95, 0.38, 0.6, '#eef2f4', -0.4, 0.04, z0); gable(s0, 1.03, 0.22, 0.68, roof, -0.4, 0.42, z0);
+      box(s0, 0.3, 0.24, 0.02, '#8a9bab', -0.4, 0.04, z0 + 0.31);
+      for (let k = 0; k < 3; k++) { box(s0, 0.18, 0.12, 0.14, '#7fa7c4', 0.3 + (k % 2) * 0.2, 0.04 + Math.floor(k / 2) * 0.12, z0 + 0.15); box(s0, 0.16, 0.012, 0.12, '#e9f6fb', 0.3 + (k % 2) * 0.2, 0.165 + Math.floor(k / 2) * 0.12, z0 + 0.15); }
+      for (const x of [0.45, 0.85]) box(s0, 0.03, 0.4, 0.03, '#8a6447', x, 0.04, z0 - 0.25);
+      box(s0, 0.44, 0.22, 0.01, '#6f8a7a', 0.65, 0.2, z0 - 0.25); box(s0, 0.46, 0.02, 0.02, '#8a6447', 0.65, 0.43, z0 - 0.25);
+      if (big) {
+        add(s0, new THREE.BoxGeometry(1.9, 0.04, 0.9), '#e2d9c8', 0, 0.02, 0.5);
+        box(s0, 0.6, 0.45, 0.5, '#c4a27e', -0.5, 0.04, 0.5); gable(s0, 0.66, 0.2, 0.56, '#7d5a43', -0.5, 0.49, 0.5);
+        cyl(s0, 0.05, 0.05, 0.25, 6, '#6f6a66', -0.35, 0.75, 0.5); smoke.push(new THREE.Vector3(-0.35, 0.9, 0.5));
+        for (let k = 0; k < 4; k++) box(s0, 0.04, 0.3, 0.4, '#8a6447', 0.25 + k * 0.18, 0.04, 0.5);
+      }
+      break;
+    }
+    case 'przetwornia': { // a food plant: a white hall, a steaming stack, pallets of cans
+      pad();
+      box(g, 1.3, 0.48, 0.85, '#f4f6f7', -0.15, 0.04, -0.3); box(g, 1.34, 0.06, 0.89, roof, -0.15, 0.52, -0.3);
+      for (let k = 0; k < 4; k++) box(g, 0.2, 0.12, 0.02, '#9fc6d6', -0.65 + k * 0.33, 0.3, 0.13);
+      cyl(g, 0.08, 0.1, 0.9, 10, '#dfe3e6', 0.7, 0.45, -0.6); smoke.push(new THREE.Vector3(0.7, 0.95, -0.6));
+      for (const [x, z] of [[0.45, 0.45], [0.05, 0.5], [-0.35, 0.5]]) { box(g, 0.28, 0.04, 0.28, '#a5835f', x, 0.04, z); for (let k = 0; k < 4; k++) cyl(g, 0.055, 0.055, 0.12, 10, k % 2 ? '#e07a5f' : '#b8c2c9', x + (k % 2 - 0.5) * 0.12, 0.14, z + (Math.floor(k / 2) - 0.5) * 0.12); }
+      break;
+    }
+    case 'spozywczy': { // a grocer: a shop with a striped awning and crates of fruit and bread out front
+      pad('#efe6d6');
+      box(g, 1.2, 0.5, 0.75, '#fbf6ec', 0, 0.04, -0.3); gable(g, 1.28, 0.26, 0.83, roof, 0, 0.54, -0.3);
+      for (let k = 0; k < 6; k++) box(g, 0.2, 0.03, 0.3, k % 2 ? '#ffffff' : '#7fb069', -0.5 + k * 0.2, 0.36, 0.2).rotation.x = -0.35;
+      box(g, 0.7, 0.25, 0.02, '#cfe8f0', -0.15, 0.06, 0.08); box(g, 0.2, 0.3, 0.02, '#8c6a52', 0.4, 0.04, 0.08);
+      for (const [x, c] of [[-0.45, '#e07a5f'], [-0.15, '#f2c14e'], [0.15, '#c98b47']]) { box(g, 0.24, 0.1, 0.18, '#b88a5a', x, 0.04, 0.55); box(g, 0.2, 0.04, 0.14, c, x, 0.14, 0.55); }
+      box(g, 0.5, 0.12, 0.02, '#ffffff', 0, 0.72, 0.05);
+      break;
+    }
+    case 'ranczo': { // a red barn, a round silo, a fenced paddock with cattle
+      pad('#d8e3c0');
+      box(g, 0.75, 0.45, 0.6, '#b5523b', -0.5, 0.04, -0.5); gable(g, 0.82, 0.3, 0.67, '#7d3a2e', -0.5, 0.49, -0.5, Math.PI / 2);
+      box(g, 0.3, 0.3, 0.02, '#f4efe6', -0.5, 0.04, -0.19); box(g, 0.02, 0.3, 0.03, '#f4efe6', -0.5, 0.04, -0.18);
+      cyl(g, 0.16, 0.16, 0.8, 12, '#d9d4c9', 0.05, 0.44, -0.65); add(g, new THREE.SphereGeometry(0.16, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#9a9ca6', 0.05, 0.84, -0.65);
+      for (const z of [-0.05, 0.85]) box(g, 1.5, 0.03, 0.03, '#f4efe6', 0.15, 0.16, z);
+      for (const x of [-0.6, 0.9]) box(g, 0.03, 0.03, 0.9, '#f4efe6', x, 0.16, 0.4);
+      for (let k = 0; k < 6; k++) box(g, 0.03, 0.2, 0.03, '#d9cbb5', -0.6 + k * 0.3, 0.04, k % 2 ? 0.85 : -0.05);
+      for (const [x, z, r] of [[-0.2, 0.3, 0.3], [0.35, 0.55, -0.6], [0.55, 0.15, 1.2]]) {
+        const cow = new THREE.Group(); box(cow, 0.24, 0.12, 0.11, '#f4efe6', 0, 0.08, 0); box(cow, 0.07, 0.07, 0.08, '#f4efe6', 0.15, 0.15, 0);
+        box(cow, 0.08, 0.121, 0.112, '#3d3a3a', -0.03, 0.08, 0); for (const lx of [-0.08, 0.08]) for (const lz of [-0.035, 0.035]) box(cow, 0.025, 0.08, 0.025, '#3d3a3a', lx, 0.0, lz);
+        cow.position.set(x, 0.04, z); cow.rotation.y = r; g.add(cow);
+      }
+      break;
+    }
+    case 'ubojnia': { // a cold store: a white hall, cooling units on the roof, a loading dock with a curtain
+      pad('#e4e1da');
+      box(g, 1.4, 0.5, 0.9, '#f4f2ee', 0, 0.04, -0.3); box(g, 1.44, 0.06, 0.94, roof, 0, 0.54, -0.3);
+      for (const x of [-0.4, 0.1]) { box(g, 0.3, 0.14, 0.25, '#c9ced4', x, 0.6, -0.4); cyl(g, 0.08, 0.08, 0.02, 12, '#6f7a84', x, 0.75, -0.4); }
+      box(g, 0.9, 0.12, 0.3, '#d6d2ca', 0.15, 0.04, 0.3); for (let k = 0; k < 2; k++) box(g, 0.3, 0.3, 0.02, '#8fb8de', -0.1 + k * 0.45, 0.04, 0.155);
+      box(g, 0.36, 0.2, 0.2, '#c9a0a0', -0.55, 0.04, 0.5);
+      break;
+    }
+    case 'mleczarnia': { // a dairy: a blue-roofed hall and shining steel milk tanks
+      pad('#e9edf0');
+      box(g, 1.0, 0.45, 0.75, '#f6f8fa', -0.4, 0.04, -0.35); gable(g, 1.08, 0.26, 0.83, roof, -0.4, 0.49, -0.35);
+      for (const [x, z, hh] of [[0.45, -0.55, 0.8], [0.75, -0.55, 0.7], [0.45, -0.2, 0.75]]) { cyl(g, 0.14, 0.14, hh, 14, '#dfe5ea', x, 0.04 + hh / 2, z); cone(g, 0.15, 0.1, 14, '#c9d2da', x, 0.04 + hh, z); }
+      cyl(g, 0.16, 0.16, 0.7, 14, '#e8edf1', 0.1, 0.3, 0.5, 0, Math.PI / 2); for (const x of [-0.15, 0.35]) box(g, 0.05, 0.14, 0.2, '#9aa3ab', x, 0.04, 0.5);
+      for (let k = 0; k < 3; k++) box(g, 0.2, 0.12, 0.02, '#9fc6d6', -0.7 + k * 0.3, 0.25, 0.03);
+      break;
+    }
     case 'stacja': {
       box(g, 0.85, 0.08, 0.36, '#d9cfc0', 0, 0, 0);
       for (const x of [-0.3, 0.3]) box(g, 0.04, 0.3, 0.04, '#8d6e5a', x, 0.08, 0.05);
@@ -514,10 +588,24 @@ function buildGround(S) {
   if (R.ground) R.groups.world.remove(R.ground);
   const N = S.N, m = new Merge(), grass = ['#b4dc8e', '#bde39a', '#acd689', '#c4e6a2'], sand = ['#eedfb1', '#f1e5bc'];
   const isLand = (x, z) => inMap(S, x, z) && S.tile[z * N + x] !== T_CLOUD;
+  const wet = (x, z) => inMap(S, x, z) && S.tile[z * N + x] === T_WATER, WY = -0.12;
+  const waterCol = { [W_RIVER]: ['#86c9de', '#8fcfe2'], [W_LAKE]: ['#7cc2dc', '#84c7df'], [W_SEA]: ['#6cb2d4', '#75b9d8'] };
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
     const t = S.tile[z * N + x]; if (t === T_CLOUD) continue;
-    const h = hash(x, z), col = t === T_SAND ? sand[h < 0.5 ? 0 : 1] : grass[Math.floor(h * 4)];
+    const h = hash(x, z);
+    if (t === T_WATER) { // water lies a little below the land; a light ripple here and there
+      const wc = waterCol[S.wplan[z * N + x]] || waterCol[W_LAKE];
+      m.quad(V3(x, WY, z), V3(x + 1, WY, z), V3(x + 1, WY, z + 1), V3(x, WY, z + 1), wc[h < 0.5 ? 0 : 1]);
+      if (h > 0.8) m.quad(V3(x + 0.3, WY + 0.004, z + 0.45), V3(x + 0.7, WY + 0.004, z + 0.45), V3(x + 0.7, WY + 0.004, z + 0.5), V3(x + 0.3, WY + 0.004, z + 0.5), '#c9ecf5');
+      const sides = [[0, -1, V3(x + 1, WY, z), V3(x, WY, z)], [0, 1, V3(x, WY, z + 1), V3(x + 1, WY, z + 1)], [-1, 0, V3(x, WY, z), V3(x, WY, z + 1)], [1, 0, V3(x + 1, WY, z + 1), V3(x + 1, WY, z)]];
+      for (const [dx, dz, a, b] of sides) if (!isLand(x + dx, z + dz)) m.quad(a, b, V3(b.x, -1.2, b.z), V3(a.x, -1.2, a.z), '#5d9fbf', '#9c7a5c');
+      continue;
+    }
+    const col = t === T_SAND ? sand[h < 0.5 ? 0 : 1] : grass[Math.floor(h * 4)];
     m.quad(V3(x, 0, z), V3(x + 1, 0, z), V3(x + 1, 0, z + 1), V3(x, 0, z + 1), col);
+    // A bank down to the water.
+    for (const [dx, dz, a, b] of [[0, -1, V3(x + 1, 0, z), V3(x, 0, z)], [0, 1, V3(x, 0, z + 1), V3(x + 1, 0, z + 1)], [-1, 0, V3(x, 0, z), V3(x, 0, z + 1)], [1, 0, V3(x + 1, 0, z + 1), V3(x + 1, 0, z)]])
+      if (wet(x + dx, z + dz)) m.quad(a, b, V3(b.x, WY, b.z), V3(a.x, WY, a.z), '#d9c49a', '#c9b085');
     // Where the land meets the clouds: a grass lip and earth falling away under them.
     const sides = [[0, -1, V3(x + 1, 0, z), V3(x, 0, z)], [0, 1, V3(x, 0, z + 1), V3(x + 1, 0, z + 1)], [-1, 0, V3(x, 0, z), V3(x, 0, z + 1)], [1, 0, V3(x + 1, 0, z + 1), V3(x + 1, 0, z)]];
     for (const [dx, dz, a, b] of sides) {
@@ -577,17 +665,53 @@ function buildRoads(S) {
   const mtx = new THREE.Matrix4(), piece = (x0, z0, x1, z1, c, yy = y) => {
     mtx.makeScale(x1 - x0, 0.03, z1 - z0).setPosition((x0 + x1) / 2, yy - 0.015, (z0 + z1) / 2); m.add(bx, mtx, c);
   };
+  const H = '#8f8b85', post = (cx, cz, c = '#e9e4da') => piece(cx - 0.03, cz - 0.03, cx + 0.03, cz + 0.03, c, 0.1);
   for (let i = 0; i < N * N; i++) {
-    if (!S.road[i]) continue; const x = i % N, z = (i / N) | 0;
+    if (!S.road[i] || S.ramp[i]) continue; const x = i % N, z = (i / N) | 0;
+    if (S.bridge[i]) { // a bridge: a deck on piers over the water, railings along both sides
+      const ax = S.bridge[i] === 1, hw = S.hwy[i] ? 0.46 : 0.34, dc = S.hwy[i] ? H : col;
+      if (ax) { piece(x, z + 0.5 - hw, x + 1, z + 0.5 + hw, dc, 0.06); for (const sd of [-1, 1]) piece(x, z + 0.5 + sd * hw - 0.02, x + 1, z + 0.5 + sd * hw + 0.02, '#f6f1e7', 0.13); }
+      else { piece(x + 0.5 - hw, z, x + 0.5 + hw, z + 1, dc, 0.06); for (const sd of [-1, 1]) piece(x + 0.5 + sd * hw - 0.02, z, x + 0.5 + sd * hw + 0.02, z + 1, '#f6f1e7', 0.13); }
+      mtx.makeScale(0.16, 0.2, 0.16).setPosition(x + 0.5, -0.06, z + 0.5); m.add(bx, mtx, '#b9b1a3');
+      if (ax) piece(x + 0.46, z + 0.49, x + 0.54, z + 0.51, '#fbf8f1', 0.065); else piece(x + 0.49, z + 0.46, x + 0.51, z + 0.54, '#fbf8f1', 0.065);
+      continue;
+    }
+    if (S.hwy[i]) { // motorway: dark, wide, two lanes each way with a barrier between; rails where nothing joins
+      piece(x + 0.04, z + 0.04, x + 0.96, z + 0.96, H);
+      for (const [dx, dz] of DIRS) {
+        const n = (z + dz) * N + x + dx, j = inMap(S, x + dx, z + dz) && link(S, i, n);
+        if (j) { if (dx === 1) piece(x + 0.96, z + 0.04, x + 1, z + 0.96, H); if (dz === 1) piece(x + 0.04, z + 0.96, x + 0.96, z + 1, H); if (dx === -1) piece(x, z + 0.04, x + 0.04, z + 0.96, H); if (dz === -1) piece(x + 0.04, z, x + 0.96, z + 0.04, H); }
+        if (j && S.hwy[n]) { // centre barrier and lane dashes along the line
+          const cx = x + 0.5 + dx * 0.25, cz = z + 0.5 + dz * 0.25;
+          piece(cx - (dx ? 0.27 : 0.025), cz - (dz ? 0.27 : 0.025), cx + (dx ? 0.27 : 0.025), cz + (dz ? 0.27 : 0.025), '#e9e4da', 0.06);
+          for (const o of [-0.24, 0.24]) piece(cx + (dz ? o : 0) - (dx ? 0.1 : 0.012), cz + (dx ? o : 0) - (dz ? 0.1 : 0.012), cx + (dz ? o : 0) + (dx ? 0.1 : 0.012), cz + (dx ? o : 0) + (dz ? 0.1 : 0.012), '#fbf8f1', y + 0.004);
+        }
+        if (!j) { if (dx) piece(x + (dx > 0 ? 0.93 : 0.04), z + 0.04, x + (dx > 0 ? 0.96 : 0.07), z + 0.96, '#c9ced4', 0.07); else piece(x + 0.04, z + (dz > 0 ? 0.93 : 0.04), x + 0.96, z + (dz > 0 ? 0.96 : 0.07), '#c9ced4', 0.07); }
+      }
+      continue;
+    }
     piece(x + 0.18, z + 0.18, x + 0.82, z + 0.82, col);
     for (const [dx, dz] of DIRS) {
-      if (!inMap(S, x + dx, z + dz) || !S.road[(z + dz) * N + x + dx]) continue;
+      if (!inMap(S, x + dx, z + dz) || !link(S, i, (z + dz) * N + x + dx)) continue;
       if (dx === 1) piece(x + 0.82, z + 0.18, x + 1, z + 0.82, col); if (dx === -1) piece(x, z + 0.18, x + 0.18, z + 0.82, col);
       if (dz === 1) piece(x + 0.18, z + 0.82, x + 0.82, z + 1, col); if (dz === -1) piece(x + 0.18, z, x + 0.82, z + 0.18, col);
       // a dashed centre line on straight pieces
       if ((dx === 1 || dz === 1)) { const cx = x + 0.5 + dx * 0.5, cz = z + 0.5 + dz * 0.5; piece(cx - (dx ? 0.12 : 0.02), cz - (dz ? 0.12 : 0.02), cx + (dx ? 0.12 : 0.02), cz + (dz ? 0.12 : 0.02), '#fbf8f1', y + 0.004); }
     }
     if (roadDegree(S, i) <= 1) piece(x + 0.12, z + 0.12, x + 0.88, z + 0.88, edge, y - 0.004);
+  }
+  // Motorway junctions: a paved block with a green island the slip roads loop round.
+  for (const r of S.ramps) {
+    piece(r.x + 0.04, r.z + 0.04, r.x + r.w - 0.04, r.z + r.h - 0.04, '#cfcac0');
+    const cx = r.x + r.w / 2, cz = r.z + r.h / 2, ix = (r.w - 1.3) / 2, iz = (r.h - 1.3) / 2;
+    piece(cx - ix, cz - iz, cx + ix, cz + iz, '#9fcf7a', 0.05);
+    piece(cx - ix - 0.04, cz - iz - 0.04, cx + ix + 0.04, cz + iz + 0.04, '#f3efe6', 0.04);
+    for (const [px, pz] of [[cx - ix - 0.35, cz], [cx + ix + 0.35, cz], [cx, cz - iz - 0.35], [cx, cz + iz + 0.35]]) piece(px - 0.05, pz - 0.05, px + 0.05, pz + 0.05, '#fbf8f1', y + 0.004);
+    for (const t of r.tiles) for (const [dx, dz] of DIRS) { // join to the roads beside it
+      const n = t + dx + dz * N, x = t % N, z = (t / N) | 0; if (!link(S, t, n) || S.ramp[n]) continue;
+      if (dx === 1) piece(x + 0.96, z + 0.18, x + 1, z + 0.82, S.hwy[n] ? H : col); if (dx === -1) piece(x, z + 0.18, x + 0.04, z + 0.82, S.hwy[n] ? H : col);
+      if (dz === 1) piece(x + 0.18, z + 0.96, x + 0.82, z + 1, S.hwy[n] ? H : col); if (dz === -1) piece(x + 0.18, z, x + 0.82, z + 0.04, S.hwy[n] ? H : col);
+    }
   }
   // Inner roads: the company's own yard paving with yellow edges; joined only to its yards, never to streets.
   for (let i = 0; i < N * N; i++) {
@@ -633,6 +757,7 @@ function buildRails(S) {
       for (const s of [-0.12, 0.12]) piece(cx + (dz ? s : 0), 0.085, cz + (dx ? s : 0), dx ? 0.52 : 0.035, 0.03, dz ? 0.52 : 0.035, '#6f7278');
     }
     if (!any) piece(x + 0.5, 0.03, z + 0.5, 0.5, 0.03, 0.5, '#bfb3a1');
+    if (isWater(S, i)) piece(x + 0.5, 0.0, z + 0.5, 0.9, 0.06, 0.9, '#a5835f');
     if (S.road[i]) for (const s of [-0.42, 0.42]) { piece(x + 0.5 + s, 0.2, z + 0.5, 0.05, 0.4, 0.05, '#f6f1e7'); piece(x + 0.5 + s, 0.38, z + 0.5, 0.06, 0.05, 0.06, '#e9573f'); }
   }
   R.rails = m.mesh(); R.groups.world.add(R.rails);
@@ -708,6 +833,17 @@ function makeAttach(a, ind) {
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }
+/** A wooden jetty over one water tile, pointing out along +z, with a little fishing boat tied up. */
+function makePier() {
+  const g = new THREE.Group();
+  for (let k = 0; k < 5; k++) box(g, 0.34, 0.025, 0.17, k % 2 ? '#b88a5a' : '#a5784c', 0, 0.0, -0.4 + k * 0.19);
+  for (const x of [-0.15, 0.15]) for (const z of [-0.1, 0.4]) box(g, 0.05, 0.2, 0.05, '#7a5a40', x, -0.17, z);
+  const boat = new THREE.Group(); add(boat, wedgeGeo(0.18, 0.09, 0.42), '#f4efe6', 0, -0.1, 0, 0, 0, Math.PI);
+  box(boat, 0.17, 0.02, 0.4, '#e07a5f', 0, -0.1, 0); box(boat, 0.1, 0.08, 0.1, '#4f8fb3', 0, -0.09, -0.05);
+  boat.position.set(0.32, 0, 0.15); g.add(boat);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
 function syncIndustries(S) {
   for (const ind of S.industries) {
     const att = (ind.att || []).map(a => a.kind + a.tiles.join('.')).join('|') + (ind.lst ? 'L' + ind.lst.slots + ind.lst.speed : '');
@@ -715,9 +851,11 @@ function syncIndustries(S) {
     const old = R.indMeshes.get(ind.id);
     if (old && old.key === key) continue;
     if (old) { R.groups.inds.remove(old.group); if (old.st) R.groups.inds.remove(old.st); }
-    const m = makeIndustry(ind.type, ind.upgraded); m.key = key;
-    m.group.position.set(ind.x + 1, 0, ind.z + 1); R.groups.inds.add(m.group);
-    for (const a of ind.att || []) { const o = makeAttach(a, ind); o.position.set(a.x + a.w / 2 - ind.x - 1, 0, a.z + a.h / 2 - ind.z - 1); m.group.add(o); }
+    const w = ind.w || 2, h = ind.h || 2, m = makeIndustry(ind.type, ind.upgraded, { w, h }); m.key = key;
+    m.group.position.set(ind.x + w / 2, 0, ind.z + h / 2); R.groups.inds.add(m.group);
+    for (const a of ind.att || []) { const o = makeAttach(a, ind); o.position.set(a.x + a.w / 2 - ind.x - w / 2, 0, a.z + a.h / 2 - ind.z - h / 2); m.group.add(o); }
+    if (ind.pier >= 0) { const N = S.N, o = makePier(), px = ind.pier % N + 0.5, pz = ((ind.pier / N) | 0) + 0.5; o.position.set(px - ind.x - w / 2, 0, pz - ind.z - h / 2);
+      const dx = px - (ind.x + w / 2), dz = pz - (ind.z + h / 2); o.rotation.y = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? Math.PI / 2 : -Math.PI / 2) : (dz > 0 ? 0 : Math.PI); m.group.add(o); }
     if (ind.station >= 0) {
       const st = makeIndustry('stacja').group, N = S.N, sx = ind.station % N, sz = (ind.station / N) | 0;
       st.position.set(sx + 0.5, 0, sz + 0.5);
@@ -923,22 +1061,26 @@ function makeLight() {
   }
   return { group: g, lamps };
 }
-/** A road sign on a post at the right side: no cars, no trucks (red rings), one way (blue, an arrow). */
+/**
+ * A priority sign on a post at the right of a way into a crossing, facing the oncoming traffic:
+ * give way (a white triangle point down, red rim) or priority road (a yellow diamond, white rim).
+ * dir is the direction from the sign's tile to the crossing.
+ */
 function makeSign(kind, dir) {
-  const g = new THREE.Group(), side = 0.36;
-  box(g, 0.025, 0.38, 0.025, '#8a9099', side, 0, side);
-  const disc = (c, r = 0.1) => { const d = add(g, new THREE.CylinderGeometry(r, r, 0.02, 16), c, side, 0.44, side, Math.PI / 2); d.rotation.y = Math.PI / 4; return d; };
-  if (kind === 'oneway') {
-    const b = add(g, new THREE.BoxGeometry(0.2, 0.2, 0.02), '#3f7fc4', side, 0.44, side); b.rotation.y = Math.PI / 4;
-    // an arrow on the road surface pointing the way
-    const ang = [Math.PI / 2, 0, -Math.PI / 2, Math.PI][dir];
-    const ar = new THREE.Group(); box(ar, 0.06, 0.01, 0.34, '#fbf8f1', 0, 0.03, -0.05); const hd = cone(ar, 0.1, 0.16, 3, '#fbf8f1', 0, 0.03, 0.2); hd.rotation.x = Math.PI / 2; hd.position.y = 0.04;
-    ar.rotation.y = ang; g.add(ar);
+  const g = new THREE.Group(), post = new THREE.Group();
+  box(post, 0.025, 0.4, 0.025, '#8a9099', 0, 0, 0);
+  if (kind === 'yield') {
+    const tri = new THREE.Shape(); tri.moveTo(-0.13, 0.11); tri.lineTo(0.13, 0.11); tri.lineTo(0, -0.12); tri.closePath();
+    const inner = new THREE.Shape(); inner.moveTo(-0.08, 0.08); inner.lineTo(0.08, 0.08); inner.lineTo(0, -0.06); inner.closePath();
+    const m1 = new THREE.Mesh(new THREE.ShapeGeometry(tri), mat('#e9573f', { side: THREE.DoubleSide })); m1.position.set(0, 0.48, 0.016); post.add(m1);
+    const m2 = new THREE.Mesh(new THREE.ShapeGeometry(inner), mat('#ffffff', { side: THREE.DoubleSide })); m2.position.set(0, 0.48, 0.02); post.add(m2);
   } else {
-    disc('#e9573f', 0.11); const w = disc('#ffffff', 0.08); w.position.x += 0.012; w.position.z += 0.012;
-    const ic = add(g, new THREE.BoxGeometry(kind === 'notruck' ? 0.1 : 0.08, 0.05, 0.01), '#3d3a3a', side + 0.02, 0.43, side + 0.02); ic.rotation.y = Math.PI / 4;
-    if (kind === 'notruck') { const c2 = add(g, new THREE.BoxGeometry(0.04, 0.07, 0.01), '#3d3a3a', side + 0.045, 0.44, side - 0.005); c2.rotation.y = Math.PI / 4; }
+    const d1 = add(post, new THREE.BoxGeometry(0.17, 0.17, 0.02), '#ffffff', 0, 0.48, 0.015); d1.rotation.z = Math.PI / 4;
+    const d2 = add(post, new THREE.BoxGeometry(0.11, 0.11, 0.025), '#f2c14e', 0, 0.48, 0.02); d2.rotation.z = Math.PI / 4;
   }
+  // dir 0 +x, 1 +z, 2 -x, 3 -z: the crossing lies that way; the sign stands on the right near it, its face back down the road.
+  const ang = [Math.PI / 2, 0, -Math.PI / 2, Math.PI][dir || 0];
+  post.position.set(0.36, 0, 0.3); g.add(post); g.rotation.y = ang + Math.PI;
   return g;
 }
 /** Roundabout: a green island with a kerb in the middle of the crossing. */
@@ -1038,13 +1180,13 @@ function buildFigures() {
   const vk = ['truck', 'truckc', 'bigtruck', 'bigtruckc', 'van', 'bus', 'train', 'wagon', 'car'], vn = { truck: 'Otwarta', truckc: 'Zamknięta', bigtruckc: 'Duża zamknięta', bigtruck: 'Duża otwarta', van: 'Furgonetka', bus: 'Autobus', train: 'Lokomotywa', wagon: 'Wagon', car: 'Auto osobowe' };
   const VZ = Math.ceil((types.length + 7) / cols) * 3.2;
   const fake = { def: INDUSTRY.kopalnia, lst: { slots: 3, speed: 2 } }, fake2 = { def: INDUSTRY.meblarnia };
-  const sg = new THREE.Group(); [['nocar', 0, -0.45], ['notruck', 0, 0], ['oneway', 0, 0.45]].forEach(([k, d, x]) => { const o = makeSign(k, d); o.position.x = x - 0.36; sg.add(o); });
+  const sg = new THREE.Group(); [['yield', -0.3], ['prio', 0.3]].forEach(([k, x]) => { const o = makeSign(k, 3); o.position.x = x; sg.add(o); });
   const extras = [['Roboty drogowe', makeWorks(false)], ['Światła', makeLight().group], ['Rondo', makeRoundabout()], ['Znaki', sg],
-    ['Stacja załadunkowa', makeAttach({ kind: 'station', w: 2, h: 1 }, fake)], ['Silos przyzakładowy', makeAttach({ kind: 'yard', w: 2, h: 1 }, fake)], ['Magazyn przyzakładowy', makeAttach({ kind: 'yard', w: 2, h: 2 }, fake2)]];
+    ['Pomost', makePier()], ['Stacja załadunkowa', makeAttach({ kind: 'station', w: 2, h: 1 }, fake)], ['Silos przyzakładowy', makeAttach({ kind: 'yard', w: 2, h: 1 }, fake)], ['Magazyn przyzakładowy', makeAttach({ kind: 'yard', w: 2, h: 2 }, fake2)]];
   extras.forEach(([text, g2], j) => {
     const k = types.length + j, x = (k % cols) * 2.95, z = Math.floor(k / cols) * 3.2;
     const pad = new THREE.Mesh(new THREE.BoxGeometry(1, 0.03, 1), mat('#d6d2ca')); pad.position.set(x, 0.015, z); scene.add(pad);
-    g2.scale.setScalar(j >= 4 ? 1 : 1.8); g2.position.set(x, 0, z); scene.add(g2); labels.push({ text, x, y: 0, z: z + 1.15 });
+    g2.scale.setScalar(j >= 5 ? 1 : 1.8); g2.position.set(x, 0, z); scene.add(g2); labels.push({ text, x, y: 0, z: z + 1.15 });
   });
   vk.forEach((k, j) => {
     const m = makeVehicle(k); m.group.scale.setScalar(2.2); m.group.rotation.y = Math.PI / 2;
@@ -1058,11 +1200,12 @@ function buildFigures() {
     l.position.set(x, 0, z); scene.add(l); labels.push({ text: CARGO[c].name, x, y: 0, z: z + 0.6 });
   });
   const cam = new THREE.OrthographicCamera(-20, 20, 12, -12, 0.1, 400);
-  return { scene, cam, labels, center: new THREE.Vector3(10.3, 0, 9.6) };
+  const zMax = Math.max(...labels.map(l => l.z));
+  return { scene, cam, labels, center: new THREE.Vector3(10.3, 0, zMax / 2 - 0.6), span: zMax + 2 };
 }
 function renderFigures(F) {
   fitCanvas();
-  const aspect = R.canvasW / R.canvasH, zoom = Math.max(9.2, 15.4 / aspect), c = F.center;
+  const aspect = R.canvasW / R.canvasH, zoom = Math.max(F.span * 0.31, 15.4 / aspect), c = F.center;
   F.cam.left = -zoom * aspect; F.cam.right = zoom * aspect; F.cam.top = zoom; F.cam.bottom = -zoom; F.cam.updateProjectionMatrix();
   F.cam.position.set(c.x, 34, c.z + 48); F.cam.lookAt(c.x, 0, c.z);
   document.body.style.background = 'linear-gradient(#bfe4f2, #f8f1e4)';

@@ -97,12 +97,18 @@ window.CONFIG = {
   road_cost: { value: 100, min: 0, max: 2000, step: 10 },         // $ for each piece of road the player builds
   sign_cost: { value: 50, min: 0, max: 1000, step: 10 },          // $ for a road sign
   roundabout_cost: { value: 500, min: 0, max: 5000, step: 50 },   // $ for a roundabout on a crossing
-  road_build_time: { value: 10, min: 1, max: 60, step: 1 },       // game-seconds for each piece of a road the game plans itself (one piece at a time)
+  road_build_min: { value: 5, min: 1, max: 60, step: 1 },        // game-seconds, shortest, for each piece of a road the game plans itself (one piece at a time)
+  road_build_max: { value: 10, min: 1, max: 120, step: 1 },       // and longest; each piece draws a time between the two
+  hwy_cost: { value: 200, min: 0, max: 5000, step: 10 },          // $ for each piece of motorway the player builds
+  hwy_speed: { value: 1.7, min: 1, max: 4, step: 0.1 },           // vehicles drive this many times faster on the motorway
+  ramp_cost: { value: 1500, min: 0, max: 20000, step: 100 },      // $ for a motorway junction (2x3, 3x2 or 3x3)
+  bridge_cost: { value: 300, min: 0, max: 5000, step: 10 },       // $ extra for each road or motorway piece over water (a bridge)
   roadwork_every: { value: 25, min: 3, max: 300, step: 1 },       // game-seconds (on average) between new roadworks in towns
   roadwork_min: { value: 5, min: 1, max: 60, step: 1 },           // shortest roadworks, game-seconds
   roadwork_max: { value: 20, min: 1, max: 120, step: 1 },         // longest roadworks, game-seconds
   roadwork_count: { value: 2, min: 0, max: 8, step: 1 },          // most roadworks open at once
-  light_jam: { value: 12, min: 1, max: 120, step: 1 },            // game-seconds of waiting at a crossing within an hour that make the town put up lights
+  light_jam: { value: 24, min: 1, max: 240, step: 1 },            // game-seconds of waiting at a crossing that make the town put up lights
+  light_every: { value: 3, min: 1, max: 24, step: 1 },            // game hours between the town's looks at its crossings
   light_green: { value: 3, min: 1, max: 15, step: 0.5 },          // game-seconds of green for each direction
   light_capacity: { value: 2, min: 1, max: 6, step: 1 },          // vehicles inside a crossing with lights
   roundabout_capacity: { value: 3, min: 1, max: 8, step: 1 },     // vehicles inside a roundabout at once
@@ -126,4 +132,8 @@ window.CONFIG = {
   village_houses: { value: 5, min: 1, max: 20, step: 1 },         // houses a new village starts with
   town_reserve: { value: 11, min: 6, max: 20, step: 1 },          // industries stay this far from the town centre
   far_step: { value: 2, min: 0, max: 10, step: 1 },               // each unlock places industries this much further out
+  coast_r: { value: 34, min: 16, max: 70, step: 1 },              // beyond this (noisy) distance from the centre the land gives way to the sea
+  island_chance: { value: 0.28, min: 0, max: 0.6, step: 0.02 },   // how much of the sea is islands
+  lake_chance: { value: 0.22, min: 0, max: 0.5, step: 0.02 },     // how much of the inland is lakes
+  river_count: { value: 1, min: 0, max: 3, step: 1 },             // rivers, one tile wide, across the whole map
 };

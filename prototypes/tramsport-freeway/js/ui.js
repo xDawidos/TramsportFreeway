@@ -5,7 +5,7 @@
 // labels over buildings, toasts and money pops. Every icon is drawn as SVG here, never emoji.
 'use strict';
 
-const U = { mode: 'truck', pending: null, via: [], place: null, signKind: 'nocar', borders: false, tlabels: new Map(), sel: null, selRoute: null, hover: -1, hoverTile: -1, radial: null, build: null, tree: false, labels: new Map(), floaters: new Map(), lastPanel: 0 };
+const U = { mode: 'truck', pending: null, via: [], place: null, signKind: 'yield', rampSize: [3, 3], borders: false, tlabels: new Map(), sel: null, selRoute: null, hover: -1, hoverTile: -1, radial: null, build: null, tree: false, labels: new Map(), floaters: new Map(), lastPanel: 0 };
 const $ = (sel, root = document) => root.querySelector(sel);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
 const money = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('pl-PL');
@@ -36,6 +36,13 @@ function icon(c, s = 18) {
     glina: `<path d="M1 15c1-6 5-9 8-9s7 3 8 9z" fill="${col}"/><path d="M5 12c2-1 4-1 6 0" stroke="#a85a33" stroke-width="1.2" fill="none"/>`,
     cegla: `<rect x="1" y="4" width="7.5" height="4" fill="${col}"/><rect x="9.5" y="4" width="7.5" height="4" fill="#c4654b"/><rect x="4" y="9" width="7.5" height="4" fill="#c4654b"/><rect x="12.5" y="9" width="4.5" height="4" fill="${col}"/><rect x="1" y="9" width="2" height="4" fill="${col}"/>`,
     prefabrykat: `<path d="M2 3h14v13H2z" fill="${col}" stroke="#a9a397"/><rect x="4" y="5" width="4" height="4" fill="#7cc3dd"/><rect x="10" y="5" width="4" height="4" fill="#7cc3dd"/><rect x="7" y="11" width="4" height="5" fill="#a5835f"/>`,
+    ryby: `<path d="M2 9c3-5 9-5 12 0-3 5-9 5-12 0z" fill="${col}"/><path d="M14 9l3-3v6z" fill="${col}"/><circle cx="5.5" cy="8" r="1" fill="#2f4f57"/>`,
+    zywiec: `<ellipse cx="9" cy="10" rx="6" ry="4" fill="#f4efe6" stroke="#8a6a4f"/><circle cx="7" cy="9" r="1.6" fill="${col}"/><circle cx="11.5" cy="11" r="1.3" fill="${col}"/><rect x="13" y="5" width="4" height="4" rx="1.5" fill="#f4efe6" stroke="#8a6a4f"/><path d="M5 14v3M13 14v3" stroke="#8a6a4f" stroke-width="1.4"/>`,
+    mieso: `<path d="M3 11c0-5 6-8 10-5s2 9-3 9-7-1-7-4z" fill="${col}"/><path d="M6 10c2-1 4-1 6 1" stroke="#f3d1c8" stroke-width="1.4" fill="none"/><circle cx="14.5" cy="4" r="2" fill="#f4efe6"/>`,
+    konserwy: `<rect x="3" y="4" width="12" height="11" rx="2" fill="${col}" stroke="#7d8794"/><rect x="3" y="7" width="12" height="5" fill="#e07a5f"/><ellipse cx="9" cy="4" rx="6" ry="1.5" fill="#d8dde2" stroke="#7d8794"/>`,
+    surowe: `<rect x="2" y="6" width="14" height="8" rx="4" fill="${col}" stroke="#8fa9c1"/><path d="M5 14v2M13 14v2" stroke="#6f7a84" stroke-width="1.4"/><rect x="7" y="4" width="4" height="2" fill="#8fa9c1"/>`,
+    mleko: `<path d="M6 2h6v3l2 3v9H4V8l2-3z" fill="${col}" stroke="#8fa9c1"/><rect x="4" y="10" width="10" height="4" fill="#8fb8de"/>`,
+    wypieki: `<path d="M2 12c0-4 3-6 7-6s7 2 7 6z" fill="#e9c08a"/><path d="M3 11c2-2 10-2 12 0" stroke="${col}" stroke-width="2.4" fill="none"/><circle cx="9" cy="5" r="1.8" fill="#d9534f"/>`,
     workers: `<circle cx="9" cy="5" r="3" fill="${col}"/><path d="M3 17c0-5 3-7 6-7s6 2 6 7z" fill="${col}"/>`,
   }[c] || '';
   return `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 18 18">${d}</svg>`;
@@ -55,10 +62,11 @@ function vicon(k) {
     silos: '<rect x="2" y="5" width="6" height="12" rx="1" fill="#eeeae0" stroke="#9a8f80"/><path d="M2 5l3-4 3 4z" fill="#d9c27a"/><rect x="10" y="7" width="6" height="10" rx="1" fill="#eeeae0" stroke="#9a8f80"/><path d="M10 7l3-4 3 4z" fill="#d9c27a"/>',
     droga: '<path d="M5 17L8 1h2l3 16z" fill="#bdb8ae"/><path d="M9 3v2M9 8v2M9 13v2" stroke="#fff" stroke-width="1.4"/><circle cx="15" cy="4" r="3" fill="#7fb069"/><path d="M15 2.4v3.2M13.4 4h3.2" stroke="#fff" stroke-width="1.2"/>',
     znak: '<path d="M8.2 9h1.6v9H8.2z" fill="#8a9099"/><circle cx="9" cy="6" r="5.5" fill="#fff" stroke="#e9573f" stroke-width="2"/><rect x="6" y="5" width="6" height="2.4" rx="1" fill="#3d3a3a"/>',
+    autostrada: '<path d="M2 17L6 1h6l4 16z" fill="#8f8b85"/><path d="M9 2v15" stroke="#e9e4da" stroke-width="1.4"/><path d="M6.5 4v2M6 9v2M5.5 14v2M11.5 4v2M12 9v2M12.5 14v2" stroke="#fff" stroke-width="1"/>',
+    zjazd: '<path d="M2 17V1h4v16z" fill="#8f8b85"/><path d="M6 13c4 0 6-3 6-7V1h4v5c0 6-4 11-10 11z" fill="#cfcac0"/><path d="M13 3v3" stroke="#fff" stroke-width="1"/>',
     wewn: '<path d="M2 17L6 1h6l4 16z" fill="#c9c0ae"/><path d="M2 17L6 1M16 17L12 1" stroke="#f2c14e" stroke-width="1.6"/><rect x="7" y="7" width="4" height="4" fill="#9a8f80"/>',
-    nocar: '<circle cx="9" cy="9" r="7.5" fill="#fff" stroke="#e9573f" stroke-width="2.4"/><rect x="5" y="8" width="8" height="3" rx="1" fill="#3d3a3a"/><rect x="6.5" y="6" width="5" height="2.4" fill="#3d3a3a"/>',
-    notruck: '<circle cx="9" cy="9" r="7.5" fill="#fff" stroke="#e9573f" stroke-width="2.4"/><rect x="4" y="6" width="6" height="5" fill="#3d3a3a"/><rect x="10" y="8" width="3.5" height="3" fill="#3d3a3a"/>',
-    oneway: '<rect x="1.5" y="1.5" width="15" height="15" rx="2" fill="#3f7fc4"/><path d="M4 9h8M9.5 5.5L13 9l-3.5 3.5" stroke="#fff" stroke-width="2" fill="none"/>',
+    yield: '<path d="M1.5 2.5h15L9 16z" fill="#fff" stroke="#e9573f" stroke-width="2.2" stroke-linejoin="round"/>',
+    prio: '<path d="M9 1l8 8-8 8-8-8z" fill="#fff" stroke="#9a9ca6" stroke-width="0.8"/><path d="M9 4l5 5-5 5-5-5z" fill="#f2c14e"/>',
     station: '<rect x="1" y="9" width="16" height="4" fill="#d9cfc0"/><rect x="1" y="3" width="16" height="2" fill="#4f8fb3"/><path d="M2 5v4M16 5v4" stroke="#6f7a84" stroke-width="1.4"/><rect x="4" y="9" width="3" height="1.2" fill="#f2c14e"/><rect x="11" y="9" width="3" height="1.2" fill="#f2c14e"/>',
     yard: '<rect x="2" y="6" width="5" height="11" rx="1" fill="#e6e2d8" stroke="#9a8f80"/><path d="M2 6l2.5-3 2.5 3z" fill="#c98b4e"/><path d="M9 9l4-3 4 3v8H9z" fill="#efe3cf" stroke="#9a8f80"/>',
     rondo: '<circle cx="9" cy="9" r="7.5" fill="#bdb8ae"/><circle cx="9" cy="9" r="3.2" fill="#9fcf7a" stroke="#fff" stroke-width="1"/><path d="M9 0v3M9 15v3M0 9h3M15 9h3" stroke="#bdb8ae" stroke-width="3"/><path d="M13 4.5l1.5-1 .2 1.8" stroke="#fff" stroke-width="1" fill="none"/>',
@@ -97,7 +105,7 @@ function initUI() {
   <div id="toasts"></div>
   <div id="tree" class="hidden"><div class="card treecard"><div class="treehead"><h2>Drzewko inwestycji</h2><span id="treeMoney"></span><button id="treeClose">Zamknij (T)</button></div><div id="treeBody"></div></div></div>
   <div id="overlay"></div>`;
-  for (const type of ['garaz', 'magazyn', 'silos', 'droga', 'wewn', 'rondo', 'znak']) {
+  for (const type of ['garaz', 'magazyn', 'silos', 'droga', 'autostrada', 'zjazd', 'wewn', 'rondo', 'znak']) {
     const b = el('button', 'vbtn build', vicon(type) + '<span></span>'); b.dataset.build = type;
     b.onclick = () => {
       const t = BUILDS[type].tech; if (t && !S.tech[t]) { toast('Odblokuj w drzewku: ' + (TECH.find(x => x.id === t) || {}).name, 'err'); return; }
@@ -112,7 +120,10 @@ function initUI() {
   $('#treeClose').onclick = () => toggleTree(false);
   $('#bMute').onclick = () => setMuted(!muted);
   $('#bBorders').onclick = () => toggleBorders();
-  $('#hint').addEventListener('pointerdown', e => { const b = e.target.closest('[data-sign]'); if (b) { U.signKind = b.dataset.sign; sfx('click'); } });
+  $('#hint').addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-sign]'); if (b) { U.signKind = b.dataset.sign; sfx('click'); }
+    const r = e.target.closest('[data-ramp]'); if (r) { U.rampSize = r.dataset.ramp.split('x').map(Number); sfx('click'); }
+  });
   for (const id of ['top', 'left', 'panel', 'bottom', 'tree', 'radial']) { const e = $('#' + id); e.addEventListener('pointerdown', ev => ev.stopPropagation()); e.addEventListener('wheel', ev => ev.stopPropagation()); }
 }
 
@@ -181,7 +192,11 @@ function updateUI(force) {
     else for (const t of sp.tiles) frames.push({ ind: { x: t % S.N, z: (t / S.N) | 0 }, size: 0.5, color: '#7fd17f', pulse: true });
     frames.push({ ind: U.place.ind, color: '#f08a5d' });
   }
-  if (U.build && U.hoverTile >= 0) {
+  if (U.build === 'zjazd' && U.hoverTile >= 0) {
+    const sp = rampSpot(S, U.hoverTile, U.rampSize[0], U.rampSize[1]);
+    if (!sp.err) for (const t of sp.tiles) frames.push({ ind: { x: t % S.N, z: (t / S.N) | 0 }, size: 0.5, color: '#7fd17f', pulse: true });
+    else frames.push({ ind: { x: U.hoverTile % S.N, z: (U.hoverTile / S.N) | 0 }, size: 0.5, color: '#e9573f', pulse: true });
+  } else if (U.build && U.hoverTile >= 0) {
     const x = U.hoverTile % S.N, z = (U.hoverTile / S.N) | 0;
     if (BUILDS[U.build].tool) frames.push({ ind: { x, z }, size: 0.5, color: toolCheck(U.hoverTile).ok ? '#7fd17f' : '#e9573f', pulse: true });
     else frames.push({ ind: { x, z }, color: canPlaceIn(S, U.build, x, z).ok ? '#7fd17f' : '#e9573f', pulse: true });
@@ -263,7 +278,11 @@ function drawPanel() {
     const alt = c => d.alt && d.alt[c] ? ` lub ${icon(d.alt[c])}${CARGO[d.alt[c]].name}` : '';
     const ins = d.inputs ? Object.entries(d.inputs).map(([c, n]) => `${n > 1 ? n + '× ' : ''}${icon(c)}${CARGO[c].name}${alt(c)}`).join(' + ') + ' → ' : '';
     h += `<p>${ins}${icon(d.out)}<b>${CARGO[d.out].name}</b> · ${(d.rate * tune.prod_scale).toFixed(0)}/h</p>`;
+    if (d.out2) h += out2On(S, ind) ? `<p>${d.inputs2 ? Object.entries(d.inputs2).map(([c, n]) => `${n > 1 ? n + '× ' : ''}${icon(c)}${CARGO[c].name}`).join(' + ') + ' → ' : ''}${icon(d.out2)}<b>${CARGO[d.out2].name}</b> · ${(d.rate2 * tune.prod_scale).toFixed(0)}/h</p>`
+      : `<p class="dim">Później także: ${icon(d.out2)}${CARGO[d.out2].name} (inwestycja: ${TECH.find(t => t.id === d.tech2).name})</p>`;
     h += `<div class="stock">${icon(d.out)} ${CARGO[d.out].name} <b>${Math.floor(ind.out)}</b>/${cap}${bar(ind.out, cap, CARGO[d.out].color)}</div>`;
+    if (out2On(S, ind)) h += `<div class="stock">${icon(d.out2)} ${CARGO[d.out2].name} <b>${Math.floor(ind.out2)}</b>/${cap}${bar(ind.out2, cap, CARGO[d.out2].color)}</div>`;
+    if (d.water) h += '<div class="dim">Łowisko z pomostem nad wodą.</div>';
     for (const c of d.accepts) h += `<div class="stock">${icon(c)} ${CARGO[c].name}${c === d.boost ? ' (przyspiesza)' : ''} <b>${Math.floor(ind.stock[c] || 0)}</b>/${cap}${bar(ind.stock[c] || 0, cap, CARGO[c].color)}</div>`;
     const wb = Math.round(tune.workers_bonus * Math.min(1, ind.workers / 30) * 100);
     h += ind.lst ? `<div class="ok">Stacja załadunkowa: ${ind.lst.slots} ciężarówki naraz${ind.lst.speed ? ` · załadunek +${Math.round(ind.lst.speed * tune.load_up_bonus * 100)}%` : ''}</div>`
@@ -408,13 +427,21 @@ function drawHint() {
     if (U.hoverTile >= 0) { const sp = attachSpot(S, P.ind, P.kind, U.hoverTile, P.w, P.h); if (sp.err) t += ` · <b>${sp.err}</b>`; }
   } else if (U.build === 'znak') {
     t = 'Znak (' + money(tune.sign_cost) + '): wybierz ' + Object.keys(SIGNS).map(k => `<button class="mini${U.signKind === k ? ' on' : ''}" data-sign="${k}">${vicon(k)} ${SIGNS[k].name}</button>`).join(' ')
-      + ` i kliknij drogę: ${SIGNS[U.signKind].desc}. Ten sam znak kliknięty znowu: zdejmuje. Esc kończy.`;
+      + ` i kliknij kratkę drogi tuż przed skrzyżowaniem: ${SIGNS[U.signKind].desc}. Ten sam znak kliknięty znowu: zdejmuje. Esc kończy.`;
+    if (U.hoverTile >= 0) { const c = toolCheck(U.hoverTile); if (c.err) t += ` · <b>${c.err}</b>`; }
   } else if (U.build === 'wewn') {
     t = `Droga wewnętrzna (${money(tune.road_cost)} za odcinek): przeciągnij od zakładu. Powiększa jego teren pod stację i magazyny; nie łączy się z ulicami i jeżdżą nią tylko twoje wózki.`;
     if (U.hoverTile >= 0) { const c = toolCheck(U.hoverTile); if (c.err && !S.priv[U.hoverTile]) t += ` · <b>${c.err}</b>`; }
   } else if (U.build === 'droga') {
-    t = `Droga (${money(tune.road_cost)} za odcinek): przeciągnij po mapie, by ją wytyczyć. Wytyczona przez grę droga (ziemia z palikami) powstaje od razu. Esc kończy.`;
+    t = `Droga (${money(tune.road_cost)} za odcinek): przeciągnij po mapie, by ją wytyczyć. Przez wodę: most, +${money(tune.bridge_cost)} za odcinek, tylko prosto. Wytyczona przez grę droga (ziemia z palikami) powstaje od razu. Esc kończy.`;
     if (U.hoverTile >= 0) { const c = toolCheck(U.hoverTile); if (c.err && !S.road[U.hoverTile]) t += ` · <b>${c.err}</b>`; }
+  } else if (U.build === 'autostrada') {
+    t = `Autostrada (${money(tune.hwy_cost)} za odcinek, most +${money(tune.bridge_cost)}): przeciągnij. Jedzie się ${tune.hwy_speed}× szybciej, bez skrzyżowań; łączy się z drogami tylko na obu końcach (wjazd i wyjazd) i przez zjazdy. Esc kończy.`;
+    if (U.hoverTile >= 0) { const c = toolCheck(U.hoverTile); if (c.err && !S.road[U.hoverTile]) t += ` · <b>${c.err}</b>`; }
+  } else if (U.build === 'zjazd') {
+    t = `Zjazd z autostrady (${money(tune.ramp_cost)}): wybierz ` + [[2, 3], [3, 2], [3, 3]].map(([w, h]) => `<button class="mini${U.rampSize[0] === w && U.rampSize[1] === h ? ' on' : ''}" data-ramp="${w}x${h}">${vicon('zjazd')} ${w}×${h}</button>`).join(' ')
+      + ' i kliknij wolne miejsce przy autostradzie. Doprowadź do niego zwykłą drogę. Esc kończy.';
+    if (U.hoverTile >= 0) { const c = toolCheck(U.hoverTile); if (c.err) t += ` · <b>${c.err}</b>`; }
   } else if (U.build === 'rondo') {
     t = `Rondo (${money(tune.roundabout_cost)}): kliknij skrzyżowanie. Wpuszcza ${tune.roundabout_capacity} pojazdy naraz i nikt nie czeka na zielone. Esc anuluje.`;
     if (U.hoverTile >= 0) { const c = toolCheck(U.hoverTile); if (c.err) t += ` · <b>${c.err}</b>`; }
@@ -523,8 +550,8 @@ function initPointer(canvas) {
   canvas.addEventListener('pointerdown', e => {
     U.camGoal = null;
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* a synthetic pointer */ }
-    if ((U.build === 'droga' || U.build === 'wewn') && e.button === 0 && (scene === 'play' || scene === 'pause')) { // paint road, no panning
-      U.paint = { last: -1, n: 0, err: null }; paintTo(pickTile(S, e.clientX, e.clientY)); drag = null; return;
+    if (PAINT.includes(U.build) && e.button === 0 && (scene === 'play' || scene === 'pause')) { // paint road, no panning
+      U.paint = { last: -1, n: 0, cost: 0, bridges: 0, err: null }; paintTo(pickTile(S, e.clientX, e.clientY)); drag = null; return;
     }
     drag = { x: e.clientX, y: e.clientY, moved: 0, btn: e.button };
   });
@@ -541,7 +568,7 @@ function initPointer(canvas) {
     canvas.style.cursor = '';
     if (U.paint) {
       const P = U.paint; U.paint = null; U.lastMoved = 999;
-      if (P.n) toast(`Zbudowano ${P.n} odc. ${U.build === 'wewn' ? 'drogi wewnętrznej' : 'drogi'} (−${money(P.n * tune.road_cost)})`, 'good'); else if (P.err) { toast(P.err, 'err'); sfx('err'); }
+      if (P.n) toast(`Zbudowano ${P.n} odc. ${U.build === 'wewn' ? 'drogi wewnętrznej' : U.build === 'autostrada' ? 'autostrady' : 'drogi'}${P.bridges ? `, w tym ${P.bridges} mostu` : ''} (−${money(P.cost)})`, 'good'); else if (P.err) { toast(P.err, 'err'); sfx('err'); }
       return;
     }
     U.lastMoved = drag ? drag.moved : 0;
@@ -560,11 +587,19 @@ function initPointer(canvas) {
   canvas.addEventListener('wheel', e => { e.preventDefault(); R.view.zoom = Math.max(4, Math.min(36, R.view.zoom * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
 }
 
+/** Tools painted by dragging over the map. */
+const PAINT = ['droga', 'wewn', 'autostrada'];
 /** Whether the road or roundabout tool can work on a tile. */
 function toolCheck(t) {
   if (U.build === 'rondo') return canRoundabout(S, t);
   if (U.build === 'wewn') return canPrivAt(S, t);
-  if (U.build === 'znak') return t >= 0 && S.road[t] && !S.rail[t] ? { ok: true } : { err: 'Znak stawiasz na drodze' };
+  if (U.build === 'autostrada') return canRoadAt(S, t, true, U.paint ? U.paint.last : -1);
+  if (U.build === 'zjazd') { const sp = rampSpot(S, t, U.rampSize[0], U.rampSize[1]); return sp.err ? sp : S.money < tune.ramp_cost ? { err: 'Potrzeba $' + tune.ramp_cost } : { ok: true }; }
+  if (U.build === 'droga') return canRoadAt(S, t, false, U.paint ? U.paint.last : -1);
+  if (U.build === 'znak') {
+    if (t < 0 || !S.road[t] || S.rail[t] || S.hwy[t] || S.ramp[t]) return { err: 'Znak stawiasz na drodze przy skrzyżowaniu' };
+    return roadDegree(S, t) <= 2 && crossingsBeside(S, t).length ? { ok: true } : { err: 'Znak stawiasz na wlocie, kratkę przed skrzyżowaniem' };
+  }
   return canRoadAt(S, t);
 }
 /** A click while placing a station or a store beside a plant. */
@@ -587,17 +622,24 @@ function paintTo(t) {
     while (x !== tx) { x += Math.sign(tx - x); tiles.push(z * N + x); }
     while (z !== tz) { z += Math.sign(tz - z); tiles.push(z * N + x); }
   }
+  let prev = P.last;
   for (const k of tiles) {
-    if (U.build === 'wewn' ? S.priv[k] : S.road[k]) continue;
-    const r = U.build === 'wewn' ? buildPrivAt(S, k) : buildRoadAt(S, k);
+    if (U.build === 'wewn' ? S.priv[k] : S.road[k]) { prev = k; continue; }
+    const r = U.build === 'wewn' ? buildPrivAt(S, k) : U.build === 'autostrada' ? buildHwyAt(S, k, prev) : buildRoadAt(S, k, prev);
+    prev = k;
     if (r.err) { P.err = r.err; continue; }
-    P.n++; sfx('click');
+    P.n++; P.cost += r.cost || tune.road_cost; if (r.water) P.bridges++; sfx('click');
   }
   P.last = t;
 }
 function buildAt(t) {
   if (scene !== 'play' && scene !== 'pause' || t < 0) return;
-  if (U.build === 'droga' || U.build === 'wewn') return; // painted with the pointer
+  if (PAINT.includes(U.build)) return; // painted with the pointer
+  if (U.build === 'zjazd') {
+    const r = buildRamp(S, t, U.rampSize[0], U.rampSize[1]);
+    if (r.err) { toast(r.err, 'err'); sfx('err'); return; }
+    toast(`Zjazd ${U.rampSize[0]}×${U.rampSize[1]} zbudowany: doprowadź do niego drogę`, 'good'); sfx('build'); return;
+  }
   if (U.build === 'znak') {
     const r = placeSign(S, t, U.signKind);
     if (r.err) { toast(r.err, 'err'); sfx('err'); return; }
