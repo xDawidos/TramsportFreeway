@@ -48,7 +48,7 @@ const CARGO = {
  * water: stands on the shore with a jetty over the water (sizes 2x1, 1x2 or 2x2).
  */
 const INDUSTRY = {
-  rynek:      { name: 'Rynek (miasto)', sink: true, settlement: true, accepts: ['deski', 'meble', 'chleb', 'maka', 'papier', 'ksiazki', 'wegiel_drz', 'mleko'], roof: '#e98a6b' },
+  rynek:      { name: 'Rynek (miasto)', sink: true, settlement: true, accepts: ['deski', 'meble', 'chleb', 'maka', 'papier', 'ksiazki', 'wegiel_drz'], roof: '#e98a6b' },
   las:        { name: 'Las',          out: 'drewno', rate: 7, roof: '#7fa25a', primary: true },
   tartak:     { name: 'Tartak',       out: 'deski', inputs: { drewno: 1 }, rate: 8, roof: '#e5b45e' },
   meblarnia:  { name: 'Meblarnia',    out: 'meble', inputs: { deski: 2 }, rate: 3, boost: 'narzedzia', roof: '#c5926a' },
@@ -77,7 +77,7 @@ const INDUSTRY = {
   prefabrykaty:{ name: 'Fabryka prefabrykatów', out: 'prefabrykat', inputs: { cegla: 2, okna: 1 }, rate: 2, roof: '#8c9aa3' },
   lowisko:    { name: 'Łowisko',      out: 'ryby', rate: 7, roof: '#4f8fb3', primary: true, water: true },
   przetwornia:{ name: 'Przetwórnia żywności', out: 'konserwy', inputs: { ryby: 1 }, alt: { ryby: 'mieso' }, rate: 5, roof: '#9fb5c0' },
-  spozywczy:  { name: 'Sklep spożywczy', sink: true, civic: true, accepts: ['konserwy', 'chleb', 'wypieki'], roof: '#7fb069' },
+  spozywczy:  { name: 'Sklep spożywczy', sink: true, civic: true, accepts: ['konserwy', 'chleb', 'wypieki', 'mleko'], roof: '#7fb069' },
   ranczo:     { name: 'Ranczo',       out: 'zywiec', rate: 6, roof: '#b5523b', primary: true,
     out2: 'surowe', rate2: 7, tech2: 'mleczarnia' },
   ubojnia:    { name: 'Ubojnia',      out: 'mieso', inputs: { zywiec: 1 }, rate: 6, roof: '#c9a0a0' },
@@ -85,7 +85,7 @@ const INDUSTRY = {
   garaz:      { name: 'Garaż',        garage: true, accepts: [], roof: '#6f8fa8' },
   magazyn:    { name: 'Magazyn',      warehouse: true, accepts: [], roof: '#c98b4e' },
   silos:      { name: 'Silos',        warehouse: true, silo: true, accepts: [], roof: '#d9c27a' },
-  osiedle:    { name: 'Osiedle',      sink: true, settlement: true, accepts: ['chleb', 'meble'], roof: '#e0a35c' },
+  osiedle:    { name: 'Osiedle',      sink: true, settlement: true, accepts: ['chleb', 'meble', 'mleko'], roof: '#e0a35c' },
   stacja:     { name: 'Stacja',       station: true, roof: '#8d6e5a' },
 };
 // What each industry accepts: its recipe's inputs, their stand-ins and its boost.
@@ -187,7 +187,7 @@ const TECH = [
  * Shown with progress when progress(S) is given.
  */
 const GOALS = [
-  { text: 'Postaw garaż w mieście (przycisk Garaż na dole)', reward: 0,
+  { text: 'Postaw garaż w mieście (Buduj → Budowa → Garaż, na dole)', reward: 0,
     test: S => S.industries.some(i => i.def.garage) },
   { text: 'Kliknij garaż i kup ciężarówkę otwartą', reward: 0,
     test: S => S.vehicles.some(v => v.kind === 'truck') || S.industries.some(i => i.def.garage && i.fleet.truck > 0) },

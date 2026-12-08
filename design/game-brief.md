@@ -17,6 +17,8 @@ After play: W wersji 4 dodaj możliwość budowania dróg dla gracza - każdy od
 After play: dla 5 dodaj dla gracza tworzenie znaków drogowych i limit pojazdów na garaż. Schowaj też zamkniętą skrzynie za pierwszym ulepszeniem które wymaga zamkniętej skrzyni. Stwórz też ulepszony patchfinding i możliwość tworzenia tras z przejazdem przez konkretny punkt. Dodaj ulepszenie ciężarówek zwiększających ich pakę oraz ulepszenia dla zakładów produkcyjnych- stacja załadunkowa zajmuje 2x1 lub 1x2 zależy od położenia. Musi 2 kratkami przylegać do zakładu. Obsługa max 2 ciężarówek a w ulepszeniach ulepszenie max do 3 ciężarówek naraz. Zmniejsz o 5% pojawianie się samochodów osobowych. Inne ulepszenia to dla zakładów: stacja ładowania szybsze ładowanie o 20% za każde. Droga wewnętrzna - zwiększa "pole" firmy przy każdym budynku. Gracz stawia takie drogi, kosztują tyle ile zwykła droga ale korzysta z nich tylko gracz. Z takiej drogi nie da się wyjechać na główną drogę. Magazyn przyzakładowy 1x1, 1x2,2x1,2x2 im większy tym większa pojemność - silos dla sypkich. Miasto startowe ma swoją nazwę i da się włączyć i wyłączyć widok granic miast.
 After play: miasto rzadziej stawia światła, drogi miejskie stawiają się od 5 do 10 sekund. Nowy typ drogi- autostrada. Jeden wjazd jeden wyjazd i ewentualne zjazdy które zajmują 2x3 lub 3x3. Autostrady stawiane są tylko przez gracza. Droga autostradowa kosztuje 200za odcinek. Dodaj też mosty które może tworzyć gracz i miasto oraz rzeki przez które most musi przejść. Rzeki na szerokość to jedna kratka a długość jest nieskończona, Jeziora i morza. Morze staje się granicą zewnętrzną ale mogą pojawiać się wyspy na morzu. Nowe surowce i materiały Ranczo ->ubojnia= mięso i ryby które się generują przy zbiornikach wodnych (zajmuje 2x1+pomost 1 kratka lub 2x2+ pomost) ryby/mięso -> przetwórnia żywności -> żywność puszkowana->sklep spożywczy. Sklep spożywczy sprzedaje też chleb. Ranczo ->mleczarnia= mleko +mąka->piekarnia = słodkie wypieki. Słodkie wypieki są droższe niż chleb ale ranczo odblokowuje się później w grze
 After play: znaki które miałeś dodać to znaki tylko i wyłącznie pierwszeństwa. Ustąp i droga z pierwszeństwem. Popraw też aby auta nie wjeżdzały na zablokowane skrzyżowania. jak to zrobisz to zapisz iteracje
+After play: to iteracja 6.5: dodaj wiadukty zwykła droga nie może się łączyć z autostradą w środku ani ich przecinać. 2. pociągi są tworzone tylko przez gracza. Jeden kafelek gry to 2 wagony bądź 1 kolejka i 1 wagon. 3. Mleko jest przyjmowane przez osiedla/sklepy. Wypieki zgoda. Morze pojawia się gdzieś dalej po wielu dniach. Dolny pasek: zamień to na rozwijany guzik budowy> budowa/infrastruktura. który też się rozwija.
+After play: dodaj też drogę wewnętrzną do ulepszeń budynków.  Po tym przyjmij i zapisz tą interacje a i usuń te napisy o drogach w budowie/pełych magazynach/braku wejścia. Zamiast tego daj wykrzyknik żółty/czerwony. Po kliknięciu na przedsiębiorstwo dopiero info jaki jest problem
 
 **Pitch:** Budujesz firmę transportową na losowej, izometrycznej wyspie — wyznaczasz trasy ciężarówek i pociągów między kopalniami, lasami i przetwórniami, a miasto wokół rośnie, korkuje się w godzinach szczytu i zmusza cię do poprawiania sieci.
 
@@ -58,19 +60,20 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - [x] Mapa się rozrasta: chmury cofają się co dzień i z każdą inwestycją, odsłaniając nowe ziemie
 - [x] Losowo rozmieszczone przetwórnie; nowe pojawiają się wraz z odblokowaniem łańcucha, a z czasem losowo kolejne źródła i zakłady otwartych łańcuchów (kilka lasów, tartaków…)
 - [x] Osiedla: przy nowych zakładach powstają osiedla z domami i przystankiem; rosną same i od chleba/mebli; autobus wozi ludzi z osiedla do zakładu lub do innego osiedla/miasta
-- [x] Garaż: budynek stawiany w mieście (przycisk Garaż na dole); w jego menu kupujesz i sprzedajesz ciężarówki; trasa bierze wolny pojazd z garażu, a usunięty wraca do garażu
+- [x] Garaż: budynek stawiany w mieście (Buduj → Budowa → Garaż); w jego menu kupujesz i sprzedajesz ciężarówki; trasa bierze wolny pojazd z garażu, a usunięty wraca do garażu
 - [x] Ciężarówki z otwartą skrzynią (drewno, węgiel, ruda, stal, zboże, kamień, piasek…) i zamkniętą (meble, mąka, chleb, cement, szkło, okna, papier, książki); zły typ nie może wziąć towaru
 - [x] Trasy od-do: klik na budynek otwiera okrągłe menu (stwórz trasę → pojazd, ulepsz, usuń trasę), potem klik na cel; pojazd szuka drogi po sieci ulic
 - [x] Widoczny ładunek na pojazdach, stany magazynów nad budynkami, ikony braku wejścia / pełnego wyjścia
 - [x] Zegar i dni; auta mieszkańców jeżdżą dom↔praca, więcej rano i po południu, i tworzą korki (bez plakietki szczytu i licznika korków na ekranie)
 - [x] Rozrost miasta: nowe domy i ulice dobudowują się z czasem; drogi, które wytycza gra (nowe ulice, dojazdy do zakładów), powstają po jednym odcinku, każdy 10 sekund gry, a widać wytyczony pas ziemi i plac budowy; każdy odcinek drogi gry trwa 5–10 sekund gry
-- [x] Budowa dróg przez gracza: przycisk Droga, przeciągasz po mapie, każdy odcinek $100; wytyczony odcinek gry kończysz od razu
+- [x] Budowa dróg przez gracza: Buduj → Infrastruktura → Droga, przeciągasz po mapie, każdy odcinek $100; wytyczony odcinek gry kończysz od razu
 - [x] Roboty drogowe w miastach i osiedlach: zamykają odcinek na 5–20 sekund gry, pojazdy szukają objazdu albo zawracają
 - [x] Światła: miasto stawia je samo (rzadziej: co 3 godziny gry i przy dłuższym czekaniu) na skrzyżowaniu, gdzie najdłużej się czekało; zielone na zmianę dla każdego kierunku. Rondo gracza ($500) na skrzyżowaniu wpuszcza więcej pojazdów naraz i bez czekania na zielone
 - [x] Silos na zboże: wariant magazynu stawiany w mieście (po Żywności I); ulepszenia: większy silos, potem własne trasy z farm
-- [x] Magazyn: budynek stawiany w mieście lub osiedlu (przycisk na dole); poziom 1 trzyma jeden towar, ulepszenie 1 — kilka towarów i więcej miejsca, ulepszenie 2 — sam zakłada trasy ciężarówek i ściąga towary z okolicy (krąg na mapie); dostawa do magazynu płaci 30%, resztę odbiorca
+- [x] Magazyn: budynek stawiany w mieście lub osiedlu (Buduj → Budowa); poziom 1 trzyma jeden towar, ulepszenie 1 — kilka towarów i więcej miejsca, ulepszenie 2 — sam zakłada trasy ciężarówek i ściąga towary z okolicy (krąg na mapie); dostawa do magazynu płaci 30%, resztę odbiorca
 - [x] Drzewko inwestycji: 28 węzłów, każdy łańcuch rozbity na etapy (Żywność I–II, Cement I–II, Szkło I–III, Stal I–III, Papier I–III, Cegła I–II) i węgiel drzewny, pierwszy etap najtańszy, ostatni najdroższy; plus magazyn, autobus pracowniczy, duże ciężarówki (otwarta i zamknięta), furgonetka, kolej, Większa paka I–II (+25% ładowności ciężarówek i furgonetki za każdą)
 - [x] Kolej: stawiasz dwie stacje, tory kładą się same (koszt za kafel), pociąg wozi dużo naraz; na przejazdach auta czekają
+- [x] Pociągi tworzy tylko gracz: przy nowej linii składa skład z lokomotywy i 1–8 wagonów ($8000 + $2000 za wagon, 20 szt. na wagon); na jednej kratce mieszczą się 2 wagony albo lokomotywa i wagon
 - [x] Pieniądze: przychód i koszty na ekranie ze źródłami, +$ unosi się z miejsca dostawy, podsumowanie dnia
 - [x] Cele: bliski / dzienny / główny zawsze na ekranie, „dzwonek” po ukończeniu
 - [x] Znaki pierwszeństwa gracza ($50), na kratce przed skrzyżowaniem: Ustąp pierwszeństwa (ten wlot czeka na puste skrzyżowanie i wolną drogę z pierwszeństwem) i Droga z pierwszeństwem (wloty bez niej ustępują); ciężarówki wolą drogi z pierwszeństwem
@@ -82,11 +85,15 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - [x] Droga wewnętrzna ($100/odcinek): powiększa plac firmy przy zakładzie, tylko dla gracza, nie łączy się z drogą publiczną
 - [x] Auta osobowe o 5% rzadziej
 - [x] Miasto startowe ma losową nazwę; przycisk Granice (klawisz B) pokazuje i chowa granice miast i osiedli
-- [x] Woda: rzeka szerokości jednej kratki przez całą mapę, jeziora w głębi lądu, morze jako zewnętrzna granica lądu, a na morzu wyspy
+- [x] Woda: rzeka szerokości jednej kratki przez całą mapę, jeziora w głębi lądu, morze jako zewnętrzna granica lądu (daleko: odsłania się dopiero po wielu dniach, mapa ma 144 kratki), a na morzu wyspy
 - [x] Mosty: gracz buduje je przyciskiem Droga albo Autostrada na wodzie (+$300 za odcinek, tylko prosto); miasto i drogi gry same przerzucają mosty przez rzekę
 - [x] Autostrada gracza ($200 za odcinek): szybsza jazda, bez skrzyżowań, łączy się z drogami tylko na obu końcach (wjazd i wyjazd) i przez zjazdy 2×3, 3×2 lub 3×3 ($1500)
+- [x] Wiadukty ($600): zwykła droga nigdy nie łączy się z autostradą w środku ani jej nie przecina na poziomie; przeciągnięta w poprzek prostej autostrady przechodzi nad nią wiaduktem, a autostrada przeciągnięta pod prostą ulicą robi wiadukt pod nią; na wiadukcie nikt nie skręca
+- [x] Problemy zakładów nad mapą tylko jako wykrzyknik: czerwony (brak wejścia), żółty (pełny magazyn, droga dojazdowa w budowie); co dokładnie, mówi panel po kliknięciu zakładu
+- [x] Droga wewnętrzna jest też wśród ulepszeń zakładu (menu Ulepsz przy budynku i panel)
+- [x] Menu budowy: jeden rozwijany przycisk Buduj na dole, w nim grupy Budowa (garaż, magazyn, silos) i Infrastruktura (droga, autostrada, zjazd, droga wewnętrzna, rondo, znak), każda rozwija się osobno
 - [x] Ryby i konserwy: łowiska nad wodą (2×1, 1×2 lub 2×2 z pomostem na wodzie) → Przetwórnia żywności (ryby lub mięso → konserwy) → Sklep spożywczy (kupuje też chleb i słodkie wypieki)
-- [x] Ranczo i ubojnia (późno w drzewku): Ranczo → Ubojnia (żywiec → mięso) → Przetwórnia; Mleczarnia: ranczo daje mleko surowe → Mleczarnia (mleko); mleko + mąka → Piekarnia → słodkie wypieki, droższe niż chleb
+- [x] Ranczo i ubojnia (późno w drzewku): Ranczo → Ubojnia (żywiec → mięso) → Przetwórnia; Mleczarnia: ranczo daje mleko surowe → Mleczarnia (mleko) → osiedla i sklepy spożywcze; mleko + mąka → Piekarnia → słodkie wypieki, droższe niż chleb
 
 Łańcuchy (5 twoich + 8 nowych, zazębione):
 1. Drewno: Las → Tartak (deski) → Miasto; później deski → Meblarnia (meble) → Miasto
@@ -100,7 +107,7 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 9. Nowy — Węgiel drzewny: Las → Węglarnia (drewno → węgiel drzewny) → Rynek; zastępuje węgiel w elektrowni, hutach, cementowni i ceglarni, a drewno w piekarni
 10. Nowy — Cegła: Glinianka → Ceglarnia (glina + węgiel lub węgiel drzewny → cegła) → Sklep budowlany; potem Fabryka prefabrykatów (2 cegły + okno → prefabrykat) → Sklep budowlany
 11. Nowy — Ryby i mięso: Łowisko (nad wodą, z pomostem) lub Ranczo → Ubojnia (mięso) → Przetwórnia żywności (konserwy) → Sklep spożywczy
-12. Nowy — Nabiał: Ranczo (mleko surowe) → Mleczarnia (mleko) → Piekarnia (mleko + mąka → słodkie wypieki) → Sklep spożywczy
+12. Nowy — Nabiał: Ranczo (mleko surowe) → Mleczarnia (mleko) → Osiedle lub Sklep spożywczy, albo Piekarnia (mleko + mąka → słodkie wypieki) → Sklep spożywczy
 
 ## Your systems
 - trasy od-do po losowych drogach — in the slice
@@ -122,6 +129,7 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - węgiel drzewny, cegła i prefabrykaty, silos na zboże — in the slice
 - znaki pierwszeństwa, wolne skrzyżowania, lepsze szukanie drogi z punktami przejazdu — in the slice
 - woda (rzeki, jeziora, morze z wyspami), mosty, autostrady ze zjazdami — in the slice
+- wiadukty nad autostradą, składy pociągów z wagonów, rozwijane menu budowy — in the slice
 - ryby, ranczo, mleczarnia, konserwy, słodkie wypieki, sklep spożywczy — in the slice
 - limit pojazdów w garażu, większa paka, zamknięta skrzynia od pierwszej takiej inwestycji — in the slice
 - ulepszenia zakładów: stacja załadunkowa, szybsze ładowanie, magazyn/silos przyzakładowy, droga wewnętrzna — in the slice

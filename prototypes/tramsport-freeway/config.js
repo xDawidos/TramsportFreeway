@@ -36,8 +36,11 @@ window.CONFIG = {
   bus_cap: { value: 20, min: 1, max: 60, step: 1 },               // workers
   bus_speed: { value: 1.8, min: 0.3, max: 6, step: 0.1 },
   bus_upkeep: { value: 200, min: 0, max: 3000, step: 10 },
-  train_cost: { value: 14000, min: 0, max: 100000, step: 500 },
-  train_cap: { value: 60, min: 5, max: 300, step: 5 },
+  train_cost: { value: 8000, min: 0, max: 100000, step: 500 },   // $ for the locomotive; the player adds wagons
+  wagon_cost: { value: 2000, min: 0, max: 30000, step: 100 },     // $ per wagon
+  wagon_cap: { value: 20, min: 1, max: 100, step: 1 },            // units one wagon carries
+  start_wagons: { value: 3, min: 1, max: 12, step: 1 },           // wagons picked when a train line is first made
+  max_wagons: { value: 8, min: 1, max: 16, step: 1 },             // most wagons behind one locomotive
   train_speed: { value: 3.2, min: 0.5, max: 10, step: 0.1 },
   train_upkeep: { value: 900, min: 0, max: 10000, step: 50 },
   track_cost: { value: 70, min: 0, max: 1000, step: 5 },          // $ per rail tile
@@ -103,6 +106,7 @@ window.CONFIG = {
   hwy_speed: { value: 1.7, min: 1, max: 4, step: 0.1 },           // vehicles drive this many times faster on the motorway
   ramp_cost: { value: 1500, min: 0, max: 20000, step: 100 },      // $ for a motorway junction (2x3, 3x2 or 3x3)
   bridge_cost: { value: 300, min: 0, max: 5000, step: 10 },       // $ extra for each road or motorway piece over water (a bridge)
+  viaduct_cost: { value: 600, min: 0, max: 10000, step: 50 },     // $ for a viaduct: a road over the motorway (roads never cross it on the level)
   roadwork_every: { value: 25, min: 3, max: 300, step: 1 },       // game-seconds (on average) between new roadworks in towns
   roadwork_min: { value: 5, min: 1, max: 60, step: 1 },           // shortest roadworks, game-seconds
   roadwork_max: { value: 20, min: 1, max: 120, step: 1 },         // longest roadworks, game-seconds
@@ -119,11 +123,11 @@ window.CONFIG = {
   house_people: { value: 6, min: 1, max: 30, step: 1 },           // inhabitants per floor
 
   // ---- World ---------------------------------------------------------------------------------
-  map_size: { value: 112, min: 64, max: 160, step: 8 },           // tiles a side of the whole world under the clouds (new map)
+  map_size: { value: 144, min: 64, max: 176, step: 8 },           // tiles a side of the whole world under the clouds (new map)
   land_start: { value: 19, min: 10, max: 40, step: 1 },           // radius of the land out of the clouds at the start
   land_per_day: { value: 2.5, min: 0, max: 10, step: 0.5 },       // the clouds draw back this many tiles each day
   land_per_unlock: { value: 2, min: 0, max: 10, step: 0.5 },      // and this much with every investment
-  land_max: { value: 52, min: 20, max: 78, step: 1 },             // the land stops growing at this radius
+  land_max: { value: 68, min: 20, max: 84, step: 1 },             // the land stops growing at this radius
   spawn_every: { value: 14, min: 2, max: 72, step: 1 },           // game hours (on average) between new random sources and plants
   max_per_type: { value: 4, min: 1, max: 10, step: 1 },           // most copies of one kind of building
   village_chance: { value: 0.65, min: 0, max: 1, step: 0.05 },    // chance a new plant gets a village beside it
@@ -132,7 +136,7 @@ window.CONFIG = {
   village_houses: { value: 5, min: 1, max: 20, step: 1 },         // houses a new village starts with
   town_reserve: { value: 11, min: 6, max: 20, step: 1 },          // industries stay this far from the town centre
   far_step: { value: 2, min: 0, max: 10, step: 1 },               // each unlock places industries this much further out
-  coast_r: { value: 34, min: 16, max: 70, step: 1 },              // beyond this (noisy) distance from the centre the land gives way to the sea
+  coast_r: { value: 50, min: 16, max: 80, step: 1 },              // beyond this (noisy) distance from the centre the land gives way to the sea
   island_chance: { value: 0.28, min: 0, max: 0.6, step: 0.02 },   // how much of the sea is islands
   lake_chance: { value: 0.22, min: 0, max: 0.5, step: 0.02 },     // how much of the inland is lakes
   river_count: { value: 1, min: 0, max: 3, step: 1 },             // rivers, one tile wide, across the whole map

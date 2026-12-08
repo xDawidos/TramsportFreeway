@@ -659,6 +659,32 @@ function buildClouds(S) {
   R.groups.world.add(m); R.cloudMeshes = [m];
 }
 
+/**
+ * A viaduct: the street's deck over the motorway on a tile, on two piers at the motorway's edges,
+ * with railings, and a ramp down to the ground over half of the tile on each side.
+ */
+function viaduct(m, bx, x, z, axis) {
+  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), D = DECK, hw = 0.32, col = '#d6d2ca';
+  const along = (a0, a1, w0, w1, yy, h, c) => { // a box spanning a0..a1 along the span and w0..w1 across it, from the tile's middle
+    const cx = x + 0.5, cz = z + 0.5;
+    if (axis === 1) mtx.makeScale(a1 - a0, h, w1 - w0).setPosition(cx + (a0 + a1) / 2, yy, cz + (w0 + w1) / 2);
+    else mtx.makeScale(w1 - w0, h, a1 - a0).setPosition(cx + (w0 + w1) / 2, yy, cz + (a0 + a1) / 2);
+    m.add(bx, mtx, c);
+  };
+  along(-0.5, 0.5, -hw, hw, D, 0.06, col); // deck
+  along(-0.5, 0.5, -hw, hw, D - 0.05, 0.04, '#b9b3a8');
+  for (const sd of [-1, 1]) along(-0.5, 0.5, sd * hw - 0.025, sd * hw + 0.025, D + 0.07, 0.1, '#f6f1e7'); // railings
+  for (const a of [-0.47, 0.47]) along(a - 0.04, a + 0.04, -hw + 0.04, hw - 0.04, D / 2, D, '#b9b1a3'); // piers beside the motorway
+  along(-0.12, 0.12, -0.02, 0.02, D + 0.034, 0.01, '#fbf8f1');
+  // ramps: from the middle of the tile beside (ground) up to the edge of this one (deck height)
+  const len = Math.hypot(0.5, D), ang = Math.atan2(D, 0.5);
+  for (const sd of [-1, 1]) {
+    const ca = sd * 0.75, cx = x + 0.5 + (axis === 1 ? ca : 0), cz = z + 0.5 + (axis === 2 ? ca : 0);
+    if (axis === 1) q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), sd * -ang); else q.setFromAxisAngle(new THREE.Vector3(1, 0, 0), sd * ang);
+    const sc = axis === 1 ? new THREE.Vector3(len, 0.05, hw * 2) : new THREE.Vector3(hw * 2, 0.05, len);
+    mtx.compose(new THREE.Vector3(cx, D / 2 + 0.01, cz), q, sc); m.add(bx, mtx, col);
+  }
+}
 function buildRoads(S) {
   if (R.roads) R.groups.world.remove(R.roads);
   const N = S.N, m = new Merge(), y = 0.025, col = '#d6d2ca', edge = '#c4bfb5', bx = new THREE.BoxGeometry(1, 1, 1);
@@ -679,7 +705,7 @@ function buildRoads(S) {
     if (S.hwy[i]) { // motorway: dark, wide, two lanes each way with a barrier between; rails where nothing joins
       piece(x + 0.04, z + 0.04, x + 0.96, z + 0.96, H);
       for (const [dx, dz] of DIRS) {
-        const n = (z + dz) * N + x + dx, j = inMap(S, x + dx, z + dz) && link(S, i, n);
+        const n = (z + dz) * N + x + dx, j = inMap(S, x + dx, z + dz) && link(S, i, n) && (!S.via[i] || S.hwy[n]);
         if (j) { if (dx === 1) piece(x + 0.96, z + 0.04, x + 1, z + 0.96, H); if (dz === 1) piece(x + 0.04, z + 0.96, x + 0.96, z + 1, H); if (dx === -1) piece(x, z + 0.04, x + 0.04, z + 0.96, H); if (dz === -1) piece(x + 0.04, z, x + 0.96, z + 0.04, H); }
         if (j && S.hwy[n]) { // centre barrier and lane dashes along the line
           const cx = x + 0.5 + dx * 0.25, cz = z + 0.5 + dz * 0.25;
@@ -688,6 +714,7 @@ function buildRoads(S) {
         }
         if (!j) { if (dx) piece(x + (dx > 0 ? 0.93 : 0.04), z + 0.04, x + (dx > 0 ? 0.96 : 0.07), z + 0.96, '#c9ced4', 0.07); else piece(x + 0.04, z + (dz > 0 ? 0.93 : 0.04), x + 0.96, z + (dz > 0 ? 0.96 : 0.07), '#c9ced4', 0.07); }
       }
+      if (S.via[i]) viaduct(m, bx, x, z, S.via[i]);
       continue;
     }
     piece(x + 0.18, z + 0.18, x + 0.82, z + 0.82, col);
@@ -907,7 +934,7 @@ function setVehicleLoad(m, v) {
     m.load = want ? makeLoad(want, m.slot.L, m.slot.W) : null; m.loadKind = want;
     if (m.load) { m.load.position.set(0, m.slot.y, m.slot.z); m.group.add(m.load); }
   }
-  if (m.load) m.load.scale.setScalar(0.55 + 0.45 * Math.min(1, v.amt / vcap(S, v.kind)));
+  if (m.load) m.load.scale.setScalar(0.55 + 0.45 * Math.min(1, v.amt / (v.id ? vcapOf(S, v) : vcap(S, v.kind))));
 }
 
 function syncVehicles(S) {
@@ -917,17 +944,21 @@ function syncVehicles(S) {
     let m = R.vehMeshes.get(v.id);
     if (!m) {
       m = makeVehicle(v.kind); R.groups.veh.add(m.group); m.rhd = v.hd;
-      if (v.kind === 'train') { m.wagons = [0, 1, 2].map(() => { const w = makeVehicle('wagon'); R.groups.veh.add(w.group); return w; }); m.slot = null; }
+      if (v.kind === 'train') { m.wagons = []; m.slot = null; m.group.scale.z = 0.78; }
       R.vehMeshes.set(v.id, m);
     }
     let d = v.hd - m.rhd; d = Math.atan2(Math.sin(d), Math.cos(d)); m.rhd += d * 0.35;
-    m.group.position.set(v.x, 0, v.z); m.group.rotation.y = m.rhd;
+    m.group.position.set(v.x, v.state === 'drive' ? deckY(S, v.path, v.i, v.f) : 0, v.z); m.group.rotation.y = m.rhd;
     if (v.kind === 'train') {
+      // Two wagons to a tile, or the engine and one wagon: each car is half a tile long.
+      const nw = trainWagons(v.wagons);
+      while (m.wagons.length < nw) { const w = makeVehicle('wagon'); w.group.scale.z = 0.84; R.groups.veh.add(w.group); m.wagons.push(w); }
       m.wagons.forEach((w, k) => {
-        if (v.state === 'drive') { const q = posOn(S, v.path, v.i, v.f - 0.62 * (k + 1), 0); w.group.position.set(q.x, 0, q.z); w.group.rotation.y = q.hd; w.group.visible = true; }
-        else { w.group.position.set(v.x - Math.sin(m.rhd) * 0.62 * (k + 1), 0, v.z - Math.cos(m.rhd) * 0.62 * (k + 1)); w.group.visible = k < 1; }
-        const share = Math.min(1, v.amt / vcfg('train', 'cap') * 3 - k);
-        const fake = { amt: share > 0 ? vcfg('train', 'cap') * share : 0, route: v.route, kind: 'train' };
+        if (k >= nw) { w.group.visible = false; return; }
+        if (v.state === 'drive') { const q = posOn(S, v.path, v.i, v.f - 0.5 * (k + 1), 0); w.group.position.set(q.x, 0, q.z); w.group.rotation.y = q.hd; w.group.visible = true; }
+        else { w.group.position.set(v.x - Math.sin(m.rhd) * 0.5 * (k + 1), 0, v.z - Math.cos(m.rhd) * 0.5 * (k + 1)); w.group.visible = k < 2; }
+        const share = Math.min(1, v.amt / tune.wagon_cap - k);
+        const fake = { amt: share > 0 ? tune.wagon_cap * share : 0, route: v.route, kind: 'train' };
         setVehicleLoad(w, fake);
       });
     } else setVehicleLoad(m, v);
@@ -938,7 +969,7 @@ function syncVehicles(S) {
   for (let k = 0; k < n; k++) {
     const car = S.cars[k]; if (car.rhd === undefined) car.rhd = car.hd;
     let d = car.hd - car.rhd; d = Math.atan2(Math.sin(d), Math.cos(d)); car.rhd += d * 0.35;
-    o.position.set(car.x, 0, car.z); o.rotation.set(0, car.rhd, 0); o.updateMatrix();
+    o.position.set(car.x, deckY(S, car.path, car.i, car.f), car.z); o.rotation.set(0, car.rhd, 0); o.updateMatrix();
     R.carBody.setMatrixAt(k, o.matrix); R.carCab.setMatrixAt(k, o.matrix); R.carWheel.setMatrixAt(k, o.matrix);
     R.carBody.setColorAt(k, c.set(car.color));
   }

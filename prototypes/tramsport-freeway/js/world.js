@@ -48,23 +48,26 @@ class Heap {
 
 /** A* over the grid. cost(tile) returns the step cost or Infinity; goal(tile) ends the search. */
 function astar(S, start, goalTile, cost, goalFn) {
-  const N = S.N, gx = goalTile % N, gz = (goalTile / N) | 0;
-  const g = new Float32Array(N * N).fill(Infinity), from = new Int32Array(N * N).fill(-1);
+  // A viaduct tile holds two ways that never meet (the road over, the motorway under): it is
+  // searched as two nodes, one for each direction of travel, and nothing turns on it.
+  const N = S.N, NN = N * N, L = S.viaCount ? 2 : 1, gx = goalTile % N, gz = (goalTile / N) | 0;
+  const g = new Float32Array(NN * L).fill(Infinity), from = new Int32Array(NN * L).fill(-1);
   const h = new Heap(); g[start] = 0; h.push(start, 0);
   const isGoal = goalFn || (t => t === goalTile);
   while (h.size) {
-    const t = h.pop();
+    const k = h.pop(), t = k >= NN ? k - NN : k;
     if (isGoal(t)) {
-      const path = [t]; let c = t; while (c !== start) { c = from[c]; path.push(c); }
+      const path = [t]; let c = k; while (c !== start) { c = from[c]; path.push(c >= NN ? c - NN : c); }
       return path.reverse();
     }
-    const x = t % N, z = (t / N) | 0;
+    const x = t % N, z = (t / N) | 0, onVia = S.via[t] && from[k] >= 0;
     for (const [dx, dz] of DIRS) {
+      if (onVia && (dx ? 1 : 2) !== (k >= NN ? 2 : 1)) continue; // straight on across a viaduct
       const nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
       const n = nz * N + nx, c = (n === goalTile || (goalFn && goalFn(n))) ? 1 : cost(n, t);
       if (c === Infinity) continue;
-      const ng = g[t] + c;
-      if (ng < g[n]) { g[n] = ng; from[n] = t; h.push(n, ng + (goalFn ? 0 : Math.abs(nx - gx) + Math.abs(nz - gz))); }
+      const nk = S.via[n] && dz ? n + NN : n, ng = g[k] + c;
+      if (ng < g[nk]) { g[nk] = ng; from[nk] = k; h.push(nk, ng + (goalFn ? 0 : Math.abs(nx - gx) + Math.abs(nz - gz))); }
     }
   }
   return null;
@@ -83,7 +86,7 @@ function newWorld() {
     plan: new Uint8Array(N * N), block: new Uint8Array(N * N), jam: new Float32Array(N * N),
     priv: new Uint8Array(N * N), dens: new Float32Array(N * N), densIn: 0, sign: new Map(),
     wplan: new Uint8Array(N * N), island: new Uint8Array(N * N), hwy: new Uint8Array(N * N), ramp: new Uint8Array(N * N),
-    bridge: new Uint8Array(N * N), ramps: [], lightIn: 0,
+    bridge: new Uint8Array(N * N), via: new Uint8Array(N * N), viaCount: 0, ramps: [], lightIn: 0,
     builds: [], works: [], ctrl: new Map(), workIn: tune.roadwork_every, instant: true,
     landV: new Float32Array(N * N), treePlan: new Uint8Array(N * N), landR: tune.land_start,
     industries: [], houses: [], routes: [], vehicles: [], cars: [], towns: [],
@@ -192,11 +195,19 @@ function link(S, a, b) {
   if (!S.road[a] || !S.road[b]) return false;
   const ax = Math.abs(b - a) === 1 ? 1 : 2;
   if ((S.bridge[a] && S.bridge[a] !== ax) || (S.bridge[b] && S.bridge[b] !== ax)) return false;
+  if (S.via[a] || S.via[b]) { // a viaduct: the road over it joins along its span, the motorway under it along the motorway
+    for (const [p, q] of [[a, b], [b, a]]) if (S.via[p]) {
+      if (S.via[p] === ax) { if (S.hwy[q] && S.via[q] !== ax) return false; }
+      else if (!S.hwy[q] || (S.via[q] && S.via[q] === ax)) return false;
+    }
+    return true;
+  }
   if (S.hwy[a] !== S.hwy[b]) { const h = S.hwy[a] ? a : b, o = h === a ? b : a; if (!S.ramp[o] && !hwyEnd(S, h)) return false; }
   return true;
 }
 /** Roads joined to a tile: 3 or 4 make a crossing. */
 function roadDegree(S, t) {
+  if (S.via[t]) return 2; // a viaduct is never a crossing
   const N = S.N, x = t % N, z = (t / N) | 0; let d = 0;
   for (const [dx, dz] of DIRS) if (inMap(S, x + dx, z + dz) && link(S, t, (z + dz) * N + x + dx)) d++;
   return d;
@@ -258,7 +269,12 @@ function bridgeAxis(S, t, prev) {
 function canRoadAt(S, t, hwy, prev) {
   if (t < 0) return { err: 'Poza mapą' };
   if (S.tile[t] === T_CLOUD) return { err: 'Tu są chmury' };
-  if (S.road[t]) return { err: S.hwy[t] ? 'Tu już jest autostrada' : 'Tu już jest droga' };
+  if (S.road[t]) {
+    const v = viaAt(S, t, hwy, prev); if (v.err) return v;
+    const cost = (hwy ? tune.hwy_cost : 0) + tune.viaduct_cost;
+    if (S.money < cost) return { err: 'Potrzeba $' + cost };
+    return { ok: true, cost, via: v.axis };
+  }
   if (S.occ[t] || S.house[t]) return { err: 'Tu stoi budynek' };
   if (S.rail[t]) return { err: 'Tu biegną tory' };
   if (S.priv[t]) return { err: 'Tu jest droga wewnętrzna' };
@@ -269,9 +285,44 @@ function canRoadAt(S, t, hwy, prev) {
   if (S.money < cost) return { err: 'Potrzeba $' + cost };
   return { ok: true, cost, water };
 }
-/** Lays one road piece for road_cost (a bridge over water costs bridge_cost more); a planned piece is finished at once. */
+/** The motorway's own line through a tile: 1 along x, 2 along z, 0 when it bends or ends there. */
+function hwyAxis(S, t) {
+  const N = S.N, h = n => S.hwy[n] && !S.ramp[n];
+  const ex = h(t - 1) && h(t + 1), ez = h(t - N) && h(t + N);
+  return ex && !ez ? 1 : ez && !ex ? 2 : 0;
+}
+/**
+ * Whether a viaduct can go on a road tile already there: a street crossing a straight motorway
+ * (painted with the road tool), or a motorway passing under a straight street (painted with the
+ * motorway tool). Roads never meet the motorway on the level. Returns {axis} (the road's span) or {err}.
+ */
+function viaAt(S, t, hwy, prev) {
+  const N = S.N, across = prev >= 0 && tileDist(S, prev, t) === 1 ? spanAxis(prev, t) : 0;
+  if (S.via[t]) return { err: 'Tu już jest wiadukt' };
+  if (S.bridge[t] || S.ramp[t] || S.rail[t] || S.ctrl.has(t) || S.sign.has(t) || S.block[t]) return { err: S.hwy[t] ? 'Tu już jest autostrada' : 'Tu już jest droga' };
+  if (!hwy) {
+    if (!S.hwy[t]) return { err: 'Tu już jest droga' };
+    const m = hwyAxis(S, t); if (!m) return { err: 'Wiadukt tylko nad prostym odcinkiem autostrady' };
+    if (across && across === m) return { err: 'Droga nie może biec wzdłuż autostrady' };
+    return { axis: 3 - m };
+  }
+  if (S.hwy[t]) return { err: 'Tu już jest autostrada' };
+  if (S.industries.some(i => i.door === t)) return { err: 'To wjazd do budynku' };
+  const st = n => S.road[n] && !S.hwy[n]; // the street's own pieces (the motorway being painted up to it does not count)
+  const ex = st(t - 1) || st(t + 1), ez = st(t - N) || st(t + N);
+  if (ex && ez) return { err: 'Pod skrzyżowaniem wiadukt nie przejdzie' };
+  const ax = ex ? 1 : 2;
+  if (across && across === ax) return { err: 'Autostrada nie może biec po drodze' };
+  return { axis: ax };
+}
+function setVia(S, t, axis) {
+  S.via[t] = axis; S.viaCount++; S.pathCache.clear(); S.dirty.roads = true;
+  for (const h of S.houses) if (h.door === t) { h.door = -1; const d = roadBeside(S, h.i); if (d >= 0) h.door = d; }
+}
+/** Lays one road piece for road_cost (a bridge over water costs bridge_cost more); a planned piece is finished at once. Across a motorway it is a viaduct. */
 function buildRoadAt(S, t, prev) {
   const c = canRoadAt(S, t, false, prev); if (c.err) return c;
+  if (c.via) { spend(S, c.cost, 'Drogi'); setVia(S, t, c.via); return c; }
   if (c.water) S.bridge[t] = bridgeAxis(S, t, prev);
   spend(S, c.cost, 'Drogi'); setRoad(S, t);
   for (const h of S.houses) if (h.door < 0 || !street(S, h.door)) { const d = roadBeside(S, h.i); if (d >= 0) h.door = d; }
@@ -280,6 +331,7 @@ function buildRoadAt(S, t, prev) {
 /** Lays one motorway piece: faster driving, no crossings; joins other roads only at its ends and junctions. */
 function buildHwyAt(S, t, prev) {
   const c = canRoadAt(S, t, true, prev); if (c.err) return c;
+  if (c.via) { spend(S, c.cost, 'Drogi'); S.hwy[t] = 1; setVia(S, t, c.via); return c; }
   if (c.water) S.bridge[t] = bridgeAxis(S, t, prev);
   spend(S, c.cost, 'Drogi'); S.hwy[t] = 1; setRoad(S, t);
   return c;
@@ -294,7 +346,7 @@ function rampSpot(S, t, w, h) {
   for (let dz = 0; dz < h; dz++) for (let dx = 0; dx < w; dx++) {
     const tiles = blockTiles(S, x - dx, z - dz, w, h); if (!tiles) continue;
     if (!tiles.every(i => free(S, i))) { why = 'Zjazd potrzebuje wolnego lądu'; continue; }
-    if (!tiles.some(i => DIRS.some(([ex, ez]) => { const n = i + ex + ez * S.N; return S.hwy[n] && !S.ramp[n]; }))) continue;
+    if (!tiles.some(i => DIRS.some(([ex, ez]) => { const n = i + ex + ez * S.N; return S.hwy[n] && !S.ramp[n] && !S.via[n]; }))) continue;
     return { tiles, x: x - dx, z: z - dz, w, h };
   }
   return { err: why };
@@ -610,10 +662,11 @@ function reroute(S, v) {
   const wps = v.route && v.route.via ? v.route.via : [];
   let end = p.length - 1;
   for (let k = v.i + 2; k < p.length - 1; k++) if (wps.includes(p[k])) { end = k; break; }
-  const np = pathFor(S, v, p[v.i + 1], p[end]); if (!np) return false;
-  const old = p.slice(v.i + 1, end + 1);
+  let s = v.i + 1; if (S.via[p[s]]) { s++; if (s >= end || S.via[p[s]]) return false; } // keep straight on across a viaduct
+  const np = pathFor(S, v, p[s], p[end]); if (!np) return false;
+  const old = p.slice(s, end + 1);
   if (np.length === old.length && np.every((t, k) => t === old[k])) return false;
-  v.path = p.slice(0, v.i + 1).concat(np, p.slice(end + 1)); return true;
+  v.path = p.slice(0, s).concat(np, p.slice(end + 1)); return true;
 }
 /** Counts vehicles on each tile, for the company's traffic-aware paths. */
 function countTraffic(S) {
@@ -655,7 +708,13 @@ const vehOpen = (S, k) => (!VEHICLE[k].tech || !!S.tech[VEHICLE[k].tech]) && (!V
 /** Why a vehicle kind is not there yet. */
 const vehLock = (S, k) => VEHICLE[k].name + (VEHICLE[k].tech && !S.tech[VEHICLE[k].tech] ? ': odblokuj w drzewku' : ': pojawi się z pierwszą inwestycją, której towar jedzie w zamkniętej skrzyni');
 /** A vehicle's load, with the Większa paka investments on trucks. */
-const vcap = (S, k) => vcfg(k, 'cap') * (VEHICLE[k].bed ? 1 + tune.bed_bonus * ((S.tech.paka1 ? 1 : 0) + (S.tech.paka2 ? 1 : 0)) : 1);
+/** A train the player puts together: a locomotive and 1 to max_wagons wagons. */
+const trainWagons = n => Math.max(1, Math.min(tune.max_wagons, Math.round(n || tune.start_wagons)));
+const trainCost = n => tune.train_cost + trainWagons(n) * tune.wagon_cost;
+/** What one vehicle carries: a train as much as its wagons hold. */
+const vcapOf = (S, v) => v.kind === 'train' ? trainWagons(v.wagons) * tune.wagon_cap : vcap(S, v.kind);
+/** Load of one vehicle of a kind (for a train: of one wagon). */
+const vcap = (S, k) => k === 'train' ? tune.wagon_cap : vcfg(k, 'cap') * (VEHICLE[k].bed ? 1 + tune.bed_bonus * ((S.tech.paka1 ? 1 : 0) + (S.tech.paka2 ? 1 : 0)) : 1);
 /** Room for each good at a plant: its own, the ore chute, and its stores in the yard. */
 const storeCap = ind => tune.store_cap * (ind.upgraded === true ? tune.storage_mult : 1) + (ind.att || []).filter(a => a.kind === 'yard').reduce((n, a) => n + a.tiles.length * tune.yard_store, 0);
 const tileDist = (S, a, b) => Math.abs(a % S.N - b % S.N) + Math.abs(((a / S.N) | 0) - ((b / S.N) | 0));
@@ -794,6 +853,7 @@ function upgradesOf(S, ind) {
   }
   const bulk = CARGO[ind.def.out].bulk;
   list.push({ id: 'yard', name: bulk ? 'Silos przyzakładowy' : 'Magazyn przyzakładowy', cost: tune.yard_cost, place: 'yard', desc: `1×1 do 2×2; każda kratka +${tune.yard_store} miejsca, ${money0(tune.yard_cost)} za kratkę` });
+  list.push({ id: 'inner', name: 'Droga wewnętrzna', cost: tune.road_cost, place: 'inner', desc: `przeciągnij od zakładu, ${money0(tune.road_cost)} za odcinek; powiększa teren pod stację i magazyny, nie łączy się z ulicami` });
   return list;
 }
 const money0 = n => '$' + Math.round(n).toLocaleString('pl-PL');
@@ -858,14 +918,14 @@ function planRail(S, from, to) {
 }
 
 /** Creates a route with one vehicle, through waypoints (road tiles) when given; returns the route or {err}. */
-function createRoute(S, from, to, kind, via) {
+function createRoute(S, from, to, kind, via, wagons) {
   via = via || [];
   if (!vehOpen(S, kind)) return { err: vehLock(S, kind) };
   const rc = routeCargo(S, from, to, kind); if (rc.err) return rc;
   const road = VEHICLE[kind].road;
   if (road && !idleCount(S, kind)) return { err: `Brak wolnej: ${VEHICLE[kind].name}. Kup ją w garażu.` };
   const dup = S.routes.find(r => r.from === from && r.to === to && r.kind === kind && (r.via || []).join() === via.join());
-  if (dup) return addVehicle(S, dup) ? dup : { err: 'Brak pieniędzy' };
+  if (dup) return addVehicle(S, dup, wagons) ? dup : { err: 'Brak pieniędzy' };
   let fwd, extra = 0, plan = null;
   if (kind === 'train') {
     plan = planRail(S, from, to); if (plan.err) return plan;
@@ -875,10 +935,10 @@ function createRoute(S, from, to, kind, via) {
     if (!fwd && via.length) return { err: 'Nie da się przejechać przez wybrane punkty' };
     if (!fwd) {
       const left = roadLeft(S, from) + roadLeft(S, to);
-      return { err: left ? `Droga w budowie: jeszcze ${left} odc. (szybciej: przycisk Droga)` : 'Brak połączenia drogowego' };
+      return { err: left ? `Droga w budowie: jeszcze ${left} odc. (szybciej: Buduj → Infrastruktura → Droga)` : 'Brak połączenia drogowego' };
     }
   }
-  const price = extra + (road ? 0 : vcfg(kind, 'cost'));
+  const nw = trainWagons(wagons), price = extra + (road ? 0 : trainCost(nw));
   if (S.money < price) return { err: `Potrzeba $${Math.round(price)}` };
   if (plan) {
     from.station = plan.sa; to.station = plan.sb;
@@ -887,7 +947,7 @@ function createRoute(S, from, to, kind, via) {
     spend(S, extra, 'Tory i stacje');
   }
   const r = { id: S.nextId++, kind, from, to, cargo: rc.cargo, fwd, vehicles: [], today: 0, total: 0,
-    dist: tileDist(S, from.door, to.door), via: via.slice() };
+    dist: tileDist(S, from.door, to.door), via: via.slice(), wagons: road ? 0 : nw };
   if (to.def.warehouse && !to.types.includes(rc.cargo)) to.types.push(rc.cargo);
   S.routes.push(r); addVehicle(S, r); S.sfx.push('build');
   return r;
@@ -897,12 +957,12 @@ function createRoute(S, from, to, kind, via) {
  * Puts one more vehicle on a route. A road vehicle comes out of the nearest garage holding one and
  * drives to the route's start; a train is bought. False when there is none idle or no money.
  */
-function addVehicle(S, r) {
-  let home = null;
+function addVehicle(S, r, wagons) {
+  let home = null, nw = 0;
   if (VEHICLE[r.kind].road) { home = takeIdle(S, r.kind, r.from); if (!home) return false; }
-  else { const cost = vcfg(r.kind, 'cost'); if (S.money < cost) return false; spend(S, cost, VEHICLE[r.kind].name); }
+  else { nw = trainWagons(wagons || r.wagons); const cost = trainCost(nw); if (S.money < cost) return false; spend(S, cost, VEHICLE[r.kind].name); }
   const v = { id: S.nextId++, kind: r.kind, route: r, amt: 0, state: 'load', wait: 0, path: null, i: 0, f: 0,
-    x: 0, z: 0, hd: 0, still: 0, ghost: 0, hold: new Set(), home };
+    x: 0, z: 0, hd: 0, still: 0, ghost: 0, hold: new Set(), home, wagons: nw };
   placeInYard(S, v, r.from);
   v.arr = S.time;
   const p = home ? truckPath(S, home.door, r.from.door) : null;
@@ -915,7 +975,7 @@ function sellVehicle(S, r) {
   releaseAll(S, v); S.vehicles.splice(S.vehicles.indexOf(v), 1);
   const g = v.home && S.industries.includes(v.home) ? v.home : garages(S)[0];
   if (VEHICLE[r.kind].road && g) g.fleet[r.kind] = (g.fleet[r.kind] || 0) + 1;
-  else earn(S, vcfg(r.kind, 'cost') * tune.sell_back, 'Sprzedaż pojazdu', null);
+  else earn(S, trainCost(v.wagons) * tune.sell_back, 'Sprzedaż pojazdu', null);
   if (!r.vehicles.length) S.routes.splice(S.routes.indexOf(r), 1);
 }
 function deleteRoute(S, r) { while (r.vehicles.length) sellVehicle(S, r); }
@@ -973,7 +1033,8 @@ function releaseAll(S, v) { for (const t of [...v.hold]) release(S, v, t); }
 
 /** Moves a vehicle along its path, keeping the gap and waiting at full crossings. True on arrival. */
 function moveAlong(S, v, lanes, speed, dt, rail) {
-  const p = v.path, gap = tune.gap * (v.kind === 'train' ? 2.2 : v.kind === 'bigtruck' || v.kind === 'bus' ? 1.35 : 1);
+  // A train keeps its own length behind the one ahead: two wagons, or the engine and a wagon, to a tile.
+  const p = v.path, gap = v.kind === 'train' ? (1 + trainWagons(v.wagons)) * 0.5 + 0.2 : tune.gap * (v.kind === 'bigtruck' || v.kind === 'bus' ? 1.35 : 1);
   if (v.i >= p.length - 1) return true;
   let limit = speed * dt * (!rail && S.hwy[p[v.i]] && S.hwy[p[v.i + 1]] ? tune.hwy_speed : 1);
   const ghost = v.ghost > 0;
@@ -1016,6 +1077,17 @@ function moveAlong(S, v, lanes, speed, dt, rail) {
   return false;
 }
 
+/** How high a deck of a viaduct is; the way up starts in the middle of the tile before it. */
+const DECK = 0.36;
+/** Height of a vehicle at (i, f) on its path: up on a viaduct's deck when it drives over one. */
+function deckY(S, p, i, f) {
+  if (!p || !S.viaCount) return 0;
+  const a = p[i], b = p[i + 1]; if (b === undefined) return 0;
+  const ax = spanAxis(a, b);
+  if (S.via[b] === ax) return DECK * Math.min(1, Math.max(0, f * 2));
+  if (S.via[a] === ax) return DECK * Math.min(1, Math.max(0, (1 - f) * 2));
+  return 0;
+}
 /** World position on a path at (i, f), keeping to the right-hand lane. */
 function posOn(S, p, i, f, lane) {
   while (f < 0 && i > 0) { i--; f += 1; }
@@ -1045,7 +1117,7 @@ function stepVehicle(S, v, lanes, dt) {
   if (v.state === 'load') {
     if (v.queued) return; // waiting for a free place at the plant's loading station
     v.wait += dt;
-    const cap = vcap(S, v.kind);
+    const cap = vcapOf(S, v);
     if (r.cargo === 'workers') v.amt = Math.min(cap, Math.max(4, townOf(S, r.from).pop / 6));
     else { const take = Math.min(rate, availOut(ind, r.cargo), cap - v.amt); if (take > 0) { v.amt += take; takeOut(ind, r.cargo, take); } }
     // Full, or half full after max_wait, or anything after three times that.
