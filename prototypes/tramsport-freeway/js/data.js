@@ -5,28 +5,28 @@
 // Prices are $ per unit before the distance bonus (config price_scale multiplies them).
 'use strict';
 
-/** Cargo kinds: Polish name, base price, colour for chips and loads; box: the truck body it needs (open bed or closed box). */
+/** Cargo kinds: Polish name, base price, colour for chips and loads; box: the truck body it needs (open bed or closed box); bulk: loose goods a plant keeps in a silo. */
 const CARGO = {
   drewno:    { name: 'Drewno',    price: 11,  color: '#a0703f', box: 'open' },
   deski:     { name: 'Deski',     price: 26,  color: '#e2b874', box: 'open' },
   meble:     { name: 'Meble',     price: 80,  color: '#b9824f', box: 'closed' },
-  wegiel:    { name: 'Węgiel',    price: 16,  color: '#3b3b44', box: 'open' },
-  ruda:      { name: 'Ruda',      price: 18,  color: '#b5553c', box: 'open' },
+  wegiel:    { name: 'Węgiel',    price: 16,  color: '#3b3b44', box: 'open', bulk: true },
+  ruda:      { name: 'Ruda',      price: 18,  color: '#b5553c', box: 'open', bulk: true },
   zelazo:    { name: 'Żelazo',    price: 52,  color: '#7d7f8a', box: 'open' },
   stal:      { name: 'Stal',      price: 105, color: '#9fb2c4', box: 'open' },
   narzedzia: { name: 'Narzędzia', price: 210, color: '#d9534f', box: 'closed' },
-  zboze:     { name: 'Zboże',     price: 9,   color: '#e9cf62', box: 'open' },
+  zboze:     { name: 'Zboże',     price: 9,   color: '#e9cf62', box: 'open', bulk: true },
   maka:      { name: 'Mąka',      price: 24,  color: '#f4efe2', box: 'closed' },
   chleb:     { name: 'Chleb',     price: 46,  color: '#c98b47', box: 'closed' },
-  kamien:    { name: 'Kamień',    price: 11,  color: '#a7a69e', box: 'open' },
+  kamien:    { name: 'Kamień',    price: 11,  color: '#a7a69e', box: 'open', bulk: true },
   cement:    { name: 'Cement',    price: 42,  color: '#cfcac0', box: 'closed' },
-  piasek:    { name: 'Piasek',    price: 8,   color: '#e8d39a', box: 'open' },
+  piasek:    { name: 'Piasek',    price: 8,   color: '#e8d39a', box: 'open', bulk: true },
   szklo:     { name: 'Szkło',     price: 50,  color: '#9fd8e6', box: 'closed' },
   okna:      { name: 'Okna',      price: 165, color: '#7cc3dd', box: 'closed' },
   papier:    { name: 'Papier',    price: 30,  color: '#f3f1ea', box: 'closed' },
   ksiazki:   { name: 'Książki',   price: 120, color: '#8e6fb0', box: 'closed' },
   wegiel_drz:{ name: 'Węgiel drzewny', price: 18, color: '#4a3b33', box: 'closed' },
-  glina:     { name: 'Glina',     price: 10,  color: '#c4774f', box: 'open' },
+  glina:     { name: 'Glina',     price: 10,  color: '#c4774f', box: 'open', bulk: true },
   cegla:     { name: 'Cegła',     price: 40,  color: '#b5523b', box: 'open' },
   prefabrykat:{ name: 'Prefabrykaty', price: 380, color: '#d9d4c9', box: 'open' },
   workers:   { name: 'Pracownicy',price: 3,   color: '#f2a65a' },
@@ -80,14 +80,16 @@ for (const k in INDUSTRY) {
 /**
  * Vehicle kinds. cfg: the config.js prefix holding cost, cap, speed and upkeep (both bodies of a
  * size share it). box: open bed or closed box, which cargo it can carry. Road vehicles are bought
- * in a garage and wait there until a route takes them; trains come with their line.
+ * in a garage and wait there until a route takes them; trains come with their line. needsClosed:
+ * hidden until the first investment whose goods ride in a closed box. bed: a truck the Większa
+ * paka investments enlarge.
  */
 const VEHICLE = {
-  truck:     { name: 'Ciężarówka otwarta',   cfg: 'truck',    tech: null,        box: 'open',   road: true },
-  truckc:    { name: 'Ciężarówka zamknięta', cfg: 'truck',    tech: null,        box: 'closed', road: true },
-  bigtruck:  { name: 'Duża otwarta',         cfg: 'bigtruck', tech: 'duze',      box: 'open',   road: true },
-  bigtruckc: { name: 'Duża zamknięta',       cfg: 'bigtruck', tech: 'duze',      box: 'closed', road: true },
-  van:       { name: 'Furgonetka',           cfg: 'van',      tech: 'narzedzia', box: 'closed', road: true },
+  truck:     { name: 'Ciężarówka otwarta',   cfg: 'truck',    tech: null,        box: 'open',   road: true, bed: true },
+  truckc:    { name: 'Ciężarówka zamknięta', cfg: 'truck',    tech: null,        box: 'closed', road: true, bed: true, needsClosed: true },
+  bigtruck:  { name: 'Duża otwarta',         cfg: 'bigtruck', tech: 'duze',      box: 'open',   road: true, bed: true },
+  bigtruckc: { name: 'Duża zamknięta',       cfg: 'bigtruck', tech: 'duze',      box: 'closed', road: true, bed: true, needsClosed: true },
+  van:       { name: 'Furgonetka',           cfg: 'van',      tech: 'narzedzia', box: 'closed', road: true, bed: true },
   bus:       { name: 'Autobus',              cfg: 'bus',      tech: 'autobus',   road: true },
   train:     { name: 'Pociąg',               cfg: 'train',    tech: 'kolej' },
 };
@@ -105,6 +107,10 @@ const TECH = [
     desc: 'Stawiasz magazyny w mieście. Na start jeden towar; ulepszenia: więcej towarów, potem własne trasy.' },
   { id: 'duze',     name: 'Duże ciężarówki',   cost: 7000,  req: ['magazyn'],        col: 2, row: 0,
     desc: 'Duża otwarta i duża zamknięta: 22 jednostki naraz. Kupujesz je w garażu.' },
+  { id: 'paka1',    name: 'Większa paka I',    cost: 8000,  req: ['meble'],          col: 4, row: 0,
+    desc: 'Każda ciężarówka i furgonetka bierze o 25% więcej towaru.' },
+  { id: 'paka2',    name: 'Większa paka II',   cost: 18000, req: ['paka1'],          col: 5, row: 0,
+    desc: 'Jeszcze o 25% więcej towaru na każdej ciężarówce.' },
   { id: 'meble',    name: 'Meble',             cost: 11000, req: ['duze'],           col: 3, row: 0,
     desc: 'Tartak → Meblarnia (2 deski = 1 mebel) → Miasto.', spawn: ['meblarnia'] },
   { id: 'autobus',  name: 'Autobus',           cost: 4000,  req: ['drewno'],         col: 1, row: 1,

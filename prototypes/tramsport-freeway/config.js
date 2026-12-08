@@ -42,7 +42,7 @@ window.CONFIG = {
   train_upkeep: { value: 900, min: 0, max: 10000, step: 50 },
   track_cost: { value: 70, min: 0, max: 1000, step: 5 },          // $ per rail tile
   station_cost: { value: 1500, min: 0, max: 20000, step: 100 },   // $ per station
-  load_rate: { value: 6, min: 1, max: 60, step: 1 },              // units per game-second
+  load_rate: { value: 4, min: 1, max: 60, step: 0.5 },            // units per game-second at one loading place
   max_wait: { value: 6, min: 0, max: 30, step: 0.5 },             // game-seconds a vehicle waits for a full load
   min_load: { value: 0.5, min: 0, max: 1, step: 0.05 },           // share of a load a vehicle leaves with after max_wait
   sell_back: { value: 0.6, min: 0, max: 1, step: 0.05 },          // share of the price back when a vehicle is sold
@@ -60,6 +60,18 @@ window.CONFIG = {
   wh_radius: { value: 18, min: 4, max: 40, step: 1 },             // tiles around it that upgrade 2 pulls goods from
   wh_pay: { value: 0.3, min: 0, max: 1, step: 0.05 },             // share of the price paid for a delivery into a warehouse (from a plant, not from another warehouse)
   wh_auto_reserve: { value: 1000, min: 0, max: 20000, step: 250 },// money kept back when it buys a truck on its own
+  garage_slots: { value: 6, min: 1, max: 40, step: 1 },           // vehicles one garage holds: idle ones and those out on routes
+  bed_bonus: { value: 0.25, min: 0, max: 1, step: 0.05 },         // each Większa paka investment adds this share to every truck's load
+  load_slots: { value: 1, min: 1, max: 4, step: 1 },              // trucks a plant loads at once without a loading station
+  station_cost: { value: 2500, min: 0, max: 30000, step: 250 },   // a 2x1 loading station beside a plant
+  station_slots: { value: 2, min: 1, max: 6, step: 1 },           // trucks it loads at once
+  station_up_cost: { value: 3500, min: 0, max: 30000, step: 250 },// upgrade: one more truck at once
+  station_up_slots: { value: 3, min: 1, max: 8, step: 1 },        // trucks at once after that upgrade
+  load_up_cost: { value: 2000, min: 0, max: 30000, step: 250 },   // faster loading: level 1 costs this, level 2 twice, level 3 three times
+  load_up_bonus: { value: 0.2, min: 0, max: 1, step: 0.05 },      // each faster-loading level loads this much faster
+  load_up_levels: { value: 3, min: 0, max: 6, step: 1 },
+  yard_cost: { value: 600, min: 0, max: 10000, step: 50 },        // a plant's own store, per tile (1x1 to 2x2)
+  yard_store: { value: 25, min: 0, max: 200, step: 5 },           // units of room each store tile adds to the plant
   silo_cost: { value: 3000, min: 0, max: 30000, step: 250 },      // a grain silo built in a town: a warehouse for grain only
   silo_cap: { value: 120, min: 10, max: 800, step: 10 },          // grain a silo holds (×2 at level 2, ×3 at level 3)
   silo_up1_cost: { value: 4000, min: 0, max: 50000, step: 250 },  // silo upgrade 1: more room
@@ -70,15 +82,20 @@ window.CONFIG = {
   tools_bonus: { value: 0.5, min: 0, max: 3, step: 0.05 },       // furniture +50% with tools in stock
 
   // ---- Town and traffic --------------------------------------------------------------------
-  car_rate: { value: 0.3, min: 0, max: 1, step: 0.01 },          // cars per inhabitant per hour at rush peak
+  car_rate: { value: 0.285, min: 0, max: 1, step: 0.005 },          // cars per inhabitant per hour at rush peak
   car_speed: { value: 2.0, min: 0.3, max: 6, step: 0.1 },
   max_cars: { value: 260, min: 0, max: 800, step: 10 },
   night_traffic: { value: 0.05, min: 0, max: 1, step: 0.01 },     // share of peak at night
   day_traffic: { value: 0.3, min: 0, max: 1, step: 0.01 },        // share of peak midday
   junction_hold: { value: 0.32, min: 0.05, max: 1, step: 0.01 },  // tiles of box at a crossing one vehicle holds
   junction_capacity: { value: 1, min: 1, max: 4, step: 1 },       // vehicles inside a crossing at once
+  path_traffic: { value: 0.6, min: 0, max: 5, step: 0.1 },        // company routes: extra cost of a tile per vehicle on it
+  path_light: { value: 0.8, min: 0, max: 5, step: 0.1 },          // extra cost of a crossing with lights
+  path_cross: { value: 0.3, min: 0, max: 5, step: 0.1 },          // extra cost of a plain crossing
+  path_recheck: { value: 2, min: 0.5, max: 20, step: 0.5 },       // game-seconds a stuck company vehicle waits before it looks for a better way
   gap: { value: 0.42, min: 0.1, max: 1, step: 0.01 },             // tiles between vehicles in a queue
   road_cost: { value: 100, min: 0, max: 2000, step: 10 },         // $ for each piece of road the player builds
+  sign_cost: { value: 50, min: 0, max: 1000, step: 10 },          // $ for a road sign
   roundabout_cost: { value: 500, min: 0, max: 5000, step: 50 },   // $ for a roundabout on a crossing
   road_build_time: { value: 10, min: 1, max: 60, step: 1 },       // game-seconds for each piece of a road the game plans itself (one piece at a time)
   roadwork_every: { value: 25, min: 3, max: 300, step: 1 },       // game-seconds (on average) between new roadworks in towns

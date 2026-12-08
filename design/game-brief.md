@@ -14,6 +14,7 @@ After play: usuń info o godzinie szczytu i postępie korka. Zamiast wody i wysp
 After play: dodaj magazyn nie jako ulepszenie a jako budynek do postawienia w mieście i potem jego ulepszenia. Na początek składuje tylko jeden towar. Drugie ulepszenie to automatyczne tworzenie tras i ściąganie surowców w okreslonym obszarze. Dodaj też nowy sposób tworzenia tras. Klikając na budenk otwiera się okrągłe pole wyboru z opcjami stwórz trasę, ulepsz (usuń trase jak już istnieje taka trasa).
 After play: dodaj to, że gracz kupuje garaż i z menu garażu kupuje ciężarówki. Ciężarówki dzielą się na typ otwarta i zamknięta skrzynia. Rozbij też pozostałe łańcuchy w ulepszeniach na oddzielne etapy gdzie początkowy jest najtańszy a ostatni najdroższy. Dodaj też nowy łańcuch papierownie -> książkarnia -> biblioteka
 After play: W wersji 4 dodaj możliwość budowania dróg dla gracza - każdy odcinek drogi kosztuje 100$. Dodaj węgiel drzewny obok węgla jako alternatywa. Dodaj ceglarnie i glinianke. Glina + węgiel/w. drzewny = cegła. cegła + okno = prefabrykat (fabryka). Dodaj silosy dla zboża jako wariacja magazynu. Dodaj aby w mieście pojawiały się roboty drogowe zmuszajace do objazdów oraz wolniejsze tworzenie się dróg generowanych automatycznie. Pojawiają się pojedyńczo w zaplanowanej lini budowa każdego trwa 10 sekund gry. Roboty drogowe w mieście trwają od 5 do 20 sekund. Dodaj też dla dla miasta tworzenie świateł na najbardziej zakorkowanych skrzyżowaniach i ronda dla graczy - rondo kosztuje 500
+After play: dla 5 dodaj dla gracza tworzenie znaków drogowych i limit pojazdów na garaż. Schowaj też zamkniętą skrzynie za pierwszym ulepszeniem które wymaga zamkniętej skrzyni. Stwórz też ulepszony patchfinding i możliwość tworzenia tras z przejazdem przez konkretny punkt. Dodaj ulepszenie ciężarówek zwiększających ich pakę oraz ulepszenia dla zakładów produkcyjnych- stacja załadunkowa zajmuje 2x1 lub 1x2 zależy od położenia. Musi 2 kratkami przylegać do zakładu. Obsługa max 2 ciężarówek a w ulepszeniach ulepszenie max do 3 ciężarówek naraz. Zmniejsz o 5% pojawianie się samochodów osobowych. Inne ulepszenia to dla zakładów: stacja ładowania szybsze ładowanie o 20% za każde. Droga wewnętrzna - zwiększa "pole" firmy przy każdym budynku. Gracz stawia takie drogi, kosztują tyle ile zwykła droga ale korzysta z nich tylko gracz. Z takiej drogi nie da się wyjechać na główną drogę. Magazyn przyzakładowy 1x1, 1x2,2x1,2x2 im większy tym większa pojemność - silos dla sypkich. Miasto startowe ma swoją nazwę i da się włączyć i wyłączyć widok granic miast.
 
 **Pitch:** Budujesz firmę transportową na losowej, izometrycznej wyspie — wyznaczasz trasy ciężarówek i pociągów między kopalniami, lasami i przetwórniami, a miasto wokół rośnie, korkuje się w godzinach szczytu i zmusza cię do poprawiania sieci.
 
@@ -66,10 +67,18 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - [x] Światła: miasto stawia je samo na skrzyżowaniu, gdzie najdłużej się czekało; zielone na zmianę dla każdego kierunku. Rondo gracza ($500) na skrzyżowaniu wpuszcza więcej pojazdów naraz i bez czekania na zielone
 - [x] Silos na zboże: wariant magazynu stawiany w mieście (po Żywności I); ulepszenia: większy silos, potem własne trasy z farm
 - [x] Magazyn: budynek stawiany w mieście lub osiedlu (przycisk na dole); poziom 1 trzyma jeden towar, ulepszenie 1 — kilka towarów i więcej miejsca, ulepszenie 2 — sam zakłada trasy ciężarówek i ściąga towary z okolicy (krąg na mapie); dostawa do magazynu płaci 30%, resztę odbiorca
-- [x] Drzewko inwestycji: 23 węzły, każdy łańcuch rozbity na etapy (Żywność I–II, Cement I–II, Szkło I–III, Stal I–III, Papier I–III, Cegła I–II) i węgiel drzewny, pierwszy etap najtańszy, ostatni najdroższy; plus magazyn, autobus pracowniczy, duże ciężarówki (otwarta i zamknięta), furgonetka, kolej
+- [x] Drzewko inwestycji: 25 węzłów, każdy łańcuch rozbity na etapy (Żywność I–II, Cement I–II, Szkło I–III, Stal I–III, Papier I–III, Cegła I–II) i węgiel drzewny, pierwszy etap najtańszy, ostatni najdroższy; plus magazyn, autobus pracowniczy, duże ciężarówki (otwarta i zamknięta), furgonetka, kolej, Większa paka I–II (+25% ładowności ciężarówek i furgonetki za każdą)
 - [x] Kolej: stawiasz dwie stacje, tory kładą się same (koszt za kafel), pociąg wozi dużo naraz; na przejazdach auta czekają
 - [x] Pieniądze: przychód i koszty na ekranie ze źródłami, +$ unosi się z miejsca dostawy, podsumowanie dnia
 - [x] Cele: bliski / dzienny / główny zawsze na ekranie, „dzwonek” po ukończeniu
+- [x] Znaki drogowe gracza ($50): zakaz wjazdu dla osobowych, zakaz wjazdu dla ciężarówek, jednokierunkowa (klik ustawia, drugi odwraca, trzeci zdejmuje); pojazdy planują trasę z ich uwzględnieniem
+- [x] Limit pojazdów na garaż (6); pełny garaż — kup kolejny
+- [x] Ciężarówki z zamkniętą skrzynią ukryte do pierwszej inwestycji, której towar jedzie w zamkniętej skrzyni (Meblarnia)
+- [x] Lepsze szukanie drogi: ciężarówki omijają korki, światła i przejazdy, co chwilę przeliczają trasę, gdy stoją; trasa przez wybrane punkty (do 4 flag, klik na drogę przy zakładaniu trasy)
+- [x] Ulepszenia zakładu (okrągłe menu → Ulepsz): stacja załadunkowa 2×1 lub 1×2 przylegająca 2 kratkami (bez niej 1 ciężarówka naraz, z nią 2, ulepszenie do 3); szybsze ładowanie I–III (+20% za każde); magazyn przyzakładowy 1×1, 2×1, 1×2, 2×2 (więcej miejsca im większy; dla sypkich silos)
+- [x] Droga wewnętrzna ($100/odcinek): powiększa plac firmy przy zakładzie, tylko dla gracza, nie łączy się z drogą publiczną
+- [x] Auta osobowe o 5% rzadziej
+- [x] Miasto startowe ma losową nazwę; przycisk Granice (klawisz B) pokazuje i chowa granice miast i osiedli
 
 Łańcuchy (5 twoich + 6 nowych, zazębione):
 1. Drewno: Las → Tartak (deski) → Miasto; później deski → Meblarnia (meble) → Miasto
@@ -101,6 +110,10 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - budowa dróg przez gracza, rondo, światła na zakorkowanych skrzyżowaniach — in the slice
 - roboty drogowe z objazdami i drogi gry budowane odcinek po odcinku — in the slice
 - węgiel drzewny, cegła i prefabrykaty, silos na zboże — in the slice
+- znaki drogowe gracza i lepsze szukanie drogi z punktami przejazdu — in the slice
+- limit pojazdów w garażu, większa paka, zamknięta skrzynia od pierwszej takiej inwestycji — in the slice
+- ulepszenia zakładów: stacja załadunkowa, szybsze ładowanie, magazyn/silos przyzakładowy, droga wewnętrzna — in the slice
+- nazwa miasta i widok granic — in the slice
 - łańcuchy coraz bardziej zaawansowane (10 łańcuchów) — in the slice
 - przegrana — later
 

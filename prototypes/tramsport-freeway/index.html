@@ -41,8 +41,14 @@
   .ok { background: #e2f1da; color: #3f6b2e; border-radius: 8px; padding: 4px 8px; margin: 6px 0; font-size: 14px; }
   #panel button.accent { width: 100%; margin: 6px 0; }
   #bottom { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); padding: 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: calc(100vw - 40px); }
-  #vbar { display: flex; gap: 6px; } .vbtn { display: flex; align-items: center; gap: 4px; } .vbtn.locked { opacity: .45; }
-  .vbtn.build { margin-left: 10px; border-color: #d9b48c; }
+  #vbar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; } .vbtn { display: flex; align-items: center; gap: 4px; } .vbtn.locked { opacity: .45; }
+  .vbtn.build { border-color: #d9b48c; padding: 5px 8px; } .vbtn.build span { white-space: nowrap; font-size: 13px; line-height: 1.15; }
+  @media (max-width: 1000px) {
+    #top { gap: 10px; padding: 6px 10px; } .stat { min-width: 0; } .stat .k { font-size: 12px; } .stat b { font-size: 16px; }
+    .btns { gap: 4px; } .btns button { padding: 4px 7px; font-size: 13px; } #valueStat { display: none; }
+    .vbtn.build { padding: 3px 6px; } .vbtn.build span { font-size: 12px; } .vbtn.build .ic { width: 16px; height: 16px; }
+    #bottom { padding: 6px 8px; gap: 4px; } #hint { font-size: 13px; } #fleet { font-size: 12px; }
+  }
   #hud > #radial { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
   .rb { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 10px; border-radius: 16px; background: rgba(255, 251, 244, 0.96); box-shadow: 0 4px 16px rgba(80, 60, 40, 0.22); white-space: nowrap; font-weight: 700; font-size: 14px; }
   .rb .ic { margin: 0; } .rb i { font-style: normal; font-weight: 400; color: var(--soft); font-size: 13px; }
@@ -58,6 +64,8 @@
   .lbl { position: absolute; left: 0; top: 0; white-space: nowrap; background: rgba(255,251,244,.88); border-radius: 10px; padding: 2px 8px; font-size: 14px; box-shadow: 0 2px 8px rgba(80,60,40,.12); }
   .lbl b { font-weight: 700; } .lbl .in { color: var(--soft); } .lbl.sel { outline: 2px solid var(--acc); }
   .lbl .s { font-style: normal; margin-left: 6px; border-radius: 6px; padding: 0 5px; color: #fff; } .s.red { background: #e9573f; } .s.org { background: #e8a33a; }
+  .lbl.town { background: rgba(106, 90, 205, .9); color: #fff; } .lbl.town .in { color: #e6e1ff; }
+  #hint button.mini { padding: 1px 6px; font-size: 13px; vertical-align: middle; } #hint .ic { vertical-align: middle; }
   .floater { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 16px; color: #3f8f3a; text-shadow: 0 1px 0 #fff, 0 0 6px #fff; }
   #tree { position: absolute; inset: 0; background: rgba(60, 50, 40, .25); display: flex; align-items: center; justify-content: center; }
   .treecard { padding: 14px 18px; max-width: calc(100vw - 40px); max-height: calc(100vh - 40px); overflow: auto; }
@@ -91,6 +99,7 @@ const W = 1280, H = 720;        // logical size (the 3D view fills the window)
 const TITLE = 'Tramsport Freeway';
 const CONTROLS = ['Klik na budynek: menu (stwórz trasę, ulepsz, usuń trasę); potem klik na cel', 'Przeciągnij / strzałki / WASD: przesuwanie · kółko: zoom · Q/E: obrót',
   'Droga na dolnym pasku: przeciągnij po mapie, by budować ($100 za odcinek) · Rondo: klik na skrzyżowanie ($500)',
+  'Trasa: po wyborze startu klik na drogę dodaje punkt przejazdu · Znak: klik na drogę · B: granice miast',
   'Spacja: pauza · 1/2/3: prędkość czasu · T: drzewko inwestycji · Esc: anuluj · M: dźwięk'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
@@ -207,10 +216,11 @@ const scenes = {
   },
   play: {
     update(dt) {
-      if (pressed('Escape')) { if (U.pending || U.sel || U.tree || U.radial || U.build) { U.pending = null; U.sel = null; U.radial = null; U.build = null; toggleTree(false); } else { scene = 'pause'; showOverlay(); } return; }
+      if (pressed('Escape')) { if (U.pending || U.sel || U.tree || U.radial || U.build || U.place) { U.pending = null; U.sel = null; U.radial = null; U.build = null; U.place = null; U.via = []; toggleTree(false); } else { scene = 'pause'; showOverlay(); } return; }
       if (pressed('Space') || pressed('KeyP')) { scene = 'pause'; showOverlay(); return; }
       if (pressed('Digit1')) S.speed = 1; if (pressed('Digit2')) S.speed = 2; if (pressed('Digit3')) S.speed = 3;
       if (pressed('KeyT')) toggleTree();
+      if (pressed('KeyB')) toggleBorders();
       handleCamera();
       stepWorld(S, dt * SPEEDS[S.speed]);
       for (const s of S.sfx) sfx(s); S.sfx.length = 0;

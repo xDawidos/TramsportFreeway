@@ -478,7 +478,7 @@ function resetRender(S) {
   R.view.zoom = Math.max(10, Math.min(22, spread * 1.0 + 4));
   updateCamera(); panBy(Math.min(180, R.canvasW * 0.14), -20); // centre it in the space the left cards leave free
   R.ground = R.roads = R.rails = R.treeMeshes = R.houseMeshes = null;
-  R.cloudMeshes = null; buildClouds(S); S.dirty.land = true; R.ctrlG = null;
+  R.cloudMeshes = null; buildClouds(S); S.dirty.land = true; R.ctrlG = null; R.borders = null; R.flags = null;
   for (const k in S.dirty) S.dirty[k] = true;
 }
 
@@ -589,6 +589,21 @@ function buildRoads(S) {
     }
     if (roadDegree(S, i) <= 1) piece(x + 0.12, z + 0.12, x + 0.88, z + 0.88, edge, y - 0.004);
   }
+  // Inner roads: the company's own yard paving with yellow edges; joined only to its yards, never to streets.
+  for (let i = 0; i < N * N; i++) {
+    if (!S.priv[i]) continue; const x = i % N, z = (i / N) | 0;
+    piece(x + 0.1, z + 0.1, x + 0.9, z + 0.9, '#c9c0ae', 0.02);
+    for (const [dx, dz] of DIRS) {
+      const n = (z + dz) * N + x + dx; if (!inMap(S, x + dx, z + dz) || !(S.priv[n] || S.occ[n])) continue;
+      if (dx === 1) piece(x + 0.9, z + 0.1, x + 1, z + 0.9, '#c9c0ae', 0.02); if (dx === -1) piece(x, z + 0.1, x + 0.1, z + 0.9, '#c9c0ae', 0.02);
+      if (dz === 1) piece(x + 0.1, z + 0.9, x + 0.9, z + 1, '#c9c0ae', 0.02); if (dz === -1) piece(x + 0.1, z, x + 0.9, z + 0.1, '#c9c0ae', 0.02);
+    }
+    for (const [dx, dz] of DIRS) {
+      const n = (z + dz) * N + x + dx; if (inMap(S, x + dx, z + dz) && (S.priv[n] || S.occ[n])) continue;
+      if (dx) piece(x + (dx > 0 ? 0.86 : 0.1), z + 0.1, x + (dx > 0 ? 0.9 : 0.14), z + 0.9, '#f2c14e', 0.024);
+      else piece(x + 0.1, z + (dz > 0 ? 0.86 : 0.1), x + 0.9, z + (dz > 0 ? 0.9 : 0.14), '#f2c14e', 0.024);
+    }
+  }
   // Roads the game is still building: a pegged-out strip of earth.
   for (let i = 0; i < N * N; i++) {
     if (!S.plan[i]) continue; const x = i % N, z = (i / N) | 0;
@@ -665,14 +680,44 @@ function buildHouses(S) {
   R.houseMeshes = [body, roof, chim, door]; R.houseBody = body;
 }
 
+/**
+ * A plant's add-ons, each w×h tiles: a loading station (a platform under a canopy with a conveyor;
+ * more bays and lamps as it is upgraded) or a store (silos for loose goods, a shed for the rest).
+ */
+function makeAttach(a, ind) {
+  const g = new THREE.Group(), W = a.w, H = a.h, long = W > H;
+  if (a.kind === 'station') {
+    box(g, W - 0.1, 0.12, H - 0.1, '#d9cfc0', 0, 0, 0);
+    const slots = ind.lst ? ind.lst.slots : 2, sp = ind.lst ? ind.lst.speed : 0;
+    for (const s of [-0.45, 0.45]) for (const e of [-0.35, 0.35]) box(g, 0.05, 0.5, 0.05, '#6f7a84', long ? s * (W - 0.2) : e, 0.12, long ? e : s * (H - 0.2));
+    box(g, W - 0.05, 0.05, H - 0.05, '#4f8fb3', 0, 0.62, 0);
+    for (let k = 0; k < slots; k++) { const f = (k + 0.5) / slots - 0.5; box(g, long ? 0.26 : 0.5, 0.02, long ? 0.5 : 0.26, '#f2c14e', long ? f * (W - 0.3) : 0, 0.125, long ? 0 : f * (H - 0.3)); }
+    add(g, new THREE.BoxGeometry(long ? W - 0.5 : 0.12, 0.05, long ? 0.12 : H - 0.5), '#3d3a3a', 0, 0.3, 0, long ? 0 : 0.25, 0, long ? 0.25 : 0);
+    for (let k = 0; k < sp; k++) cyl(g, 0.05, 0.05, 0.04, 8, '#7fd17f', (long ? (k - 1) * 0.25 : 0), 0.68, (long ? 0 : (k - 1) * 0.25));
+  } else if (CARGO[ind.def.out] && CARGO[ind.def.out].bulk) {
+    const col = CARGO[ind.def.out].color;
+    for (let dz = 0; dz < H; dz++) for (let dx = 0; dx < W; dx++) {
+      const x = dx - (W - 1) / 2, z = dz - (H - 1) / 2;
+      cyl(g, 0.34, 0.34, 0.9, 14, '#e6e2d8', x, 0.49, z); cone(g, 0.36, 0.22, 14, ind.def.roof, x, 0.94, z);
+      cyl(g, 0.345, 0.345, 0.06, 14, col, x, 0.3, z);
+    }
+  } else {
+    box(g, W - 0.15, 0.42, H - 0.15, '#efe3cf', 0, 0.02, 0); gable(g, W - 0.08, 0.22, H - 0.08, ind.def.roof, 0, 0.44, 0, long || W === H ? 0 : Math.PI / 2);
+    box(g, 0.3, 0.3, 0.02, '#9a8f80', 0, 0.02, (H - 0.15) / 2 + 0.01);
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
 function syncIndustries(S) {
   for (const ind of S.industries) {
-    const key = ind.id + (ind.upgraded ? 'u' + ind.upgraded : '') + (ind.station >= 0 ? 's' + ind.station : '');
+    const att = (ind.att || []).map(a => a.kind + a.tiles.join('.')).join('|') + (ind.lst ? 'L' + ind.lst.slots + ind.lst.speed : '');
+    const key = ind.id + (ind.upgraded ? 'u' + ind.upgraded : '') + (ind.station >= 0 ? 's' + ind.station : '') + att;
     const old = R.indMeshes.get(ind.id);
     if (old && old.key === key) continue;
     if (old) { R.groups.inds.remove(old.group); if (old.st) R.groups.inds.remove(old.st); }
     const m = makeIndustry(ind.type, ind.upgraded); m.key = key;
     m.group.position.set(ind.x + 1, 0, ind.z + 1); R.groups.inds.add(m.group);
+    for (const a of ind.att || []) { const o = makeAttach(a, ind); o.position.set(a.x + a.w / 2 - ind.x - 1, 0, a.z + a.h / 2 - ind.z - 1); m.group.add(o); }
     if (ind.station >= 0) {
       const st = makeIndustry('stacja').group, N = S.N, sx = ind.station % N, sz = (ind.station / N) | 0;
       st.position.set(sx + 0.5, 0, sz + 0.5);
@@ -724,7 +769,7 @@ function setVehicleLoad(m, v) {
     m.load = want ? makeLoad(want, m.slot.L, m.slot.W) : null; m.loadKind = want;
     if (m.load) { m.load.position.set(0, m.slot.y, m.slot.z); m.group.add(m.load); }
   }
-  if (m.load) m.load.scale.setScalar(0.55 + 0.45 * Math.min(1, v.amt / vcfg(v.kind, 'cap')));
+  if (m.load) m.load.scale.setScalar(0.55 + 0.45 * Math.min(1, v.amt / vcap(S, v.kind)));
 }
 
 function syncVehicles(S) {
@@ -807,6 +852,35 @@ function frameMesh(color) {
   }
   return g;
 }
+/** Town borders: a dashed ring around each town and village, shown when the player turns them on. */
+function syncBorders(S, on) {
+  if (!R.borders) { R.borders = new THREE.Group(); R.bordersSig = ''; }
+  if (R.borders.parent !== R.groups.ui) R.groups.ui.add(R.borders);
+  R.borders.visible = !!on; if (!on) return;
+  const sig = S.towns.map(T => T.cx + ',' + T.cz + ',' + T.radius).join('|'); if (sig === R.bordersSig) return; R.bordersSig = sig;
+  while (R.borders.children.length) R.borders.remove(R.borders.children[0]);
+  for (const T of S.towns) {
+    const r = T.radius + 0.8, pts = [];
+    for (let k = 0; k <= 96; k++) { const a = k / 96 * Math.PI * 2; pts.push(new THREE.Vector3(T.cx + 0.5 + Math.cos(a) * r, 0.09, T.cz + 0.5 + Math.sin(a) * r)); }
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: T.main ? '#b4513f' : '#6a5acd', dashSize: 0.6, gapSize: 0.35 }));
+    line.computeLineDistances(); R.borders.add(line);
+    const g = new THREE.RingGeometry(r - 0.06, r + 0.06, 96); g.rotateX(-Math.PI / 2);
+    const band = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: T.main ? '#e07a5f' : '#9d8fe0', transparent: true, opacity: 0.35, depthWrite: false }));
+    band.position.set(T.cx + 0.5, 0.07, T.cz + 0.5); R.borders.add(band);
+  }
+}
+/** Small flags on the road tiles a route must pass through. */
+function syncFlags(tiles, N) {
+  if (!R.flags) { R.flags = new THREE.Group(); R.flagSig = ''; }
+  if (R.flags.parent !== R.groups.ui) R.groups.ui.add(R.flags);
+  const sig = tiles.join(','); if (sig === R.flagSig) return; R.flagSig = sig;
+  while (R.flags.children.length) R.flags.remove(R.flags.children[0]);
+  tiles.forEach((t, k) => {
+    const g = new THREE.Group(); box(g, 0.03, 0.6, 0.03, '#3d3a3a', 0, 0, 0);
+    box(g, 0.24, 0.16, 0.02, '#6a5acd', 0.13, 0.42, 0); cyl(g, 0.12, 0.12, 0.02, 14, '#6a5acd', 0, 0.02, 0);
+    g.position.set(t % N + 0.5, 0, ((t / N) | 0) + 0.5); g.userData.k = k; R.flags.add(g);
+  });
+}
 /** A ring on the ground: the area a self-routing warehouse pulls from. */
 function syncRing(ind, radius) {
   if (!ind) { if (R.ring) R.ring.visible = false; return; }
@@ -849,6 +923,24 @@ function makeLight() {
   }
   return { group: g, lamps };
 }
+/** A road sign on a post at the right side: no cars, no trucks (red rings), one way (blue, an arrow). */
+function makeSign(kind, dir) {
+  const g = new THREE.Group(), side = 0.36;
+  box(g, 0.025, 0.38, 0.025, '#8a9099', side, 0, side);
+  const disc = (c, r = 0.1) => { const d = add(g, new THREE.CylinderGeometry(r, r, 0.02, 16), c, side, 0.44, side, Math.PI / 2); d.rotation.y = Math.PI / 4; return d; };
+  if (kind === 'oneway') {
+    const b = add(g, new THREE.BoxGeometry(0.2, 0.2, 0.02), '#3f7fc4', side, 0.44, side); b.rotation.y = Math.PI / 4;
+    // an arrow on the road surface pointing the way
+    const ang = [Math.PI / 2, 0, -Math.PI / 2, Math.PI][dir];
+    const ar = new THREE.Group(); box(ar, 0.06, 0.01, 0.34, '#fbf8f1', 0, 0.03, -0.05); const hd = cone(ar, 0.1, 0.16, 3, '#fbf8f1', 0, 0.03, 0.2); hd.rotation.x = Math.PI / 2; hd.position.y = 0.04;
+    ar.rotation.y = ang; g.add(ar);
+  } else {
+    disc('#e9573f', 0.11); const w = disc('#ffffff', 0.08); w.position.x += 0.012; w.position.z += 0.012;
+    const ic = add(g, new THREE.BoxGeometry(kind === 'notruck' ? 0.1 : 0.08, 0.05, 0.01), '#3d3a3a', side + 0.02, 0.43, side + 0.02); ic.rotation.y = Math.PI / 4;
+    if (kind === 'notruck') { const c2 = add(g, new THREE.BoxGeometry(0.04, 0.07, 0.01), '#3d3a3a', side + 0.045, 0.44, side - 0.005); c2.rotation.y = Math.PI / 4; }
+  }
+  return g;
+}
 /** Roundabout: a green island with a kerb in the middle of the crossing. */
 function makeRoundabout() {
   const g = new THREE.Group();
@@ -861,12 +953,13 @@ function syncCtrl(S) {
   if (!R.ctrlG) { R.ctrlG = new THREE.Group(); R.groups.world.add(R.ctrlG); R.lights = []; R.ctrlSig = ''; }
   if (R.ctrlG.parent !== R.groups.world) R.groups.world.add(R.ctrlG);
   const N = S.N, fronts = buildFronts(S);
-  const sig = S.works.map(w => w.tile).join(',') + '|' + fronts.join(',') + '|' + [...S.ctrl].map(([t, c]) => t + c.kind).join(',');
+  const sig = S.works.map(w => w.tile).join(',') + '|' + fronts.join(',') + '|' + [...S.ctrl].map(([t, c]) => t + c.kind).join(',') + '|' + [...S.sign].map(([t, g]) => t + g.kind + g.dir).join(',');
   if (sig !== R.ctrlSig) {
     R.ctrlSig = sig; while (R.ctrlG.children.length) R.ctrlG.remove(R.ctrlG.children[0]); R.lights = [];
     const at = (o, t) => { o.position.set(t % N + 0.5, 0, ((t / N) | 0) + 0.5); R.ctrlG.add(o); return o; };
     for (const w of S.works) { const o = at(makeWorks(false), w.tile); if (S.road[w.tile + 1] || S.road[w.tile - 1]) o.rotation.y = Math.PI / 2; }
     for (const t of fronts) at(makeWorks(true), t);
+    for (const [t, g] of S.sign) at(makeSign(g.kind, g.dir), t);
     for (const [t, c] of S.ctrl) {
       if (c.kind === 'round') at(makeRoundabout(), t);
       else { const L = makeLight(); at(L.group, t); R.lights.push({ L, c }); }
@@ -943,11 +1036,15 @@ function buildFigures() {
     m.group.position.set(x, 0, z); scene.add(m.group); labels.push({ text: t === 'ruda' ? 'Kopalnia rudy + zsyp' : INDUSTRY[t].name.replace(' (miasto)', ''), x, y: 0, z: z + 1.15 });
   });
   const vk = ['truck', 'truckc', 'bigtruck', 'bigtruckc', 'van', 'bus', 'train', 'wagon', 'car'], vn = { truck: 'Otwarta', truckc: 'Zamknięta', bigtruckc: 'Duża zamknięta', bigtruck: 'Duża otwarta', van: 'Furgonetka', bus: 'Autobus', train: 'Lokomotywa', wagon: 'Wagon', car: 'Auto osobowe' };
-  const VZ = Math.ceil((types.length + 3) / cols) * 3.2;
-  [['Roboty drogowe', makeWorks(false)], ['Światła', makeLight().group], ['Rondo', makeRoundabout()]].forEach(([text, g2], j) => {
+  const VZ = Math.ceil((types.length + 7) / cols) * 3.2;
+  const fake = { def: INDUSTRY.kopalnia, lst: { slots: 3, speed: 2 } }, fake2 = { def: INDUSTRY.meblarnia };
+  const sg = new THREE.Group(); [['nocar', 0, -0.45], ['notruck', 0, 0], ['oneway', 0, 0.45]].forEach(([k, d, x]) => { const o = makeSign(k, d); o.position.x = x - 0.36; sg.add(o); });
+  const extras = [['Roboty drogowe', makeWorks(false)], ['Światła', makeLight().group], ['Rondo', makeRoundabout()], ['Znaki', sg],
+    ['Stacja załadunkowa', makeAttach({ kind: 'station', w: 2, h: 1 }, fake)], ['Silos przyzakładowy', makeAttach({ kind: 'yard', w: 2, h: 1 }, fake)], ['Magazyn przyzakładowy', makeAttach({ kind: 'yard', w: 2, h: 2 }, fake2)]];
+  extras.forEach(([text, g2], j) => {
     const k = types.length + j, x = (k % cols) * 2.95, z = Math.floor(k / cols) * 3.2;
     const pad = new THREE.Mesh(new THREE.BoxGeometry(1, 0.03, 1), mat('#d6d2ca')); pad.position.set(x, 0.015, z); scene.add(pad);
-    g2.scale.setScalar(1.8); g2.position.set(x, 0, z); scene.add(g2); labels.push({ text, x, y: 0, z: z + 1.15 });
+    g2.scale.setScalar(j >= 4 ? 1 : 1.8); g2.position.set(x, 0, z); scene.add(g2); labels.push({ text, x, y: 0, z: z + 1.15 });
   });
   vk.forEach((k, j) => {
     const m = makeVehicle(k); m.group.scale.setScalar(2.2); m.group.rotation.y = Math.PI / 2;
