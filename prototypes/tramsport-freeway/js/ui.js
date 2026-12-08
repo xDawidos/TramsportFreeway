@@ -322,7 +322,7 @@ function drawPanel() {
     h += `<p>Miejsca: <b>${used}/${sl}</b> (wolne i w trasie)${pk ? ` · parkingi: ${pk} (+${pk * tune.park_slots})` : ''}${used >= sl ? ` · <b>pełny: ${d.busOnly ? 'ulepsz albo postaw kolejną' : 'dobuduj parking (Ulepsz) albo postaw kolejny garaż'}</b>` : ''}</p>`;
     const ks = garageKinds(ind);
     h += ks.map(k => `<div class="stock">${vicon(k)} ${VEHICLE[k].name}: <b>${ind.fleet[k] || 0}</b> wolne${!vehOpen(S, k) ? ` <span class="dim">(${vehLock(S, k).split(': ')[1]})</span>` : ` · ${money(vcfg(k, 'cost'))}`}</div>`).join('');
-    h += d.busOnly ? '<p class="dim">Kliknij zajezdnię na mapie: Kup pojazd / Sprzedaj pojazd. Autobus wozi pracowników z rynku lub osiedla do zakładów.</p>'
+    h += d.busOnly ? '<p class="dim">Kliknij zajezdnię na mapie: Kup pojazd / Sprzedaj pojazd. Autobus wozi pracowników z centrum miasta lub osiedla do zakładów.</p>'
       : '<p class="dim">Kliknij garaż na mapie: Kup pojazd / Sprzedaj pojazd. Otwarta skrzynia: drewno, deski, węgiel, ruda, kamień, piasek, zboże, żelazo, stal. Zamknięta: reszta. TIR wozi dwa razy tyle co ciężarówka.</p>';
   } else if (d.warehouse) {
     const lv = d.silo ? ['1', '2: większy', '3: największy'][ind.level] : ['1: jeden towar', `2: ${tune.wh_slots} towary`, `3: ${tune.wh_slots} towary, ×3 miejsca`][ind.level];
@@ -395,17 +395,30 @@ function moodFace(m, s = 18) {
     : ['#7fb069', '<path d="M5 10.2h8q-0.4 4.3-4 4.3t-4-4.3z" fill="#3a2a20"/><path d="M6.3 12.6q2.7 1.6 5.4 0" stroke="#e9573f" stroke-width="1.2" fill="none"/>', 'bardzo zadowolone'];
   return `<svg class="face" width="${s}" height="${s}" viewBox="0 0 18 18"><title>${title}</title><circle cx="9" cy="9" r="8" fill="${fill}" stroke="#3a2a20" stroke-width="1"/><circle cx="6.3" cy="7" r="1.1" fill="#3a2a20"/><circle cx="11.7" cy="7" r="1.1" fill="#3a2a20"/>${mouth}</svg>`;
 }
+/** Why a town feels as it does, in words: what pleases it and what bothers it, for the tooltip over its face. */
+function moodWhy(T) {
+  const mp = T.moodParts || {}, need = needsOf(T), last = T.last || {}, good = [], bad = [];
+  const short = Object.keys(need).filter(c => (last[c] || 0) < need[c]);
+  if (!Object.keys(need).length || !short.length && S.day > 1) good.push('wczoraj dostało wszystko, czego potrzebuje');
+  else if (S.day <= 1) bad.push('czeka na pierwsze dostawy: ' + Object.keys(need).map(c => CARGO[c].name.toLowerCase()).join(', '));
+  else bad.push('wczoraj zabrakło: ' + short.map(c => CARGO[c].name.toLowerCase()).join(', '));
+  if (mp.bus) good.push('jeżdżą tu autobusy'); else bad.push('nie ma tu linii autobusowej');
+  const jam = -(mp.jam || 0), noise = -(mp.noise || 0);
+  if (jam >= tune.mood_jam_max * 0.5) bad.push('na ulicach są duże korki'); else if (jam >= 3) bad.push('na ulicach robią się korki'); else good.push('ulice są przejezdne');
+  if (noise >= tune.mood_noise_max * 0.5) bad.push('jest głośno od wieżowców i autostrad'); else if (noise >= 3) bad.push('trochę hałasu od wieżowców i autostrad');
+  const li = a => a.map(x => `<li>${x}</li>`).join('');
+  return `<b>${T.name}: ${T.mood >= 75 ? 'bardzo zadowolone' : T.mood >= 50 ? 'zadowolone' : T.mood >= 30 ? 'takie sobie' : 'smutne'}</b>`
+    + (good.length ? `<span class="tg">Cieszy się, bo:</span><ul>${li(good)}</ul>` : '') + (bad.length ? `<span class="tb">Narzeka, bo:</span><ul>${li(bad)}</ul>` : '')
+    + `<span class="tn">${T.mood >= 50 ? 'Zadowolone miasto rośnie szybciej.' : 'Niezadowolone miasto rośnie wolniej.'}</span>`;
+}
+/** A town's face with its reasons shown on hover. */
+const moodTip = (T, s) => `<span class="facetip">${moodFace(T.mood, s)}<span class="tip">${moodWhy(T)}</span></span>`;
 /** A market's panel: its town's size, ceiling and needs, and how much of each good it still takes today. */
 function townBlock(ind) {
   const T = ind.town || S.town, need = needsOf(T), nx = TOWN_TIERS[T.tier + 1], n = S.houses.filter(x => x.town === T).length;
   let h = `<p><b>${T.name}</b> · ${tierOf(T).name}</p><p>Mieszkańców: <b>${T.pop}</b>${isFinite(tierCap(T)) ? ' / ' + Math.round(tierCap(T)) : ''} · domów: ${n}</p>`;
   if (T.mood !== undefined) {
-    const mp = T.moodParts || {};
-    const up = [], dn = [];
-    if ((mp.needs || 0) >= tune.mood_needs * 0.5) up.push('spełnione potrzeby'); else dn.push('niespełnione potrzeby');
-    if (mp.bus) up.push('autobusy'); if ((mp.jam || 0) <= -3) dn.push('korki'); if ((mp.noise || 0) <= -3) dn.push('hałas (wieżowce, autostrady)');
-    h += `<div class="stock">Zadowolenie: ${moodFace(T.mood, 30)}</div>`;
-    h += `<div class="dim">${up.length ? 'Cieszą: ' + up.join(', ') + '. ' : ''}${dn.length ? 'Martwią: ' + dn.join(', ') + '. ' : ''}${T.mood >= 50 ? 'Zadowolone miasto rośnie szybciej.' : 'Niezadowolone miasto rośnie wolniej.'}</div>`;
+    h += `<div class="stock">Zadowolenie: ${moodTip(T, 30)}</div>`;
   }
   if (nx) {
     h += `<div class="gk">Potrzeby dziś (do: ${nx.name})</div>`;
@@ -413,9 +426,9 @@ function townBlock(ind) {
     h += `<p class="dim">${T.met ? 'Wczoraj potrzeby spełnione: rośnie szybciej.' : 'Wczoraj potrzeby niespełnione.'} Gdy dojdzie do ${Math.round(tierCap(T) * 0.85)} mieszkańców i spełni potrzeby przez cały dzień, stanie się: ${nx.name}.${T.pop >= tierCap(T) ? ' <b>Doszło do sufitu: czeka na potrzeby.</b>' : ''}</p>`;
   } else h += `<div class="gk">Potrzeby dziś</div>` + Object.keys(need).map(c => `<div class="stock">${icon(c)} ${CARGO[c].name} <b>${Math.floor(T.got[c] || 0)}</b>/${need[c]}</div>`).join('') + '<p class="dim">Metropolia: z potrzebami rośnie szybciej.</p>';
   const took = ind.took || {}, shown = ind.def.accepts.filter(c => CARGO[c] && (took[c] > 0 || need[c] || ['deski', 'meble', 'chleb'].includes(c)));
-  h += `<div class="gk">Ten rynek dziś przyjmie</div>` + shown.map(c => { const cap = demandOf(S, ind, c), t = Math.floor(took[c] || 0); return `<div class="stock">${icon(c)} ${CARGO[c].name} <b>${t}</b>/${cap}${bar(t, cap, t >= cap ? '#e9573f' : '#c9c1b3')}</div>`; }).join('');
+  h += `<div class="gk">Centrum dziś przyjmie</div>` + shown.map(c => { const cap = demandOf(S, ind, c), t = Math.floor(took[c] || 0); return `<div class="stock">${icon(c)} ${CARGO[c].name} <b>${t}</b>/${cap}${bar(t, cap, t >= cap ? '#e9573f' : '#c9c1b3')}</div>`; }).join('');
   h += `<p class="dim">Przyjmuje też: ${ind.def.accepts.filter(c => !shown.includes(c)).map(c => icon(c) + CARGO[c].name).join(', ')}.</p>`;
-  if (S.tech.autobus) h += '<p class="dim">Autobus: zajezdnia (Buduj → Budowa), potem kliknij rynek → Stwórz trasę → Autobus.</p>';
+  if (S.tech.autobus) h += '<p class="dim">Autobus: zajezdnia (Buduj → Budowa), potem kliknij centrum → Stwórz trasę → Autobus.</p>';
   return h;
 }
 /** A building's gates: what they are joined to and how much passed today. */
@@ -628,7 +641,7 @@ function drawLabels() {
     if (d.out) h += ` ${icon(d.out, 16)}${Math.floor(ind.out)}`;
     if (d.warehouse) h += ind.types.length ? ind.types.map(c => ` ${icon(c, 16)}${Math.floor(ind.stock[c] || 0)}`).join('') : ' <span class="in">pusty</span>';
     if (d.inputs) h += Object.keys(d.inputs).map(c => ` <span class="in">${icon(c, 14)}${Math.floor(haveIn(ind, c))}</span>`).join('');
-    if (d.settlement) { const T = ind.town || S.town; h += ` <span class="in">${tierOf(T).name} · ${icon('workers', 14)}${T.pop}${T.mood !== undefined ? ' ' + moodFace(T.mood, 16) : ''}</span>`; }
+    if (d.settlement) { const T = ind.town || S.town; h += ` <span class="in">${tierOf(T).name} · ${icon('workers', 14)}${T.pop}${T.mood !== undefined ? ' ' + moodTip(T, 16) : ''}</span>`; }
     let cls = 'lbl';
     // A problem shows only as a mark: red when the plant stands still, yellow when it is held up. Its panel says what.
     if (d.inputs && ind.noInput && ind.out < 1) { h += '<i class="ex red" title="Kliknij zakład: brak wejścia">!</i>'; cls += ' bad'; }

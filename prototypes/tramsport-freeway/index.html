@@ -16,6 +16,14 @@
   .hidden { display: none !important; }
   .card { background: var(--card); border-radius: 16px; box-shadow: 0 6px 24px rgba(80, 60, 40, 0.14); backdrop-filter: blur(6px); }
   .face { vertical-align: -0.2em; }
+  .facetip { position: relative; display: inline-block; pointer-events: auto; cursor: help; }
+  .facetip .tip { display: none; position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); width: 250px; padding: 8px 12px; border-radius: 12px; background: rgba(43, 36, 30, 0.95); color: #fbf6ee; font-size: 13px; line-height: 1.35; text-align: left; white-space: normal; z-index: 50; box-shadow: 0 4px 16px rgba(40, 30, 20, 0.3); }
+  .facetip:hover .tip { display: block; }
+  .facetip .tip ul { margin: 2px 0 4px; padding-left: 16px; }
+  .facetip .tip > b, .facetip .tip > span { display: block; }
+  .facetip .tip > b { margin-bottom: 4px; }
+  .facetip .tip .tg { color: #a8d98a; } .facetip .tip .tb { color: #ffb199; } .facetip .tip .tn { color: #d9cfc0; font-size: 12px; }
+  #panel .facetip .tip { left: -95px; right: auto; transform: none; top: calc(100% + 4px); bottom: auto; width: 240px; }
   button { font: inherit; font-size: 14px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; cursor: pointer; }
   button:hover { background: #fff4ea; } button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
   button.accent { background: var(--acc); color: #fff; border-color: var(--acc); }

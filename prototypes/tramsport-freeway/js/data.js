@@ -48,7 +48,7 @@ const CARGO = {
  * water: stands on the shore with a jetty over the water (sizes 2x1, 1x2 or 2x2).
  */
 const INDUSTRY = {
-  rynek:      { name: 'Rynek (miasto)', sink: true, settlement: true, accepts: ['deski', 'maka', 'chleb', 'meble', 'mleko', 'cegla', 'okna', 'konserwy', 'ksiazki', 'wypieki', 'prefabrykat', 'papier', 'wegiel_drz'], roof: '#e98a6b' },
+  rynek:      { name: 'Centrum', sink: true, settlement: true, accepts: ['deski', 'maka', 'chleb', 'meble', 'mleko', 'cegla', 'okna', 'konserwy', 'ksiazki', 'wypieki', 'prefabrykat', 'papier', 'wegiel_drz'], roof: '#e98a6b' },
   las:        { name: 'Las',          out: 'drewno', rate: 7, roof: '#7fa25a', primary: true },
   tartak:     { name: 'Tartak',       out: 'deski', inputs: { drewno: 1 }, rate: 8, roof: '#e5b45e' },
   meblarnia:  { name: 'Meblarnia',    out: 'meble', inputs: { deski: 2 }, rate: 3, boost: 'narzedzia', roof: '#c5926a' },
@@ -166,7 +166,7 @@ const TECH = [
     desc: 'Huta szkła → Stolarnia okien (szkło + deski → okna) → Sklep budowlany.', spawn: ['okna'] },
   // Charcoal and bricks
   { id: 'weglarnia', name: 'Węgiel drzewny', cost: 4500, req: ['drewno'],         col: 1, row: 3,
-    desc: 'Las → Węglarnia (drewno → węgiel drzewny) → Rynek. Zastępuje węgiel w elektrowni, hutach i ceglarni, drewno w piekarni.', spawn: ['weglarnia'] },
+    desc: 'Las → Węglarnia (drewno → węgiel drzewny) → Centrum. Zastępuje węgiel w elektrowni, hutach i ceglarni, drewno w piekarni.', spawn: ['weglarnia'] },
   { id: 'cegla',    name: 'Cegła I: ceglarnia', cost: 9000, req: ['weglarnia'],    col: 2, row: 3,
     desc: 'Glinianka → Ceglarnia (glina + węgiel lub węgiel drzewny → cegła) → Sklep budowlany.', spawn: ['glinianka', 'ceglarnia', 'sklep'] },
   { id: 'prefab',   name: 'Cegła II: prefabrykaty', cost: 36000, req: ['cegla', 'okna'], col: 6, row: 4,
@@ -221,7 +221,7 @@ const GOALS = [
     test: S => S.vehicles.some(v => v.kind === 'truck') || S.industries.some(i => i.def.garage && i.fleet.truck > 0) },
   { text: 'Las → Tartak: pierwsza trasa', reward: 0,
     test: S => S.routes.some(r => r.from.type === 'las' && r.to.type === 'tartak') },
-  { text: 'Tartak → Rynek: deski do miasta', reward: 500,
+  { text: 'Tartak → Centrum: deski do miasta', reward: 500,
     test: S => S.routes.some(r => r.from.type === 'tartak' && r.to.type === 'rynek') },
   { text: 'Dostarcz 20 desek do miasta', reward: 1500, goal: 20,
     progress: S => S.delivered.rynek_deski || 0 },

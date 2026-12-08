@@ -29,6 +29,7 @@ After play: nie wybór towaru ma zostać. Gracz ma wybierać jaki towar z automa
 After play: dodaj rozwijanie tras. Jeżeli jest trasa np. tartak-> rynek to rozpiska ile ciężarówka zarabia  i ile kosztuje dziennie. Debert blokuje nowe zakupy do momentu spłaty jak się pogłębia to blokuje też pojedyńczo ciężarówki. Dodaj muzykę relaksującą i opcję zciszania. Można burzyć budynki postawione przez gracza- w zakładce budowy ikonka kuli do burzenia. Burzenie zwraca 50% kosztów. Pomysł 9 i 10 również dodaj.
 After play: dodaj ulepszenia. Dla garażu parking 1x1 dodaje  on 4 miejsca. Usuń z tej ikony informacyjnej po prawej stronie jak się otworzy okno przedsiębiorstwa guziki od ulepszeń mamy już je w innym miejscu. Ikonkę okna ulepszenia zmień na zieloną strzałkę w górę w czarnej ramce. Dodaj ulepszenie firmą wejście/wyjście jeżeli dwa takie wejścia drogą wewnętrzną to towary przechodzą bez ciężarówek
 After play: napis zadwololenie zmień na minkę od smutnej przez :/ i :) do :D ale w formie obrazków bez konkretnych liczb. Zmień czcionkę na Lalezar i zapisz całość.
+After play: zmień napis rynek (miasto) na Centrum i nazwa loklaizacji. Wywal podpis Martwią. Jak się najedzie na buźke to powinno wyskakiwać czemu jest jak jest
 
 **Pitch:** Budujesz firmę transportową na losowej, izometrycznej wyspie — wyznaczasz trasy ciężarówek i pociągów między kopalniami, lasami i przetwórniami, a miasto wokół rośnie, korkuje się w godzinach szczytu i zmusza cię do poprawiania sieci.
 
@@ -125,8 +126,10 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - [x] Parking 1×1 przy garażu (Ulepsz): +4 miejsca na pojazdy za każdy
 - [x] Ulepszenia tylko w menu na budynku (Ulepsz, ikona: zielona strzałka w górę w czarnej ramce); panel po prawej jest tylko informacyjny
 - [x] Brama firmowa 1×1 (wejście/wyjście) przy zakładzie lub magazynie: dwie bramy połączone drogą wewnętrzną przekazują co godzinę do 8 szt. każdego towaru, który odbiorca przyjmuje, bez ciężarówek, za 60% ceny dostawy
-- [x] Zadowolenie miast jako minka (smutna, :/, :), :D), bez liczb: w oknie rynku i nad rynkiem; obok słownie, co cieszy, a co martwi
+- [x] Zadowolenie miast jako minka (smutna, :/, :), :D), bez liczb: w oknie centrum i nad centrum
 - [x] Czcionka Lalezar w całym interfejsie (wbudowana, działa bez sieci)
+- [x] Rynek miasta nazywa się „Centrum” + nazwa miejscowości (drugie: „… II”, osady też „Centrum …”)
+- [x] Po najechaniu na minkę dymek: z czego miasto się cieszy, na co narzeka (czego wczoraj zabrakło, autobusy, korki, hałas) i czy przez to rośnie szybciej
 
 Łańcuchy (5 twoich + 8 nowych, zazębione):
 1. Drewno: Las → Tartak (deski) → Miasto; później deski → Meblarnia (meble) → Miasto
@@ -175,6 +178,7 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - rozliczenie tras, debet z blokadami, muzyka i głośność, burzenie, nastrój miast, sygnały i mijanki — in the slice
 - parkingi przy garażu, bramy firmowe połączone drogą wewnętrzną — in the slice
 - minki zadowolenia zamiast procentów, czcionka Lalezar — in the slice
+- nazwy „Centrum …”, dymek z powodami nad minką — in the slice
 - przegrana — later
 
 ## Out of scope

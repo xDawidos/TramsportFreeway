@@ -117,7 +117,7 @@ function newWorld() {
   for (let i = 0; i < N * N; i++) if (S.wplan[i]) S.treePlan[i] = 0;
   revealLand(S);
   buildTown(S);
-  placeIndustry(S, 'rynek', 0, 0, { at: [S.town.cx + 1, S.town.cz + 1] }).town = S.town;
+  const mk = placeIndustry(S, 'rynek', 0, 0, { at: [S.town.cx + 1, S.town.cz + 1] }); mk.town = S.town; mk.def = Object.assign({}, INDUSTRY.rynek, { name: 'Centrum ' + S.town.name });
   placeIndustry(S, 'las', tune.town_reserve + 1, tune.town_reserve + 6, { forest: true });
   placeIndustry(S, 'tartak', tune.town_reserve, tune.town_reserve + 5);
   fillHouses(S, 0.6, S.town);
@@ -1580,7 +1580,7 @@ function tierUp(S, T) {
   S.toasts.push({ text: `${T.name} rośnie: teraz ${tierOf(T).name}`, goal: true });
   if (T.tier >= tune.second_market_tier && marketsOf(S, T).length < 2) {
     const m = placeIndustry(S, 'rynek', Math.max(3, Math.round(T.radius * 0.45)), Math.max(5, T.radius), { near: [T.cx, T.cz], clear: true });
-    if (m) { m.town = T; m.def = Object.assign({}, INDUSTRY.rynek, { name: 'Rynek 2 (' + T.name + ')' }); S.toasts.push({ text: `${T.name}: powstał drugi rynek`, at: m }); }
+    if (m) { m.town = T; m.def = Object.assign({}, INDUSTRY.rynek, { name: 'Centrum ' + T.name + ' II' }); S.toasts.push({ text: `${T.name}: powstało drugie centrum`, at: m }); }
   }
   S.dirty.inds = true;
 }
@@ -1656,7 +1656,7 @@ function maybeVillage(S, ind) {
   const used = new Set(S.towns.map(T => T.name)), names = VILLAGE_NAMES.filter(n => !used.has(n));
   const T = { cx: hub.x, cz: hub.z, radius: 3, growth: 0, pop: 0, maxR: TOWN_TIERS[0].maxR, hub, tier: 0, got: {}, met: false, last: {},
     name: names.length ? names[Math.floor(rng() * names.length)] : 'Osiedle ' + S.towns.length };
-  hub.town = T; hub.def = Object.assign({}, INDUSTRY.osiedle, { name: 'Rynek osady ' + T.name }); S.towns.push(T);
+  hub.town = T; hub.def = Object.assign({}, INDUSTRY.osiedle, { name: 'Centrum ' + T.name }); S.towns.push(T);
   for (let k = 0; k < 3; k++) extendRoad(S, T);
   for (let k = 0; k < tune.village_houses; k++) if (!tryHouse(S, T)) { extendRoad(S, T); tryHouse(S, T); }
   return T;
