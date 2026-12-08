@@ -1016,8 +1016,9 @@ function syncVehicles(S) {
   for (const v of S.vehicles) {
     seen.add(v.id);
     let m = R.vehMeshes.get(v.id);
+    if (m && m.kind !== v.kind) { R.groups.veh.remove(m.group); m = null; } // a warehouse truck changed box for another good
     if (!m) {
-      m = makeVehicle(v.kind); R.groups.veh.add(m.group); m.rhd = v.hd;
+      m = makeVehicle(v.kind); m.kind = v.kind; R.groups.veh.add(m.group); m.rhd = v.hd;
       if (v.kind === 'train') { m.wagons = []; m.slot = null; m.group.scale.z = 0.78; }
       R.vehMeshes.set(v.id, m);
     }

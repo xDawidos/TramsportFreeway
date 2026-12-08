@@ -64,7 +64,10 @@ window.CONFIG = {
   wh_slots: { value: 3, min: 1, max: 8, step: 1 },                // kinds of goods after the first upgrade (level 1 holds one)
   wh_up1_cost: { value: 6000, min: 0, max: 50000, step: 250 },    // upgrade 1: more kinds and room
   wh_up2_cost: { value: 14000, min: 0, max: 80000, step: 250 },   // upgrade 2: ×3 room for each good
-  wh_trucks: { value: 2, min: 0, max: 8, step: 1 },               // a warehouse's own trucks, fetching the goods the player marks
+  wh_trucks: { value: 2, min: 0, max: 8, step: 1 },               // a warehouse's own trucks, bought with it (truck_cost each), fetching the goods the player marks
+  zoom_min: { value: 3, min: 1, max: 10, step: 0.5 },             // closest camera zoom (half the screen height in tiles)
+  zoom_max: { value: 45, min: 20, max: 120, step: 1 },            // farthest camera zoom
+  zoom_step: { value: 1.25, min: 1.05, max: 2, step: 0.05 },      // how much one press of + or - zooms
   wh_range: { value: 7, min: 2, max: 30, step: 1 },               // tiles out from its walls, each way, its trucks fetch from
   wh_truck_ups: { value: 3, min: 0, max: 8, step: 1 },            // upgrades that add one own truck each
   wh_truck_up_cost: { value: 5000, min: 0, max: 50000, step: 250 },// first truck upgrade; the next ones cost 2×, 3×
@@ -108,7 +111,7 @@ window.CONFIG = {
   tools_bonus: { value: 0.5, min: 0, max: 3, step: 0.05 },       // furniture +50% with tools in stock
 
   // ---- Town and traffic --------------------------------------------------------------------
-  car_rate: { value: 0.285, min: 0, max: 1, step: 0.005 },          // cars per inhabitant per hour at rush peak
+  car_rate: { value: 0.27, min: 0, max: 1, step: 0.005 },          // cars per inhabitant per hour at rush peak
   car_speed: { value: 2.0, min: 0.3, max: 6, step: 0.1 },
   max_cars: { value: 260, min: 0, max: 800, step: 10 },
   night_traffic: { value: 0.05, min: 0, max: 1, step: 0.01 },     // share of peak at night

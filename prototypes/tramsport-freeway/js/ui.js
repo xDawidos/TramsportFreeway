@@ -105,6 +105,7 @@ function initUI() {
     <div id="routes" class="card"><h3>Trasy</h3><div id="routeList"></div></div>
   </div>
   <div id="right"><div id="hintBox" class="card"><button id="bHints" title="Podpowiedzi (H)" aria-label="Podpowiedzi">?</button><div id="hintBody"><div id="fleet"></div><div id="hint"></div></div></div><div id="panel" class="card hidden"></div></div>
+  <div id="zoomBox" class="card"><button id="bZoomIn" title="Przybliż (+)" aria-label="Przybliż">+</button><button id="bZoomOut" title="Oddal (−)" aria-label="Oddal">−</button></div>
   <div id="radial" class="hidden"></div>
   <div id="bottom"><div id="buildWrap"><button id="bBuild" class="vbtn build accent" title="Budowa i infrastruktura">${vicon('droga')}<span>Buduj</span></button><div id="buildMenu" class="card hidden"></div></div><div id="opts" class="card hidden"></div></div>
   <div id="toasts"></div>
@@ -127,6 +128,7 @@ function initUI() {
   }
   $('#bBuild').onclick = () => { U.menu = !U.menu; if (U.menu && !U.grp) U.grp = BUILD_GROUPS.find(g => g[2].includes(U.build)) ? BUILD_GROUPS.find(g => g[2].includes(U.build))[0] : null; sfx('click'); };
   $('#bHints').onclick = () => { U.hints = !U.hints; sfx('click'); };
+  $('#bZoomIn').onclick = () => zoomBy(1 / tune.zoom_step); $('#bZoomOut').onclick = () => zoomBy(tune.zoom_step);
   $('#goals').addEventListener('pointerdown', e => { const h = e.target.closest('[data-g]'); if (!h) return; U.gshut = U.gshut || {}; U.gshut[h.dataset.g] = !U.gshut[h.dataset.g]; sfx('click'); drawGoals(); });
   $('#bPause').onclick = () => { scene = scene === 'pause' ? 'play' : 'pause'; };
   hud.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => { S.speed = +b.dataset.speed; if (scene === 'pause') scene = 'play'; });
@@ -140,7 +142,7 @@ function initUI() {
     const w = e.target.closest('[data-wagons]'); if (w) { U.wagons = +w.dataset.wagons; sfx('click'); }
     const dp = e.target.closest('[data-depot]'); if (dp) { U.depotBig = dp.dataset.depot === '1'; sfx('click'); }
   });
-  for (const id of ['top', 'left', 'right', 'bottom', 'tree', 'radial']) { const e = $('#' + id); e.addEventListener('pointerdown', ev => ev.stopPropagation()); e.addEventListener('wheel', ev => ev.stopPropagation()); }
+  for (const id of ['top', 'left', 'right', 'bottom', 'tree', 'radial', 'zoomBox']) { const e = $('#' + id); e.addEventListener('pointerdown', ev => ev.stopPropagation()); e.addEventListener('wheel', ev => ev.stopPropagation()); }
 }
 
 function toggleBorders() { U.borders = !U.borders; toast(U.borders ? 'Granice miast i osiedli: widoczne' : 'Granice miast: ukryte', ''); }
@@ -295,11 +297,15 @@ function drawPanel() {
     h += d.silo ? `<p>Silos na zboże, poziom ${lv}. Zwozisz tu zboże z farm, a stąd do młyna.</p>` : `<p>Poziom ${lv}. Zwozisz tu towar z zakładów, a stąd wozisz dalej.</p>`;
     h += `<p class="dim">Dostawa do magazynu płaci ${Math.round(tune.wh_pay * 100)}% ceny; resztę płaci odbiorca, gdy zawieziesz towar dalej.</p>`;
     const own = S.vehicles.filter(v => v.own && v.home === ind), pk = d.silo ? ['zboze'] : whPickable(S, ind);
-    h += `<div class="gk">Własne ciężarówki: ${own.length}/${whTrucks(ind)} · zasięg ${whRange(ind)} kratek</div>`;
-    h += `<p class="dim">Same zwożą zaznaczony towar z zakładów w pomarańczowym kwadracie (${whRange(ind)} kratek w każdą stronę). Nie zajmują miejsca w garażu, ale kosztują utrzymanie.</p>`;
+    const act = whActive(ind);
+    h += `<div class="gk">Własne ciężarówki · zasięg ${whRange(ind)} kratek</div>`;
+    h += `<div class="stock">Jeździ automatycznie: <button class="mini" data-act="-1"${act ? '' : ' disabled'}>−</button> <b>${act}</b>/${whTrucks(ind)} <button class="mini" data-act="1"${act < whTrucks(ind) ? '' : ' disabled'}>+</button> <span class="dim">· utrzymanie ${money(act * vcfg('truck', 'upkeep'))}/dzień</span></div>`;
+    h += `<p class="dim">Kupione razem z ${d.silo ? 'silosem' : 'magazynem'}. Jeżdżą po wszystkich zakładach w pomarańczowym kwadracie (${whRange(ind)} kratek w każdą stronę) i zwożą zaznaczony towar, najpierw tam, gdzie czeka go najwięcej. Są poza limitem garażu i nie ma ich na liście tras. Płacisz utrzymanie tylko za te, które jeżdżą.</p>`;
+    h += own.map(v => `<div class="dim">${vicon(v.kind)} ${v.state === 'home' ? (v.amt > 0.5 ? 'czeka z ładunkiem: magazyn pełny' : v.parked ? 'wyłączona: stoi na placu' : !(ind.pick || []).length ? 'czeka: zaznacz towar' : !whWants(S, ind).length ? 'czeka: magazyn pełny' : 'w magazynie: nic nie czeka w zasięgu') : v.dest === ind || v.state === 'unload' ? `wiezie ${CARGO[v.route.cargo] ? CARGO[v.route.cargo].name.toLowerCase() : 'towar'} z: ${v.route.from.def.name}` : `jedzie po ${CARGO[v.route.cargo].name.toLowerCase()} do: ${v.route.from.def.name}`}</div>`).join('');
     if (!d.silo) h += pk.length ? '<div class="picks">' + pk.map(c => `<button class="mini${(ind.pick || []).includes(c) ? ' on' : ''}" data-pick="${c}">${icon(c)} ${CARGO[c].name}</button>`).join('') + '</div>'
       : '<p class="dim">W zasięgu nie ma zakładów. Ulepsz zasięg albo postaw magazyn bliżej.</p>';
-    if (!d.silo && !(ind.pick || []).length && pk.length) h += '<div class="warn o">Zaznacz towar, który ciężarówki mają zwozić.</div>';
+    if (!d.silo && pk.length && !(ind.pick || []).length) h += '<div class="warn o">Zaznacz towar, który ciężarówki mają zwozić automatycznie.</div>';
+    else if (!d.silo && pk.length) h += `<div class="dim">Kliknij towar, by włączyć lub wyłączyć jego zwożenie (do ${whSlots(ind)} ${whSlots(ind) === 1 ? 'towaru' : 'towarów'}; ulepszenie daje więcej rodzajów i miejsca).</div>`;
     if (!ind.types.length) h += '<p class="dim">Pusty. Zaznaczony towar albo pierwsza trasa ustala, co przechowuje.</p>';
     for (const c of ind.types) h += `<div class="stock">${icon(c)} ${CARGO[c].name} <b>${Math.floor(ind.stock[c] || 0)}</b>/${cap}${bar(ind.stock[c] || 0, cap, CARGO[c].color)}</div>`;
     if (ind.types.length < whSlots(ind)) h += `<div class="dim">Wolne miejsca na rodzaje towaru: ${whSlots(ind) - ind.types.length}</div>`;
@@ -343,6 +349,7 @@ function drawPanel() {
       else if (id === 'inner') startInner(ind);
       else doUpgrade(ind, id);
     });
+    p.querySelectorAll('[data-act]').forEach(b => b.onpointerdown = () => { setWhActive(S, ind, whActive(ind) + +b.dataset.act); sfx('click'); U.lastPanel = 0; });
     p.querySelectorAll('[data-pick]').forEach(b => b.onpointerdown = () => {
       const r = togglePick(S, ind, b.dataset.pick); if (r.err) { toast(r.err, 'err'); sfx('err'); } else sfx('click'); U.lastPanel = 0;
     });
@@ -520,7 +527,7 @@ function drawHint() {
   } else if (U.pending) t = `Trasa z: <b>${U.pending.def.name}</b> (${VEHICLE[U.mode].name}). Kliknij podświetlony cel (zielona ramka)${VEHICLE[U.mode].road ? `; klik na drogę dodaje punkt przejazdu (${U.via.length}/4)` : ''}. Esc anuluje.`;
   else if (U.radial) t = 'Wybierz z menu przy budynku: stwórz trasę, ulepsz albo usuń trasę.';
   else if (!garages(S).length) t = 'Zacznij od garażu: Buduj → Budowa → Garaż, potem kliknij miejsce w mieście. W garażu kupujesz ciężarówki.';
-  else t = 'Kliknij budynek: menu z trasą, ulepszeniem i usuwaniem trasy. Przeciągnij, aby przesunąć widok · kółko: zoom · Q/E: obrót';
+  else t = 'Kliknij budynek: menu z trasą, ulepszeniem i usuwaniem trasy. Przeciągnij, aby przesunąć widok · kółko, +/− lub dwa palce: zoom · Q/E: obrót';
   if (U.pending && U.mode === 'train' && U.hover >= 0) {
     const tgt = U.hoverInd || industryAt(U.hover);
     if (tgt && !routeCargo(S, U.pending, tgt, 'train').err) {
@@ -657,9 +664,22 @@ function initPointer(canvas) {
     if (U.build) { buildAt(t); return; }
     const pi = pickIndustry(e.clientX, e.clientY); clickTile(pi ? -2 : t, pi);
   });
-  canvas.addEventListener('wheel', e => { e.preventDefault(); R.view.zoom = Math.max(4, Math.min(36, R.view.zoom * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+  // Two fingers: pinch to zoom.
+  const touch = new Map(); let pinch = 0;
+  canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touch.set(e.pointerId, [e.clientX, e.clientY]); });
+  canvas.addEventListener('pointermove', e => {
+    if (!touch.has(e.pointerId)) return; touch.set(e.pointerId, [e.clientX, e.clientY]);
+    if (touch.size !== 2) { pinch = 0; return; }
+    const [a, b] = [...touch.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch) zoomBy(pinch / d); pinch = d; drag = null;
+  });
+  const lift = e => { touch.delete(e.pointerId); pinch = 0; };
+  canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
 }
 
+/** Zooms the camera by a factor (above 1: out), kept between zoom_min and zoom_max. */
+function zoomBy(f) { R.view.zoom = Math.max(tune.zoom_min, Math.min(tune.zoom_max, R.view.zoom * f)); }
 /** Tools painted by dragging over the map. */
 const PAINT = ['droga', 'wewn', 'autostrada'];
 /** Whether the road or roundabout tool can work on a tile. */

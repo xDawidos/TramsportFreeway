@@ -35,7 +35,7 @@
   .route .rt { flex: 1; display: flex; flex-direction: column; font-size: 14px; } .route .rt span { color: var(--soft); }
   .route .rt .ic { width: 16px; height: 16px; }
   button.mini { padding: 2px 7px; font-size: 14px; border-radius: 8px; } button.x { color: #b4513f; }
-  #right { position: absolute; top: 80px; right: 12px; width: 320px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-height: calc(100vh - 92px); }
+  #right { position: absolute; top: 80px; right: 12px; width: 320px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-height: calc(100vh - 196px); }
   #panel { width: 320px; box-sizing: border-box; padding: 10px 14px; font-size: 15px; overflow: auto; }
   #hintBox { padding: 4px; max-width: 320px; box-sizing: border-box; } #hintBox.open { width: 320px; }
   #bHints { display: block; margin-left: auto; width: 32px; height: 32px; padding: 0; border-radius: 50%; font-size: 18px; font-weight: 800; line-height: 30px; text-align: center; }
@@ -95,6 +95,8 @@
   .node p.req { color: #9a5a14; font-size: 13px; flex: none; }
   .node .more { align-self: flex-start; padding: 0 6px; font-size: 12px; border-radius: 7px; margin: 0 0 2px; color: var(--soft); background: #faf6ef; }
   .gk.fold { cursor: pointer; user-select: none; } .gk.fold i { font-style: normal; display: inline-block; width: 12px; } .gk.fold:hover { color: var(--ink); }
+  #zoomBox { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; padding: 4px; gap: 4px; }
+  #zoomBox button { width: 38px; height: 38px; padding: 0; font-size: 22px; line-height: 1; border-radius: 10px; }
   #panel .picks { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
   .node.lock { opacity: .55; } .node.poor .cost { color: #b4513f; }
   #overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; }
@@ -243,6 +245,8 @@ const scenes = {
       if (pressed('KeyT')) toggleTree();
       if (pressed('KeyB')) toggleBorders();
       if (pressed('KeyH')) U.hints = !U.hints;
+      if (pressed('Equal') || pressed('NumpadAdd')) zoomBy(1 / tune.zoom_step);
+      if (pressed('Minus') || pressed('NumpadSubtract')) zoomBy(tune.zoom_step);
       handleCamera();
       stepWorld(S, dt * SPEEDS[S.speed]);
       for (const s of S.sfx) sfx(s); S.sfx.length = 0;

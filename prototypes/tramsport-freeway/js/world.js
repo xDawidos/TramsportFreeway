@@ -765,12 +765,11 @@ function togglePick(S, w, c) {
   w.pick = w.pick || [];
   if (w.pick.includes(c)) {
     w.pick.splice(w.pick.indexOf(c), 1);
-    for (const r of S.routes.filter(r => r.auto && r.to === w && r.cargo === c)) deleteRoute(S, r);
     return { ok: true };
   }
   if (!takesCargo(w, c)) return { err: `${w.def.name} trzyma już ${whSlots(w)} ${whSlots(w) === 1 ? 'towar' : 'towary'}. Ulepsz go albo odznacz inny.` };
   w.pick.push(c); if (!w.types.includes(c)) w.types.push(c); w.warned = false;
-  warehouseAuto(S, w); return { ok: true };
+  return { ok: true };
 }
 /** Whether a building takes a cargo in: its recipe, or a warehouse with that kind or a free slot. */
 function takesCargo(to, c) {
@@ -798,8 +797,9 @@ function townAt(S, x, z) { return S.towns.find(T => inTown(T, Math.floor(x), Mat
 const inTown = (T, x, z) => Math.hypot(x - T.cx, z - T.cz) <= T.radius + 2;
 /** What the player can build in a town: the tech it needs and its price. */
 const BUILDS = {
-  garaz: { tech: null, cost: () => tune.garage_cost }, magazyn: { tech: 'magazyn', cost: () => tune.wh_cost },
-  silos: { tech: 'zywnosc', cost: () => tune.silo_cost },
+  // A warehouse or silo is bought with its own trucks (wh_trucks of them).
+  garaz: { tech: null, cost: () => tune.garage_cost }, magazyn: { tech: 'magazyn', cost: () => tune.wh_cost + tune.wh_trucks * tune.truck_cost },
+  silos: { tech: 'zywnosc', cost: () => tune.silo_cost + tune.wh_trucks * tune.truck_cost },
   zajezdnia: { tech: 'autobus', cost: () => tune.depot_cost },
   droga: { tool: true, name: 'Droga', tech: null, cost: () => tune.road_cost },
   autostrada: { tool: true, name: 'Autostrada', tech: null, cost: () => tune.hwy_cost },
@@ -855,6 +855,7 @@ function buildIn(S, type, x, z, sw = 2, sh = 2) {
   w.def = Object.assign({}, INDUSTRY[type], { name: INDUSTRY[type].name + ' ' + n });
   if (type === 'magazyn') { w.types = []; w.pick = []; w.level = 0; w.upgraded = 0; w.upT = 0; w.upR = 0; }
   if (type === 'silos') { w.types = ['zboze']; w.pick = ['zboze']; w.level = 0; w.upgraded = 0; w.upT = 0; w.upR = 0; }
+  if (w.def.warehouse) warehouseAuto(S, w);
   if (type === 'garaz') w.fleet = {};
   if (type === 'zajezdnia') { w.fleet = {}; w.level = 0; w.upgraded = 0; }
   w.town = townAt(S, x + sw / 4, z + sh / 4);
@@ -927,7 +928,7 @@ function buyUpgradeId(S, ind, id) {
   spend(S, up.cost, 'Inwestycje');
   if (id === 'slots') ind.lst.slots = tune.station_up_slots;
   if (id === 'speed') ind.lst.speed++;
-  if (id === 'whtrucks') { ind.upT = (ind.upT || 0) + 1; warehouseAuto(S, ind); }
+  if (id === 'whtrucks') { ind.upT = (ind.upT || 0) + 1; if (ind.active !== undefined) ind.active++; warehouseAuto(S, ind); }
   if (id === 'whrange') { ind.upR = (ind.upR || 0) + 1; warehouseAuto(S, ind); }
   S.dirty.inds = true; S.sfx.push('build'); return { ok: up };
 }
@@ -955,39 +956,43 @@ function buyUpgrade(S, ind) {
   if (ind.def.warehouse || ind.def.busOnly) { ind.level++; ind.upgraded = ind.level; } else ind.upgraded = true;
   S.dirty.inds = true; S.sfx.push('build'); return { ok: up };
 }
+/** Goods a warehouse's own trucks fetch: the ones the player marked, else anything it can take. */
+const whWants = (S, w) => (w.pick || []).filter(c => takesCargo(w, c) && (w.stock[c] || 0) < whCap(w) - 1);
+/** How many of its trucks the player lets drive: 0 to all of them; the rest stand in the yard and cost nothing. */
+const whActive = w => Math.max(0, Math.min(whTrucks(w), w.active === undefined ? whTrucks(w) : w.active));
+function setWhActive(S, w, n) { w.active = Math.max(0, Math.min(whTrucks(w), n)); return { ok: true }; }
 /**
- * A warehouse's own trucks (whTrucks) fetch the goods the player marked from plants in its square reach.
- * Each hour: routes for unmarked goods or plants out of reach are dropped; free trucks go to the plant
- * with the most waiting that none of them serves yet, else to the one with the most per truck; a truck
- * waiting at an empty plant moves to a plant with goods and no truck. They need no garage.
+ * A warehouse's own trucks, whTrucks of them, outside every garage limit and off the player's route list.
+ * Each has a private route (never in S.routes) that is pointed, at the start of each trip, at the plant
+ * in reach with the most of a wanted good waiting, less what the other trucks are already going for.
  */
 function warehouseAuto(S, w) {
-  w.pick = w.pick || [];
-  for (const r of S.routes.filter(r => r.auto && r.to === w)) if (!w.pick.includes(r.cargo) || !S.industries.includes(r.from) || !inWhRange(w, r.from)) deleteRoute(S, r);
-  if (!w.pick.length) return;
-  const mine = () => S.routes.filter(r => r.auto && r.to === w);
+  w.own = (w.own || []).filter(v => S.vehicles.includes(v));
+  while (w.own.length < whTrucks(w)) {
+    const r = { id: S.nextId++, kind: 'truck', from: w, to: w, cargo: null, fwd: [], vehicles: [], today: 0, total: 0, dist: 1, via: [], wagons: 0, hidden: true };
+    const v = { id: S.nextId++, kind: 'truck', route: r, amt: 0, state: 'home', wait: 0, path: null, i: 0, f: 0, x: 0, z: 0, hd: 0, still: 0, ghost: 0, hold: new Set(), home: w, wagons: 0, own: w };
+    r.vehicles.push(v); placeInYard(S, v, w); S.vehicles.push(v); w.own.push(v);
+  }
+}
+/** Sends a warehouse's own truck out for its next load, or keeps it at home when nothing waits in reach. */
+function whDispatch(S, v, lanes) {
+  const w = v.own, r = v.route, want = whWants(S, w);
+  if (v.amt > 0.5) { v.state = 'home'; return false; } // the warehouse was full: wait with the load
+  v.parked = w.own.indexOf(v) >= whActive(w); // switched off by the player: it stays in the yard
+  if (v.parked) { v.state = 'home'; return false; }
+  const going = (i, c) => w.own.filter(o => o !== v && o.route.from === i && o.route.cargo === c && o.state !== 'home').reduce((n, o) => n + vcapOf(S, o) - o.amt, 0);
   const cand = S.industries.filter(i => i !== w && i.def.out && !i.def.settlement && !i.def.warehouse && inWhRange(w, i))
-    .flatMap(i => outsOf(S, i).filter(c => w.pick.includes(c)).map(c => ({ i, c, n: availOut(i, c) })));
-  if (!cand.length) return;
-  const served = x => mine().find(r => r.from === x.i && r.cargo === x.c);
-  let free = whTrucks(w) - S.vehicles.filter(v => v.own && v.home === w).length;
-  if (free <= 0) { // move a truck that waits at an empty plant to one with goods and none of ours
-    const idle = mine().find(r => availOut(r.from, r.cargo) < 1 && r.vehicles.every(v => v.state === 'load'));
-    const want = cand.filter(x => !served(x) && x.n >= 5).sort((a, b) => b.n - a.n)[0];
-    if (idle && want) { sellVehicle(S, idle); free = 1; }
+    .flatMap(i => outsOf(S, i).filter(c => want.includes(c)).map(c => ({ i, c, n: availOut(i, c) - going(i, c) })))
+    .filter(x => x.n >= 3).sort((a, b) => b.n - a.n);
+  for (const x of cand) {
+    const kind = kindsFor(x.c).find(k => vehOpen(S, k) && !VEHICLE[k].tech) || kindsFor(x.c).find(k => vehOpen(S, k));
+    if (!kind) { if (!w.warned) { w.warned = true; S.toasts.push({ text: `${w.def.name}: ${CARGO[x.c].name} wymaga zamkniętej skrzyni (drzewko inwestycji)` }); } continue; }
+    if (!truckPath(S, w.door, x.i.door)) continue;
+    if (!w.types.includes(x.c)) w.types.push(x.c);
+    v.kind = kind; r.kind = kind; r.from = x.i; r.cargo = x.c; r.dist = tileDist(S, x.i.door, w.door);
+    v.state = 'unload'; depart(S, v, w, x.i, lanes); return true;
   }
-  const bad = new Set();
-  for (let guard = 0; free > 0 && guard < 12; guard++) {
-    const open = cand.filter(x => !bad.has(x));
-    if (!open.length) break;
-    const fresh = open.filter(x => !served(x)).sort((a, b) => b.n - a.n);
-    const x = fresh.length ? fresh[0] : open.sort((a, b) => b.n / (served(b).vehicles.length + 1) - a.n / (served(a).vehicles.length + 1))[0];
-    const kind = kindsFor(x.c).find(k => vehOpen(S, k));
-    if (!kind) { bad.add(x); if (!w.warned) { w.warned = true; S.toasts.push({ text: `${w.def.name}: ${CARGO[x.c].name} wymaga zamkniętej skrzyni (drzewko inwestycji)` }); } continue; }
-    const r = createRoute(S, x.i, w, kind, [], 0, w);
-    if (r.err || r.cargo !== x.c) { if (!r.err && !r.vehicles.some(v => !v.own)) deleteRoute(S, r); bad.add(x); continue; }
-    free--;
-  }
+  v.state = 'home'; return false;
 }
 
 /** Prices a train line: stations and the track not yet laid. */
@@ -1002,14 +1007,14 @@ function planRail(S, from, to) {
 }
 
 /** Creates a route with one vehicle, through waypoints (road tiles) when given; returns the route or {err}. */
-function createRoute(S, from, to, kind, via, wagons, own) {
+function createRoute(S, from, to, kind, via, wagons) {
   via = via || [];
   if (!vehOpen(S, kind)) return { err: vehLock(S, kind) };
   const rc = routeCargo(S, from, to, kind); if (rc.err) return rc;
   const road = VEHICLE[kind].road;
-  if (road && !own && !idleCount(S, kind)) return { err: kind === 'bus' ? 'Brak wolnego autobusu. Kup go w zajezdni autobusowej.' : `Brak wolnej: ${VEHICLE[kind].name}. Kup ją w garażu.` };
+  if (road && !idleCount(S, kind)) return { err: kind === 'bus' ? 'Brak wolnego autobusu. Kup go w zajezdni autobusowej.' : `Brak wolnej: ${VEHICLE[kind].name}. Kup ją w garażu.` };
   const dup = S.routes.find(r => r.from === from && r.to === to && r.kind === kind && (r.via || []).join() === via.join());
-  if (dup) return addVehicle(S, dup, wagons, own) ? dup : { err: 'Brak pieniędzy' };
+  if (dup) return addVehicle(S, dup, wagons) ? dup : { err: 'Brak pieniędzy' };
   let fwd, extra = 0, plan = null;
   if (kind === 'train') {
     plan = planRail(S, from, to); if (plan.err) return plan;
@@ -1031,9 +1036,9 @@ function createRoute(S, from, to, kind, via, wagons, own) {
     spend(S, extra, 'Tory i stacje');
   }
   const r = { id: S.nextId++, kind, from, to, cargo: rc.cargo, fwd, vehicles: [], today: 0, total: 0,
-    dist: tileDist(S, from.door, to.door), via: via.slice(), wagons: road ? 0 : nw, auto: !!own };
+    dist: tileDist(S, from.door, to.door), via: via.slice(), wagons: road ? 0 : nw };
   if (to.def.warehouse && !to.types.includes(rc.cargo)) to.types.push(rc.cargo);
-  S.routes.push(r); addVehicle(S, r, wagons, own); S.sfx.push('build');
+  S.routes.push(r); addVehicle(S, r, wagons); S.sfx.push('build');
   return r;
 }
 
@@ -1041,13 +1046,12 @@ function createRoute(S, from, to, kind, via, wagons, own) {
  * Puts one more vehicle on a route. A road vehicle comes out of the nearest garage holding one and
  * drives to the route's start; a train is bought. False when there is none idle or no money.
  */
-function addVehicle(S, r, wagons, own) {
+function addVehicle(S, r, wagons) {
   let home = null, nw = 0;
-  if (own) home = own; // a warehouse's own truck, not from a garage
-  else if (VEHICLE[r.kind].road) { home = takeIdle(S, r.kind, r.from); if (!home) return false; }
+  if (VEHICLE[r.kind].road) { home = takeIdle(S, r.kind, r.from); if (!home) return false; }
   else { nw = trainWagons(wagons || r.wagons); const cost = trainCost(nw); if (S.money < cost) return false; spend(S, cost, VEHICLE[r.kind].name); }
   const v = { id: S.nextId++, kind: r.kind, route: r, amt: 0, state: 'load', wait: 0, path: null, i: 0, f: 0,
-    x: 0, z: 0, hd: 0, still: 0, ghost: 0, hold: new Set(), home, wagons: nw, own: !!own };
+    x: 0, z: 0, hd: 0, still: 0, ghost: 0, hold: new Set(), home, wagons: nw };
   placeInYard(S, v, r.from);
   v.arr = S.time;
   const p = home ? truckPath(S, home.door, r.from.door) : null;
@@ -1059,8 +1063,7 @@ function sellVehicle(S, r) {
   const v = r.vehicles.pop(); if (!v) return;
   releaseAll(S, v); S.vehicles.splice(S.vehicles.indexOf(v), 1);
   const g = v.home && S.industries.includes(v.home) ? v.home : garages(S)[0];
-  if (v.own) { /* back to its warehouse */ }
-  else if (VEHICLE[r.kind].road && g) g.fleet[r.kind] = (g.fleet[r.kind] || 0) + 1;
+  if (VEHICLE[r.kind].road && g) g.fleet[r.kind] = (g.fleet[r.kind] || 0) + 1;
   else earn(S, trainCost(v.wagons) * tune.sell_back, 'Sprzedaż pojazdu', null);
   if (!r.vehicles.length) S.routes.splice(S.routes.indexOf(r), 1);
 }
@@ -1200,6 +1203,11 @@ function stepVehicle(S, v, lanes, dt) {
     }
     return;
   }
+  if (v.state === 'home') {
+    v.wait += dt;
+    if (v.wait > 2) { v.wait = 0; if (v.amt > 0.5) { v.state = 'unload'; v.at = v.own; } else whDispatch(S, v, lanes); }
+    return;
+  }
   const ind = v.at, rate = tune.load_rate * loadMult(ind) * dt;
   if (v.state === 'load') {
     if (v.queued) return; // waiting for a free place at the plant's loading station
@@ -1220,7 +1228,8 @@ function stepVehicle(S, v, lanes, dt) {
     }
     if (v.amt < 1e-6 || v.wait > 1e8) {
       if (v.pay && unitPay(S, r) > 0) { S.floaters.push({ x: r.to.x + 1, z: r.to.z + 1, text: '+$' + Math.round(v.pay * unitPay(S, r)), t: 0 }); S.sfx.push('coin'); }
-      v.pay = 0; depart(S, v, r.to, r.from, lanes);
+      v.pay = 0;
+      if (v.own) { v.wait = 0; whDispatch(S, v, lanes); } else depart(S, v, r.to, r.from, lanes);
     }
   }
 }
@@ -1635,7 +1644,7 @@ function companyValue(S) {
 }
 
 function endOfDay(S) {
-  let up = 0; for (const v of S.vehicles) up += vcfg(v.kind, 'upkeep');
+  let up = 0; for (const v of S.vehicles) if (!(v.parked && v.state === 'home')) up += vcfg(v.kind, 'upkeep');
   for (const g of garages(S)) for (const k in g.fleet) up += g.fleet[k] * vcfg(k, 'upkeep'); // idle vehicles cost too
   if (up) spend(S, up, 'Utrzymanie pojazdów');
   const inc = S.today.inc, exp = S.today.exp;
