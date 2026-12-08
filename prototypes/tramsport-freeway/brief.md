@@ -30,6 +30,8 @@ After play: dodaj rozwijanie tras. Jeżeli jest trasa np. tartak-> rynek to rozp
 After play: dodaj ulepszenia. Dla garażu parking 1x1 dodaje  on 4 miejsca. Usuń z tej ikony informacyjnej po prawej stronie jak się otworzy okno przedsiębiorstwa guziki od ulepszeń mamy już je w innym miejscu. Ikonkę okna ulepszenia zmień na zieloną strzałkę w górę w czarnej ramce. Dodaj ulepszenie firmą wejście/wyjście jeżeli dwa takie wejścia drogą wewnętrzną to towary przechodzą bez ciężarówek
 After play: napis zadwololenie zmień na minkę od smutnej przez :/ i :) do :D ale w formie obrazków bez konkretnych liczb. Zmień czcionkę na Lalezar i zapisz całość.
 After play: zmień napis rynek (miasto) na Centrum i nazwa loklaizacji. Wywal podpis Martwią. Jak się najedzie na buźke to powinno wyskakiwać czemu jest jak jest
+After play: zapisz. Popraw UI. Górna tabela z informacjami ma dotykać krańca okna. Cele i trasy mają być zakładkami indeksowymi które się rozwijają. Ma wystawać tylko mały kwadracik dla celi- biało czerwona tarcza, dla tras znak autostrady. Granice przenieś obok guzika buduj. Przy guziku buduj zamiast drogi ma być młotek i śróbokręt. Napis dźwięk zamień na głośniczek w dwóch stanach. Włączony i wyłączony. Zablokuj możliwość stawiania budowli na istniejących domkach/drogach. Wokół Zielonej strzałki ulepsz czarna ma być obwódka i stonuj jej kolor na ten sam co przy plusie od kup pojazd. Z ulepsz usuń też napis "jedna opcja". Informację o garażu co się w nim kupuje itd przenieś do znaku zapytania gdzie stwórz zakładkę garaż. Przy napisie miejsca 0/6 wywal nawias. Wywal również inne nawiasy przy typach pojazdy zamiast tego niedostępne poszarz i daj czarną kłódkę. Wszystkie napisy zamknij zamień na "X" / aha i do tego dopisz że można tworzyć nowe trasy jak jest ujemne saldo ale nie można dobierać pojazdów / dobierać to znaczy kupować kolejnych. Te które już są w garażu są okej
+After play: buduj i granice dorównaj do lewengo dolnego rogu i niech będą obok siebie jak to zrobisza to zapisz wypchnij
 
 **Pitch:** Budujesz firmę transportową na losowej, izometrycznej wyspie — wyznaczasz trasy ciężarówek i pociągów między kopalniami, lasami i przetwórniami, a miasto wokół rośnie, korkuje się w godzinach szczytu i zmusza cię do poprawiania sieci.
 
@@ -130,6 +132,12 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - [x] Czcionka Lalezar w całym interfejsie (wbudowana, działa bez sieci)
 - [x] Rynek miasta nazywa się „Centrum” + nazwa miejscowości (drugie: „… II”, osady też „Centrum …”)
 - [x] Po najechaniu na minkę dymek: z czego miasto się cieszy, na co narzeka (czego wczoraj zabrakło, autobusy, korki, hałas) i czy przez to rośnie szybciej
+- [x] Górny pasek przy krawędzi okna; Cele i Trasy to zakładki wysuwane z lewej krawędzi (wystaje kwadracik: tarcza strzelnicza / znak autostrady)
+- [x] Buduj i Granice obok siebie, przyklejone do lewego dolnego rogu okna; ikona Buduj: młotek i śrubokręt; dźwięk jako głośniczek włączony/wyłączony; wszystkie „Zamknij” to „X”
+- [x] Ikona Ulepsz: strzałka w kolorze plusa „Kup pojazd” z czarną obwódką, bez napisu o liczbie opcji
+- [x] Okno garażu: „Miejsca: 2/6” bez nawiasów, niedostępne pojazdy wyszarzone z czarną kłódką; opis garażu w zakładce „Garaż” pod „?”
+- [x] Budynków nie postawisz na domach ani drogach
+- [x] Debet: nowe trasy z pojazdów stojących w garażu wolno tworzyć; nie kupisz nowych pojazdów ani torów
 
 Łańcuchy (5 twoich + 8 nowych, zazębione):
 1. Drewno: Las → Tartak (deski) → Miasto; później deski → Meblarnia (meble) → Miasto
@@ -179,6 +187,7 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - parkingi przy garażu, bramy firmowe połączone drogą wewnętrzną — in the slice
 - minki zadowolenia zamiast procentów, czcionka Lalezar — in the slice
 - nazwy „Centrum …”, dymek z powodami nad minką — in the slice
+- interfejs: pasek przy krawędzi, zakładki Cele/Trasy, ikony Buduj/dźwięk/Ulepsz, kłódki, zakładka Garaż; zakaz budowy na domach; trasy w debecie — in the slice
 - przegrana — later
 
 ## Out of scope

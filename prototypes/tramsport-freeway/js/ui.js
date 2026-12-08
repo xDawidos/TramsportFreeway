@@ -80,7 +80,14 @@ function vicon(k) {
     rondo: '<circle cx="9" cy="9" r="7.5" fill="#bdb8ae"/><circle cx="9" cy="9" r="3.2" fill="#9fcf7a" stroke="#fff" stroke-width="1"/><path d="M9 0v3M9 15v3M0 9h3M15 9h3" stroke="#bdb8ae" stroke-width="3"/><path d="M13 4.5l1.5-1 .2 1.8" stroke="#fff" stroke-width="1" fill="none"/>',
     magazyn: '<path d="M1 8l8-5 8 5v8H1z" fill="#c98b4e"/><rect x="4" y="9" width="10" height="7" fill="#efe3cf"/><path d="M4 11h10M4 13h10" stroke="#9a8f80"/>',
     route: '<circle cx="3" cy="14" r="2.5" fill="#f08a5d"/><circle cx="15" cy="4" r="2.5" fill="#7fb069"/><path d="M4 12C8 12 6 5 13 5" stroke="#3f3a36" stroke-width="1.6" fill="none" stroke-dasharray="2 1.5"/>',
-    up: '<rect x="1" y="1" width="16" height="16" rx="2.5" fill="#161616" stroke="#000" stroke-width="1"/><path d="M9 2.8l5.4 6.2h-3.3v6.2H6.9V9H3.6z" fill="#3ddc5a"/>',
+    up: '<path d="M9 1.5l7 7.8h-4.2v7.2H6.2V9.3H2z" fill="#7fb069" stroke="#161616" stroke-width="1.3" stroke-linejoin="round"/>',
+    tools: '<path d="M3.2 15.6l7.6-7.6" stroke="#8a5a3c" stroke-width="2.4" stroke-linecap="round"/><path d="M8.4 3.6l3.2-1.4 4.2 4.2-1.4 3.2-2.2-.6-2.6-2.6z" fill="#5d6670" stroke="#2f3338" stroke-width=".8"/><path d="M14.6 15.4L8 8.8" stroke="#c9cfd6" stroke-width="1.4"/><path d="M15.8 16.6l-2.6-2.6" stroke="#e07a5f" stroke-width="3" stroke-linecap="round"/><path d="M8 8.8l-1.4-1.4" stroke="#2f3338" stroke-width="1"/>',
+    target: '<circle cx="9" cy="9" r="8" fill="#e23b3b" stroke="#7a1f1f" stroke-width=".8"/><circle cx="9" cy="9" r="5.6" fill="#fff"/><circle cx="9" cy="9" r="3.3" fill="#e23b3b"/><circle cx="9" cy="9" r="1.2" fill="#fff"/>',
+    motorway: '<rect x=".8" y=".8" width="16.4" height="16.4" rx="2.5" fill="#1f5fae" stroke="#fff" stroke-width=".9"/><path d="M5.2 15.5L7.6 6.5h2.8l2.4 9" fill="#fff"/><path d="M9 7.5v1.6M9 10.6v1.6M9 13.6v1.6" stroke="#1f5fae" stroke-width=".9"/><path d="M3 6.2h12v1.7H3z" fill="#fff"/><path d="M4 7.9v1.6M14 7.9v1.6" stroke="#fff" stroke-width="1.2"/>',
+    spk: '<path d="M2 6.5h3.2L9.5 3v12L5.2 11.5H2z" fill="#3f3a36"/><path d="M11.8 6.2q1.6 2.8 0 5.6M14 4.4q3 4.6 0 9.2" stroke="#3f3a36" stroke-width="1.5" fill="none" stroke-linecap="round"/>',
+    spkoff: '<path d="M2 6.5h3.2L9.5 3v12L5.2 11.5H2z" fill="#8f8780"/><path d="M12 6.5l4.5 5M16.5 6.5l-4.5 5" stroke="#c9603a" stroke-width="1.7" stroke-linecap="round"/>',
+    lock: '<rect x="3.5" y="8" width="11" height="8.5" rx="1.6" fill="#161616"/><path d="M5.8 8V5.8a3.2 3.2 0 016.4 0V8" stroke="#161616" stroke-width="1.8" fill="none"/><circle cx="9" cy="12" r="1.3" fill="#f2ede4"/>',
+    borders: '<path d="M2 3h6v5h8v7H2z" fill="#e8e1f8" stroke="#6a5acd" stroke-width="1.4" stroke-dasharray="2.2 1.4"/>',
     park: '<rect x="1" y="1" width="16" height="16" rx="2" fill="#5b5f66"/><path d="M5 2v14M13 2v14" stroke="#fff" stroke-width="1.2"/><path d="M7.4 13V5h2.6a2.3 2.3 0 010 4.6H7.4" fill="none" stroke="#fff" stroke-width="1.6"/>',
     gate: '<rect x="2" y="5" width="3" height="12" fill="#6f7a84"/><rect x="13" y="5" width="3" height="12" fill="#6f7a84"/><path d="M5 8h8" stroke="#f2c14e" stroke-width="2.4" stroke-dasharray="2 2"/><path d="M5 8h8" stroke="#222" stroke-width="2.4" stroke-dasharray="2 2" stroke-dashoffset="2"/><path d="M6 13h6M10 11l2 2-2 2" stroke="#7fd17f" stroke-width="1.4" fill="none"/>',
     del: '<path d="M3 3l12 12M15 3L3 15" stroke="#c9603a" stroke-width="2.6"/>',
@@ -102,19 +109,19 @@ function initUI() {
     <div class="stat"><span class="k" id="townName">Mieszkańcy</span><b id="pop"></b></div>
     <div class="btns">
       <button id="bPause" title="Spacja">II</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="3">3×</button>
-      <button id="bBorders" title="B: granice miast i osiedli">Granice</button><button id="bTree" class="accent" title="T">Drzewko inwestycji</button><span id="sndWrap"><button id="bMute" title="Muzyka i dźwięki">Dźwięk ▾</button><div id="sndMenu" class="card hidden"><label>Muzyka <input id="vMus" type="range" min="0" max="100"></label><label>Efekty <input id="vFx" type="range" min="0" max="100"></label><label><span>Wycisz wszystko (M)</span><input id="vMute" type="checkbox"></label></div></span>
+      <button id="bTree" class="accent" title="T">Drzewko inwestycji</button><span id="sndWrap"><button id="bMute" title="Muzyka i dźwięki (M: wycisz)" aria-label="Dźwięk">${vicon('spk')}</button><div id="sndMenu" class="card hidden"><label>Muzyka <input id="vMus" type="range" min="0" max="100"></label><label>Efekty <input id="vFx" type="range" min="0" max="100"></label><label><span>Wycisz wszystko (M)</span><input id="vMute" type="checkbox"></label></div></span>
     </div>
   </div>
   <div id="left">
-    <div id="goals" class="card"></div>
-    <div id="routes" class="card"><h3>Trasy</h3><div id="routeList"></div></div>
+    <div class="tab" data-tab="g"><div id="goals" class="card tabb"></div><button class="tabh" title="Cele" aria-label="Cele">${vicon('target')}</button></div>
+    <div class="tab" data-tab="r"><div id="routes" class="card tabb"><h3>Trasy</h3><div id="routeList"></div></div><button class="tabh" title="Trasy" aria-label="Trasy">${vicon('motorway')}</button></div>
   </div>
-  <div id="right"><div id="hintBox" class="card"><button id="bHints" title="Podpowiedzi (H)" aria-label="Podpowiedzi">?</button><div id="hintBody"><div id="fleet"></div><div id="hint"></div></div></div><div id="panel" class="card hidden"></div></div>
+  <div id="right"><div id="hintBox" class="card"><button id="bHints" title="Podpowiedzi (H)" aria-label="Podpowiedzi">?</button><div id="hintBody"><div id="hintTabs"><button class="mini" data-ht="hint">Podpowiedzi</button><button class="mini" data-ht="gar">Garaż</button></div><div id="hintPane"><div id="fleet"></div><div id="hint"></div></div><div id="garPane" class="hidden">${GARAGE_HELP}</div></div></div><div id="panel" class="card hidden"></div></div>
   <div id="zoomBox" class="card"><button id="bZoomIn" title="Przybliż (+)" aria-label="Przybliż">+</button><button id="bZoomOut" title="Oddal (−)" aria-label="Oddal">−</button></div>
   <div id="radial" class="hidden"></div>
-  <div id="bottom"><div id="buildWrap"><button id="bBuild" class="vbtn build accent" title="Budowa i infrastruktura">${vicon('droga')}<span>Buduj</span></button><div id="buildMenu" class="card hidden"></div></div><div id="opts" class="card hidden"></div></div>
+  <div id="bottom"><div id="buildWrap"><button id="bBuild" class="vbtn build accent" title="Budowa i infrastruktura">${vicon('tools')}<span>Buduj</span></button><div id="buildMenu" class="card hidden"></div></div><button id="bBorders" class="vbtn" title="B: granice miast i osiedli">${vicon('borders')}<span>Granice</span></button><div id="opts" class="card hidden"></div></div>
   <div id="toasts"></div>
-  <div id="tree" class="hidden"><div class="card treecard"><div class="treehead"><h2>Drzewko inwestycji</h2><span id="treeMoney"></span><button id="treeClose">Zamknij (T)</button></div><div id="treeBody"></div></div></div>
+  <div id="tree" class="hidden"><div class="card treecard"><div class="treehead"><h2>Drzewko inwestycji</h2><span id="treeMoney"></span><button id="treeClose" class="xbtn" title="Zamknij (T)" aria-label="Zamknij">X</button></div><div id="treeBody"></div></div></div>
   <div id="overlay"></div>`;
   // One drop-down Buduj button: it opens two groups, Budowa (buildings) and Infrastruktura (roads), each opening in turn.
   for (const [id, name, types] of BUILD_GROUPS) {
@@ -133,6 +140,8 @@ function initUI() {
   }
   $('#bBuild').onclick = () => { U.menu = !U.menu; if (U.menu && !U.grp) U.grp = BUILD_GROUPS.find(g => g[2].includes(U.build)) ? BUILD_GROUPS.find(g => g[2].includes(U.build))[0] : null; sfx('click'); };
   $('#bHints').onclick = () => { U.hints = !U.hints; sfx('click'); };
+  $('#hintTabs').addEventListener('pointerdown', e => { const b = e.target.closest('[data-ht]'); if (b) { U.htab = b.dataset.ht; sfx('click'); } });
+  document.querySelectorAll('#left .tabh').forEach(b => b.onclick = () => { const t = b.parentNode; t.classList.toggle('open'); sfx('click'); });
   $('#bZoomIn').onclick = () => zoomBy(1 / tune.zoom_step); $('#bZoomOut').onclick = () => zoomBy(tune.zoom_step);
   $('#goals').addEventListener('pointerdown', e => { const h = e.target.closest('[data-g]'); if (!h) return; U.gshut = U.gshut || {}; U.gshut[h.dataset.g] = !U.gshut[h.dataset.g]; sfx('click'); drawGoals(); });
   $('#bPause').onclick = () => { scene = scene === 'pause' ? 'play' : 'pause'; };
@@ -192,7 +201,8 @@ function updateUI(force) {
   $('#pop').textContent = S.pop + (nv ? ` (+${nv} ${pl})` : ''); $('#townName').textContent = S.town.name;
   $('#bBorders').classList.toggle('on', U.borders);
   document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('on', +b.dataset.speed === S.speed && scene === 'play'));
-  $('#bPause').classList.toggle('on', scene === 'pause'); $('#bMute').classList.toggle('on', muted || !!U.snd); { const bt = muted ? 'Wyciszone ▾' : 'Dźwięk ▾'; if ($('#bMute').textContent !== bt) $('#bMute').textContent = bt; }
+  $('#bPause').classList.toggle('on', scene === 'pause'); $('#bMute').classList.toggle('on', muted || !!U.snd); { const bt = muted ? 'off' : 'on'; if ($('#bMute').dataset.st !== bt) { $('#bMute').dataset.st = bt; $('#bMute').innerHTML = vicon(muted ? 'spkoff' : 'spk'); $('#bMute').title = muted ? 'Dźwięk wyłączony (M: włącz)' : 'Dźwięk włączony (M: wycisz)'; } }
+  { const ht = U.htab || 'hint'; $('#hintPane').classList.toggle('hidden', ht !== 'hint'); $('#garPane').classList.toggle('hidden', ht !== 'gar'); document.querySelectorAll('#hintTabs [data-ht]').forEach(b => b.classList.toggle('on', b.dataset.ht === ht)); }
   $('#sndMenu').classList.toggle('hidden', !U.snd); $('#vMute').checked = muted;
   $('#buildMenu').classList.toggle('hidden', !U.menu); $('#bBuild').classList.toggle('on', !!U.menu || !!U.build);
   document.querySelectorAll('#buildMenu .grp').forEach(g => g.classList.toggle('open', U.grp === g.dataset.grp));
@@ -309,21 +319,19 @@ function drawPanel() {
   if (!ind || U.pending) { p.classList.add('hidden'); return; } // while picking a target the whole map stays clickable
   p.classList.remove('hidden');
   const d = ind.def, cap = d.warehouse ? whCap(ind) : storeCap(ind);
-  let h = `<div class="ph"><h3>${d.name}</h3><button class="mini x" id="pClose">Zamknij</button></div>`;
+  let h = `<div class="ph"><h3>${d.name}</h3><button class="mini x xbtn" id="pClose" title="Zamknij" aria-label="Zamknij">X</button></div>`;
   // What the yellow mark over the building means (the red one is the missing input, listed below).
   if (roadLeft(S, ind)) h += `<div class="warn o">Droga dojazdowa w budowie: jeszcze ${roadLeft(S, ind)} odc. Szybciej: dobuduj ją sam (Buduj → Infrastruktura → Droga, ${money(tune.road_cost)}/odc.).</div>`;
   if (ind.full) h += '<div class="warn o">Magazyn pełny: wywieź towar albo dokup pojazd</div>';
   if (d.settlement) h += townBlock(ind);
   else if (d.garage) {
     const sl = gSlots(ind), used = garageUsed(S, ind);
-    h += d.busOnly ? `<p>Zajezdnia ${(ind.w || 1) * (ind.h || 1) > 1 ? 'duża' : 'mała'}${ind.level ? ', ulepszona' : ''}: tu kupujesz autobusy. Wolne czekają tu, aż trasa je weźmie.</p>`
-      : '<p>Tu kupujesz ciężarówki i furgonetki (autobusy: w zajezdni). Wolne czekają w garażu, aż trasa je weźmie; z trasy wracają tutaj.</p>';
+    if (d.busOnly) h += `<p>Zajezdnia ${(ind.w || 1) * (ind.h || 1) > 1 ? 'duża' : 'mała'}${ind.level ? ', ulepszona' : ''}</p>`;
     const pk = (ind.att || []).filter(a => a.kind === 'park').length;
-    h += `<p>Miejsca: <b>${used}/${sl}</b> (wolne i w trasie)${pk ? ` · parkingi: ${pk} (+${pk * tune.park_slots})` : ''}${used >= sl ? ` · <b>pełny: ${d.busOnly ? 'ulepsz albo postaw kolejną' : 'dobuduj parking (Ulepsz) albo postaw kolejny garaż'}</b>` : ''}</p>`;
+    h += `<p>Miejsca: <b>${used}/${sl}</b>${pk ? ` · parkingi: ${pk}` : ''}${used >= sl ? ` · <b>pełny: ${d.busOnly ? 'ulepsz albo postaw kolejną' : 'dobuduj parking albo postaw kolejny garaż'}</b>` : ''}</p>`;
     const ks = garageKinds(ind);
-    h += ks.map(k => `<div class="stock">${vicon(k)} ${VEHICLE[k].name}: <b>${ind.fleet[k] || 0}</b> wolne${!vehOpen(S, k) ? ` <span class="dim">(${vehLock(S, k).split(': ')[1]})</span>` : ` · ${money(vcfg(k, 'cost'))}`}</div>`).join('');
-    h += d.busOnly ? '<p class="dim">Kliknij zajezdnię na mapie: Kup pojazd / Sprzedaj pojazd. Autobus wozi pracowników z centrum miasta lub osiedla do zakładów.</p>'
-      : '<p class="dim">Kliknij garaż na mapie: Kup pojazd / Sprzedaj pojazd. Otwarta skrzynia: drewno, deski, węgiel, ruda, kamień, piasek, zboże, żelazo, stal. Zamknięta: reszta. TIR wozi dwa razy tyle co ciężarówka.</p>';
+    h += ks.map(k => vehOpen(S, k) ? `<div class="stock">${vicon(k)} ${VEHICLE[k].name}: <b>${ind.fleet[k] || 0}</b> wolne · ${money(vcfg(k, 'cost'))}</div>`
+      : `<div class="stock locked" title="${vehLock(S, k)}">${vicon(k)} ${VEHICLE[k].name} ${vicon('lock')}</div>`).join('');
   } else if (d.warehouse) {
     const lv = d.silo ? ['1', '2: większy', '3: największy'][ind.level] : ['1: jeden towar', `2: ${tune.wh_slots} towary`, `3: ${tune.wh_slots} towary, ×3 miejsca`][ind.level];
     h += d.silo ? `<p>Silos na zboże, poziom ${lv}. Zwozisz tu zboże z farm, a stąd do młyna.</p>` : `<p>Poziom ${lv}. Zwozisz tu towar z zakładów, a stąd wozisz dalej.</p>`;
@@ -387,6 +395,12 @@ function drawPanel() {
   }
 }
 
+/** The Garaż tab of the ? box: what garages and depots are for. */
+const GARAGE_HELP = `<p><b>Garaż</b>: tu kupujesz ciężarówki, furgonetki i TIR-y. Wolne czekają w garażu, aż trasa je weźmie; z trasy wracają tutaj. Miejsca liczą wolne i te w trasie; parking 1×1 przy garażu (Ulepsz) dodaje 4.</p>
+<p>Kliknij garaż na mapie: Kup pojazd / Sprzedaj pojazd. Pojazd z kłódką odblokujesz w drzewku inwestycji.</p>
+<p><b>Skrzynie</b>: otwarta wozi drewno, deski, węgiel, rudę, kamień, piasek, zboże, żelazo i stal; zamknięta resztę. TIR wozi dwa razy tyle co ciężarówka.</p>
+<p><b>Zajezdnia autobusowa</b>: tylko autobusy, mała 2 (ulepszona 5), duża 7 (9). Autobus wozi pracowników z centrum miasta lub osiedla do zakładów.</p>
+<p><b>Debet</b>: możesz tworzyć nowe trasy i dawać na nie pojazdy, które już stoją w garażu; nowych pojazdów nie kupisz, dopóki nie spłacisz długu.</p>`;
 /** A town's mood as a face, no numbers: sad below 30, :/ below 50, :) below 75, :D from 75. */
 function moodFace(m, s = 18) {
   const [fill, mouth, title] = m < 30 ? ['#e9573f', '<path d="M5.5 13.2q3.5-3 7 0" stroke="#3a2a20" stroke-width="1.4" fill="none" stroke-linecap="round"/>', 'smutne']
@@ -524,7 +538,7 @@ function radialItems(ind, sub) {
   if (ups.length === 1 && !ups[0].place) {
     const up = ups[0], lock = up.tech && !S.tech[up.tech];
     items.push({ ic: 'up', label: 'Ulepsz: ' + up.name, note: lock ? 'odblokuj w drzewku' : money(up.cost), dis: lock || S.money < up.cost, act: () => { if (doUpgrade(ind, up.id)) U.radial = null; } });
-  } else if (ups.length) items.push({ ic: 'up', label: 'Ulepsz', note: ups.length + (ups.length === 1 ? ' opcja' : ups.length < 5 ? ' opcje' : ' opcji'), act: () => { U.radial.sub = 'up'; } });
+  } else if (ups.length) items.push({ ic: 'up', label: 'Ulepsz', note: '', act: () => { U.radial.sub = 'up'; } });
   const rs = S.routes.filter(r => r.from === ind || r.to === ind);
   if (rs.length) items.push({ ic: 'del', label: 'Usuń trasę', note: rs.length > 1 ? rs.length + ' trasy' : '', act: () => { if (rs.length === 1) delRoute(rs[0]); else U.radial.sub = 'del'; } });
   return items;

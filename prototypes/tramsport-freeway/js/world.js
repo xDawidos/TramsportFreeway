@@ -826,13 +826,13 @@ function canPlaceIn(S, type, x, z, w = 2, h = 2) {
     if (!inMap(S, x + dx, z + dz)) return { err: 'Za blisko krawędzi' };
     const i = (z + dz) * N + x + dx, core = dx >= 0 && dz >= 0 && dx < w && dz < h;
     if (S.occ[i]) return { err: 'Za blisko innego budynku' };
-    if (core && (S.road[i] || S.rail[i] || S.priv[i] || S.tile[i] === T_CLOUD)) return { err: 'Tu jest droga albo tor' };
+    if (core && (S.road[i] || S.plan[i] || S.rail[i] || S.priv[i] || S.tile[i] === T_CLOUD)) return { err: 'Tu jest droga albo tor' };
+    if (core && S.house[i]) return { err: 'Tu stoją domy: wybierz wolny plac' };
     if (core && isWater(S, i)) return { err: 'Tu jest woda' };
   }
   return { ok: true };
 }
 const canPlaceWarehouse = (S, x, z) => canPlaceIn(S, 'magazyn', x, z);
-/** Builds a garage or a warehouse in a town; houses on the plot make way. */
 /**
  * Where a bus depot goes at a hovered tile: a small one on the tile; a large one 2×1 or 1×2,
  * whichever way fits there (and touches a street, if one does). Returns {x, z, w, h} or {err}.
@@ -883,6 +883,7 @@ function buyFleet(S, g, kind) {
   if (!vehOpen(S, kind)) return { err: vehLock(S, kind) };
   if (!garageKinds(g).includes(kind)) return { err: kind === 'bus' ? 'Autobusy kupujesz w zajezdni autobusowej' : 'W zajezdni stoją tylko autobusy' };
   if (garageUsed(S, g) >= gSlots(g)) return { err: `${g.def.name} pełny (${gSlots(g)}/${gSlots(g)}): ${g.def.busOnly ? 'ulepsz ją albo postaw kolejną' : 'postaw kolejny garaż'}` };
+  if (S.money < 0) return { err: 'Debet: nie kupisz nowych pojazdów, dopóki nie spłacisz długu (wolne z garażu możesz dawać na trasy)' };
   if (S.money < cost) return { err: 'Potrzeba $' + cost };
   spend(S, cost, V.name); g.fleet[kind] = (g.fleet[kind] || 0) + 1; S.sfx.push('build'); return { ok: true };
 }
@@ -1034,7 +1035,7 @@ function createRoute(S, from, to, kind, via, wagons) {
     }
   }
   const nw = trainWagons(wagons), price = extra + (road ? 0 : trainCost(nw));
-  if (S.money < price) return { err: `Potrzeba $${Math.round(price)}` };
+  if (price > 0 && S.money < price) return { err: S.money < 0 ? 'Debet: tory i pociągi kupisz po spłacie' : `Potrzeba $${Math.round(price)}` }; // a road route costs nothing: it goes even in debt
   if (plan) {
     from.station = plan.sa; to.station = plan.sb;
     for (const t of plan.path) { S.rail[t] = 1; S.trees[t] = 0; }
@@ -1050,7 +1051,8 @@ function createRoute(S, from, to, kind, via, wagons) {
 
 /**
  * Puts one more vehicle on a route. A road vehicle comes out of the nearest garage holding one and
- * drives to the route's start; a train is bought. False when there is none idle or no money.
+ * drives to the route's start; a train is bought. False when there is none idle or no money. In debt a
+ * garage's idle vehicles still go out; buying (a train here, or in a garage) is refused.
  */
 function addVehicle(S, r, wagons) {
   let home = null, nw = 0;
