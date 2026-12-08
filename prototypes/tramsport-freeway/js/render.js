@@ -50,7 +50,7 @@ function makeLoad(c, len, wid) {
     case 'drewno': for (let k = 0; k < 3; k++) cyl(g, 0.045, 0.045, L, 6, k === 1 ? '#b07a45' : '#94643a', (k - 1) * 0.07, 0.05 + (k === 1 ? 0.06 : 0), 0, Math.PI / 2); break;
     case 'deski': for (let k = 0; k < 3; k++) box(g, W * 0.9, 0.025, L * (0.95 - k * 0.04), k % 2 ? '#f0cf92' : '#e2b874', 0, k * 0.03, 0); break;
     case 'meble': box(g, W * 0.8, 0.1, L * 0.4, '#b9824f', 0, 0, -L * 0.22); box(g, W * 0.6, 0.14, L * 0.35, '#d7a56f', 0, 0, L * 0.22); box(g, W * 0.6, 0.02, L * 0.35, '#f3e3c6', 0, 0.14, L * 0.22); break;
-    case 'wegiel': case 'ruda': case 'piasek': case 'zboze': case 'kamien': {
+    case 'wegiel': case 'ruda': case 'piasek': case 'zboze': case 'kamien': case 'glina': {
       const m = add(g, new THREE.DodecahedronGeometry(0.1, 0), col, 0, 0.04, 0); m.scale.set(W * 6.5, 0.7, L * 5.5);
       if (c === 'kamien') { box(g, 0.07, 0.06, 0.07, '#bdbcb4', 0.04, 0.06, L * 0.2); box(g, 0.06, 0.05, 0.06, '#8f8e87', -0.05, 0.06, -L * 0.15); }
       if (c === 'zboze') for (let k = -1; k <= 1; k++) cyl(g, 0.01, 0.01, 0.08, 4, '#d9b84a', k * 0.05, 0.1, k * 0.04);
@@ -65,6 +65,9 @@ function makeLoad(c, len, wid) {
     case 'stal': for (let k = 0; k < 2; k++) { box(g, 0.07, 0.012, L * 0.95, '#9fb2c4', (k - 0.5) * 0.09, 0, 0); box(g, 0.012, 0.05, L * 0.95, '#8aa0b5', (k - 0.5) * 0.09, 0.01, 0); box(g, 0.07, 0.012, L * 0.95, '#9fb2c4', (k - 0.5) * 0.09, 0.06, 0); } break;
     case 'papier': for (let k = 0; k < 2; k++) { cyl(g, 0.07, 0.07, W * 0.8, 10, '#f3f1ea', 0, 0.07, (k - 0.5) * L * 0.45, 0, Math.PI / 2); cyl(g, 0.02, 0.02, W * 0.82, 6, '#b9b3a6', 0, 0.07, (k - 0.5) * L * 0.45, 0, Math.PI / 2); } break;
     case 'ksiazki': for (let k = 0; k < 3; k++) box(g, W * 0.7, 0.05, L * 0.28, ['#8e6fb0', '#c96f63', '#5f9ea0'][k], 0, k * 0.05, (k - 1) * 0.02); break;
+    case 'wegiel_drz': for (let k = 0; k < 4; k++) { const m = add(g, new THREE.CapsuleGeometry(0.045, 0.05, 2, 6), '#5b4a40', (k % 2 - 0.5) * W * 0.5, 0.05, (Math.floor(k / 2) - 0.5) * L * 0.4, Math.PI / 2); m.scale.set(1, 1, 0.8); } break;
+    case 'cegla': for (let k = 0; k < 2; k++) { box(g, W * 0.4, 0.12, L * 0.38, '#b5523b', (k - 0.5) * W * 0.45, 0, -L * 0.2); box(g, W * 0.4, 0.12, L * 0.38, '#c4654b', (k - 0.5) * W * 0.45, 0, L * 0.2); } box(g, W * 0.9, 0.02, L * 0.9, '#a5835f', 0, -0.01, 0); break;
+    case 'prefabrykat': for (let k = 0; k < 2; k++) { box(g, 0.025, 0.2, L * 0.8, '#d9d4c9', (k - 0.5) * W * 0.4, 0, 0); box(g, 0.03, 0.07, 0.1, '#7cc3dd', (k - 0.5) * W * 0.4, 0.08, -L * 0.15); box(g, 0.03, 0.07, 0.1, '#7cc3dd', (k - 0.5) * W * 0.4, 0.08, L * 0.18); } break;
     case 'narzedzia': for (let k = 0; k < 2; k++) { box(g, W * 0.7, 0.09, L * 0.35, '#d9534f', 0, 0, (k - 0.5) * L * 0.45); box(g, W * 0.72, 0.015, 0.02, '#f6d7a6', 0, 0.05, (k - 0.5) * L * 0.45); } break;
   }
   return g;
@@ -358,6 +361,51 @@ function makeIndustry(type, upgraded) {
       }
       break;
     }
+    case 'weglarnia': { // charcoal kilns: brick domes with smoke, sacks and a woodpile
+      pad('#e2d9c8');
+      for (const [x, z] of [[-0.45, -0.35], [0.1, -0.4]]) { const d = add(g, new THREE.SphereGeometry(0.32, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#a5583f', x, 0.04, z); d.scale.set(1, 0.85, 1); cyl(g, 0.05, 0.05, 0.12, 6, '#5b4a40', x, 0.33, z); smoke.push(new THREE.Vector3(x, 0.42, z)); }
+      box(g, 0.5, 0.32, 0.35, '#efe3cf', 0.55, 0.04, -0.4); gable(g, 0.56, 0.2, 0.42, roof, 0.55, 0.36, -0.4);
+      for (let k = 0; k < 4; k++) { const m = add(g, new THREE.CapsuleGeometry(0.07, 0.08, 2, 6), '#4a3b33', 0.2 + (k % 2) * 0.17, 0.12, 0.35 + Math.floor(k / 2) * 0.2, Math.PI / 2); m.scale.set(1, 1, 0.8); }
+      for (let r = 0; r < 2; r++) for (let k = 0; k < 3 - r; k++) cyl(g, 0.06, 0.06, 0.5, 7, '#94643a', -0.65 + k * 0.13 + r * 0.065, 0.1 + r * 0.11, 0.45, Math.PI / 2);
+      break;
+    }
+    case 'glinianka': { // a clay pit: an orange hollow, a digger and clay heaps
+      pad('#d9c3a6');
+      cyl(g, 0.6, 0.48, 0.03, 12, '#b9693f', -0.2, 0.045, -0.15); cyl(g, 0.4, 0.3, 0.03, 10, '#a85a33', -0.2, 0.06, -0.15);
+      for (const [x, z, sc] of [[0.55, 0.45, 1], [0.25, 0.6, 0.8]]) { const m = add(g, new THREE.DodecahedronGeometry(0.2, 0), '#c4774f', x, 0.1, z); m.scale.set(sc, 0.6 * sc, sc); }
+      box(g, 0.3, 0.16, 0.22, '#f2c14e', 0.45, 0.06, -0.45); box(g, 0.14, 0.14, 0.14, '#f2c14e', 0.38, 0.22, -0.45); box(g, 0.32, 0.05, 0.24, '#3d3a3a', 0.45, 0.04, -0.45);
+      add(g, new THREE.BoxGeometry(0.42, 0.04, 0.04), '#e0a83a', 0.2, 0.35, -0.45, 0, 0, 0.5); box(g, 0.1, 0.08, 0.12, '#8a817a', 0.0, 0.2, -0.45);
+      break;
+    }
+    case 'ceglarnia': { // a brick works: a long kiln hall, a tall square stack, pallets of bricks
+      pad();
+      box(g, 1.3, 0.4, 0.6, '#c4654b', -0.1, 0.04, -0.4); gable(g, 1.38, 0.24, 0.68, '#8c4a3a', -0.1, 0.44, -0.4);
+      for (let k = 0; k < 5; k++) box(g, 0.12, 0.14, 0.02, '#3d3a3a', -0.6 + k * 0.25, 0.08, -0.09);
+      box(g, 0.18, 1.0, 0.18, '#b5523b', 0.7, 0.04, -0.55); box(g, 0.22, 0.05, 0.22, '#8c4a3a', 0.7, 1.04, -0.55); smoke.push(new THREE.Vector3(0.7, 1.15, -0.55));
+      for (const [x, z] of [[-0.5, 0.4], [-0.15, 0.4], [0.2, 0.45]]) { box(g, 0.28, 0.04, 0.28, '#a5835f', x, 0.04, z); box(g, 0.24, 0.16, 0.24, '#b5523b', x, 0.08, z); box(g, 0.24, 0.012, 0.24, '#d98a6c', x, 0.17, z); }
+      break;
+    }
+    case 'prefabrykaty': { // a concrete panel works: a big hall, a gantry crane, panels stood on racks
+      pad('#e4e1da');
+      box(g, 1.2, 0.55, 0.75, '#e9e6df', -0.25, 0.04, -0.35); box(g, 1.24, 0.06, 0.79, roof, -0.25, 0.59, -0.35);
+      for (let k = 0; k < 3; k++) box(g, 0.25, 0.3, 0.02, '#9fb2c4', -0.6 + k * 0.35, 0.12, 0.035);
+      for (const x of [0.45, 0.85]) for (const z of [-0.6, 0.6]) box(g, 0.04, 0.75, 0.04, '#e0a83a', x, 0.04, z);
+      box(g, 0.48, 0.05, 0.05, '#e0a83a', 0.65, 0.79, -0.6); box(g, 0.48, 0.05, 0.05, '#e0a83a', 0.65, 0.79, 0.6); box(g, 0.06, 0.06, 1.26, '#e0a83a', 0.65, 0.82, 0);
+      for (let k = 0; k < 3; k++) { box(g, 0.03, 0.34, 0.42, '#d9d4c9', 0.5 + k * 0.12, 0.04, 0.3); box(g, 0.035, 0.1, 0.12, '#7cc3dd', 0.5 + k * 0.12, 0.2, 0.3); }
+      box(g, 0.32, 0.05, 0.32, '#b5523b', -0.6, 0.04, 0.45); box(g, 0.28, 0.14, 0.28, '#c4654b', -0.6, 0.09, 0.45);
+      break;
+    }
+    case 'silos': { // grain silos: 1 bin, then 2, then a leg and a spout that fill trucks on their own
+      const lv = +upgraded || 0;
+      pad('#e8e0cc');
+      const bin = (x, z, h = 1.0) => { cyl(g, 0.3, 0.3, h, 14, '#e6e2d8', x, 0.04 + h / 2, z); cone(g, 0.32, 0.26, 14, roof, x, 0.04 + h, z); for (let k = 1; k < 4; k++) cyl(g, 0.305, 0.305, 0.02, 14, '#c9c3b5', x, 0.04 + k * h / 4, z); };
+      bin(-0.4, -0.35);
+      if (lv >= 1) bin(0.25, -0.4, 1.15);
+      box(g, 0.45, 0.28, 0.35, '#efe3cf', 0.45, 0.04, 0.4); gable(g, 0.5, 0.16, 0.4, roof, 0.45, 0.32, 0.4);
+      if (lv >= 2) { box(g, 0.12, 1.5, 0.12, '#c98b4e', -0.05, 0.04, 0.05); add(g, new THREE.BoxGeometry(0.6, 0.04, 0.04), '#7d8794', -0.25, 1.35, -0.15, 0, 0.6, 0.4); cyl(g, 0.04, 0.02, 0.3, 6, '#7d8794', 0.15, 0.45, 0.25); }
+      const m = add(g, new THREE.DodecahedronGeometry(0.14, 0), '#e9cf62', -0.55, 0.08, 0.45); m.scale.set(1.2, 0.6, 1);
+      break;
+    }
     case 'osiedle': {
       pad('#ece3d2');
       box(g, 1.3, 0.03, 0.5, '#9a958c', 0, 0.04, 0.55); // the bus bay
@@ -430,7 +478,7 @@ function resetRender(S) {
   R.view.zoom = Math.max(10, Math.min(22, spread * 1.0 + 4));
   updateCamera(); panBy(Math.min(180, R.canvasW * 0.14), -20); // centre it in the space the left cards leave free
   R.ground = R.roads = R.rails = R.treeMeshes = R.houseMeshes = null;
-  R.cloudMeshes = null; buildClouds(S); S.dirty.land = true;
+  R.cloudMeshes = null; buildClouds(S); S.dirty.land = true; R.ctrlG = null;
   for (const k in S.dirty) S.dirty[k] = true;
 }
 
@@ -541,6 +589,17 @@ function buildRoads(S) {
     }
     if (roadDegree(S, i) <= 1) piece(x + 0.12, z + 0.12, x + 0.88, z + 0.88, edge, y - 0.004);
   }
+  // Roads the game is still building: a pegged-out strip of earth.
+  for (let i = 0; i < N * N; i++) {
+    if (!S.plan[i]) continue; const x = i % N, z = (i / N) | 0;
+    piece(x + 0.2, z + 0.2, x + 0.8, z + 0.8, '#d8c3a0', 0.012);
+    for (const [dx, dz] of DIRS) {
+      const n = (z + dz) * N + x + dx; if (!inMap(S, x + dx, z + dz) || !(S.plan[n] || S.road[n])) continue;
+      if (dx === 1) piece(x + 0.8, z + 0.2, x + 1, z + 0.8, '#d8c3a0', 0.012); if (dx === -1) piece(x, z + 0.2, x + 0.2, z + 0.8, '#d8c3a0', 0.012);
+      if (dz === 1) piece(x + 0.2, z + 0.8, x + 0.8, z + 1, '#d8c3a0', 0.012); if (dz === -1) piece(x + 0.2, z, x + 0.8, z + 0.2, '#d8c3a0', 0.012);
+    }
+    for (const [px, pz] of [[0.18, 0.18], [0.82, 0.82]]) piece(x + px - 0.02, z + pz - 0.02, x + px + 0.02, z + pz + 0.02, '#e9573f', 0.09);
+  }
   R.roads = m.mesh(); R.groups.world.add(R.roads);
 }
 function buildRails(S) {
@@ -608,7 +667,7 @@ function buildHouses(S) {
 
 function syncIndustries(S) {
   for (const ind of S.industries) {
-    const key = ind.id + (ind.upgraded ? 'u' : '') + (ind.station >= 0 ? 's' + ind.station : '');
+    const key = ind.id + (ind.upgraded ? 'u' + ind.upgraded : '') + (ind.station >= 0 ? 's' + ind.station : '');
     const old = R.indMeshes.get(ind.id);
     if (old && old.key === key) continue;
     if (old) { R.groups.inds.remove(old.group); if (old.st) R.groups.inds.remove(old.st); }
@@ -764,8 +823,56 @@ function syncFrames(list) {
   list.forEach((f, k) => {
     let m = R.frames[k];
     if (!m || m.userData.color !== f.color) { if (m) R.groups.ui.remove(m); m = frameMesh(f.color); m.userData.color = f.color; R.groups.ui.add(m); R.frames[k] = m; }
-    m.position.set(f.ind.x + 1, 0, f.ind.z + 1); const s = 1 + Math.sin(performance.now() / 250) * 0.03 * (f.pulse ? 1 : 0); m.scale.set(s, 1, s);
+    const sz = f.size || 1, s = (1 + Math.sin(performance.now() / 250) * 0.03 * (f.pulse ? 1 : 0)) * sz;
+    m.position.set(f.ind.x + sz, 0, f.ind.z + sz); m.scale.set(s, 1, s);
   });
+}
+
+// ---- Roadworks, road building, traffic lights and roundabouts ----------------------------------------------
+/** A barrier with cones and a little digger: roadworks, or the piece of road being laid now. */
+function makeWorks(building) {
+  const g = new THREE.Group();
+  for (const [x, z, ry] of [[0, -0.36, 0], [0, 0.36, 0]]) { box(g, 0.6, 0.05, 0.05, '#ffffff', x, 0.14, z, ry); for (let k = 0; k < 3; k++) box(g, 0.1, 0.05, 0.055, '#e9573f', -0.2 + k * 0.2, 0.14, z, ry); for (const s of [-0.28, 0.28]) box(g, 0.03, 0.16, 0.03, '#6f7278', s, 0, z); }
+  for (const [x, z] of [[-0.3, 0], [0.3, 0.05]]) { cone(g, 0.05, 0.14, 8, '#f08a5d', x, 0, z); cyl(g, 0.051, 0.051, 0.025, 8, '#ffffff', x, 0.07, z); }
+  if (building) { box(g, 0.22, 0.1, 0.16, '#f2c14e', 0, 0.03, 0); cyl(g, 0.06, 0.06, 0.2, 10, '#6f7278', 0.13, 0.06, 0, Math.PI / 2); box(g, 0.1, 0.1, 0.12, '#f2c14e', -0.05, 0.13, 0); }
+  else { box(g, 0.24, 0.1, 0.16, '#f2c14e', 0, 0.03, 0); add(g, new THREE.BoxGeometry(0.3, 0.035, 0.035), '#e0a83a', 0.14, 0.22, 0, 0, 0, 0.6); box(g, 0.08, 0.06, 0.1, '#6f7278', 0.27, 0.1, 0); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+const LAMP = { red: new THREE.MeshBasicMaterial({ color: '#e9573f' }), green: new THREE.MeshBasicMaterial({ color: '#5fd16a' }) };
+/** Traffic light: four poles, one at each way in, the lamp lit for the way that may go. */
+function makeLight() {
+  const g = new THREE.Group(), lamps = [];
+  for (const [x, z, axis] of [[-0.42, 0.42, 0], [0.42, -0.42, 0], [-0.42, -0.42, 1], [0.42, 0.42, 1]]) {
+    box(g, 0.035, 0.34, 0.035, '#4a4f57', x, 0, z); box(g, 0.12, 0.16, 0.12, '#3d3a3a', x, 0.32, z);
+    const l = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), LAMP.red); l.position.set(x, 0.4, z); g.add(l); lamps.push({ m: l, axis });
+  }
+  return { group: g, lamps };
+}
+/** Roundabout: a green island with a kerb in the middle of the crossing. */
+function makeRoundabout() {
+  const g = new THREE.Group();
+  cyl(g, 0.2, 0.2, 0.05, 20, '#f3efe6', 0, 0.05, 0); cyl(g, 0.17, 0.17, 0.06, 20, '#9fcf7a', 0, 0.06, 0);
+  cone(g, 0.08, 0.2, 6, '#6fa364', 0, 0.09, 0);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.33, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fbf8f1' })); ring.position.y = 0.03; g.add(ring);
+  return g;
+}
+function syncCtrl(S) {
+  if (!R.ctrlG) { R.ctrlG = new THREE.Group(); R.groups.world.add(R.ctrlG); R.lights = []; R.ctrlSig = ''; }
+  if (R.ctrlG.parent !== R.groups.world) R.groups.world.add(R.ctrlG);
+  const N = S.N, fronts = buildFronts(S);
+  const sig = S.works.map(w => w.tile).join(',') + '|' + fronts.join(',') + '|' + [...S.ctrl].map(([t, c]) => t + c.kind).join(',');
+  if (sig !== R.ctrlSig) {
+    R.ctrlSig = sig; while (R.ctrlG.children.length) R.ctrlG.remove(R.ctrlG.children[0]); R.lights = [];
+    const at = (o, t) => { o.position.set(t % N + 0.5, 0, ((t / N) | 0) + 0.5); R.ctrlG.add(o); return o; };
+    for (const w of S.works) { const o = at(makeWorks(false), w.tile); if (S.road[w.tile + 1] || S.road[w.tile - 1]) o.rotation.y = Math.PI / 2; }
+    for (const t of fronts) at(makeWorks(true), t);
+    for (const [t, c] of S.ctrl) {
+      if (c.kind === 'round') at(makeRoundabout(), t);
+      else { const L = makeLight(); at(L.group, t); R.lights.push({ L, c }); }
+    }
+  }
+  for (const { L, c } of R.lights) for (const l of L.lamps) l.m.material = l.axis === c.phase ? LAMP.green : LAMP.red;
 }
 
 /** Draws the world. */
@@ -777,7 +884,7 @@ function render3D(S, dtReal) {
   if (S.dirty.trees) { buildTrees(S); S.dirty.trees = false; }
   if (S.dirty.houses) { buildHouses(S); S.dirty.houses = false; }
   if (S.dirty.inds) { syncIndustries(S); S.dirty.inds = false; }
-  syncVehicles(S); stepSmoke(S, dtReal); applyLight(S); updateCamera();
+  syncCtrl(S); syncVehicles(S); stepSmoke(S, dtReal); applyLight(S); updateCamera();
   const bob = Math.sin(performance.now() / 2200) * 0.04;
   if (R.cloudMeshes) R.cloudMeshes[0].position.y = bob; R.cloudFloor.position.y = -1.35 - bob;
   R.renderer.render(R.scene, R.camera);
@@ -836,7 +943,12 @@ function buildFigures() {
     m.group.position.set(x, 0, z); scene.add(m.group); labels.push({ text: t === 'ruda' ? 'Kopalnia rudy + zsyp' : INDUSTRY[t].name.replace(' (miasto)', ''), x, y: 0, z: z + 1.15 });
   });
   const vk = ['truck', 'truckc', 'bigtruck', 'bigtruckc', 'van', 'bus', 'train', 'wagon', 'car'], vn = { truck: 'Otwarta', truckc: 'Zamknięta', bigtruckc: 'Duża zamknięta', bigtruck: 'Duża otwarta', van: 'Furgonetka', bus: 'Autobus', train: 'Lokomotywa', wagon: 'Wagon', car: 'Auto osobowe' };
-  const VZ = Math.ceil(types.length / cols) * 3.2;
+  const VZ = Math.ceil((types.length + 3) / cols) * 3.2;
+  [['Roboty drogowe', makeWorks(false)], ['Światła', makeLight().group], ['Rondo', makeRoundabout()]].forEach(([text, g2], j) => {
+    const k = types.length + j, x = (k % cols) * 2.95, z = Math.floor(k / cols) * 3.2;
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(1, 0.03, 1), mat('#d6d2ca')); pad.position.set(x, 0.015, z); scene.add(pad);
+    g2.scale.setScalar(1.8); g2.position.set(x, 0, z); scene.add(g2); labels.push({ text, x, y: 0, z: z + 1.15 });
+  });
   vk.forEach((k, j) => {
     const m = makeVehicle(k); m.group.scale.setScalar(2.2); m.group.rotation.y = Math.PI / 2;
     const x = j * 2.6, z = VZ; m.group.position.set(x, 0, z); scene.add(m.group);

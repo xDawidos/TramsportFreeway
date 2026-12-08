@@ -13,6 +13,7 @@ gra transportowa z rzutem izometertyecznym gdzie trzeba przewozić surowce do lo
 After play: usuń info o godzinie szczytu i postępie korka. Zamiast wody i wyspy stwórz chmury. Wraz z postępem i pojawianiem się nowych placówek twórz wokół nich domy, aby też tworzyć transport ludzi. Miasta też mogą się powiększać. Pojawianie się punktów- tartaków, magazynów i innych przedsiębiorstw, dróg i domów ma być generowane losowo co grę. Z czasem ma pojawiać się więcej niż jedno źródło i przedsiębiorstwo a mapa ma się rozrastać.
 After play: dodaj magazyn nie jako ulepszenie a jako budynek do postawienia w mieście i potem jego ulepszenia. Na początek składuje tylko jeden towar. Drugie ulepszenie to automatyczne tworzenie tras i ściąganie surowców w okreslonym obszarze. Dodaj też nowy sposób tworzenia tras. Klikając na budenk otwiera się okrągłe pole wyboru z opcjami stwórz trasę, ulepsz (usuń trase jak już istnieje taka trasa).
 After play: dodaj to, że gracz kupuje garaż i z menu garażu kupuje ciężarówki. Ciężarówki dzielą się na typ otwarta i zamknięta skrzynia. Rozbij też pozostałe łańcuchy w ulepszeniach na oddzielne etapy gdzie początkowy jest najtańszy a ostatni najdroższy. Dodaj też nowy łańcuch papierownie -> książkarnia -> biblioteka
+After play: W wersji 4 dodaj możliwość budowania dróg dla gracza - każdy odcinek drogi kosztuje 100$. Dodaj węgiel drzewny obok węgla jako alternatywa. Dodaj ceglarnie i glinianke. Glina + węgiel/w. drzewny = cegła. cegła + okno = prefabrykat (fabryka). Dodaj silosy dla zboża jako wariacja magazynu. Dodaj aby w mieście pojawiały się roboty drogowe zmuszajace do objazdów oraz wolniejsze tworzenie się dróg generowanych automatycznie. Pojawiają się pojedyńczo w zaplanowanej lini budowa każdego trwa 10 sekund gry. Roboty drogowe w mieście trwają od 5 do 20 sekund. Dodaj też dla dla miasta tworzenie świateł na najbardziej zakorkowanych skrzyżowaniach i ronda dla graczy - rondo kosztuje 500
 
 **Pitch:** Budujesz firmę transportową na losowej, izometrycznej wyspie — wyznaczasz trasy ciężarówek i pociągów między kopalniami, lasami i przetwórniami, a miasto wokół rośnie, korkuje się w godzinach szczytu i zmusza cię do poprawiania sieci.
 
@@ -59,14 +60,18 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - [x] Trasy od-do: klik na budynek otwiera okrągłe menu (stwórz trasę → pojazd, ulepsz, usuń trasę), potem klik na cel; pojazd szuka drogi po sieci ulic
 - [x] Widoczny ładunek na pojazdach, stany magazynów nad budynkami, ikony braku wejścia / pełnego wyjścia
 - [x] Zegar i dni; auta mieszkańców jeżdżą dom↔praca, więcej rano i po południu, i tworzą korki (bez plakietki szczytu i licznika korków na ekranie)
-- [x] Rozrost miasta: nowe domy i ulice dobudowują się z czasem
+- [x] Rozrost miasta: nowe domy i ulice dobudowują się z czasem; drogi, które wytycza gra (nowe ulice, dojazdy do zakładów), powstają po jednym odcinku, każdy 10 sekund gry, a widać wytyczony pas ziemi i plac budowy
+- [x] Budowa dróg przez gracza: przycisk Droga, przeciągasz po mapie, każdy odcinek $100; wytyczony odcinek gry kończysz od razu
+- [x] Roboty drogowe w miastach i osiedlach: zamykają odcinek na 5–20 sekund gry, pojazdy szukają objazdu albo zawracają
+- [x] Światła: miasto stawia je samo na skrzyżowaniu, gdzie najdłużej się czekało; zielone na zmianę dla każdego kierunku. Rondo gracza ($500) na skrzyżowaniu wpuszcza więcej pojazdów naraz i bez czekania na zielone
+- [x] Silos na zboże: wariant magazynu stawiany w mieście (po Żywności I); ulepszenia: większy silos, potem własne trasy z farm
 - [x] Magazyn: budynek stawiany w mieście lub osiedlu (przycisk na dole); poziom 1 trzyma jeden towar, ulepszenie 1 — kilka towarów i więcej miejsca, ulepszenie 2 — sam zakłada trasy ciężarówek i ściąga towary z okolicy (krąg na mapie); dostawa do magazynu płaci 30%, resztę odbiorca
-- [x] Drzewko inwestycji: 20 węzłów, każdy łańcuch rozbity na etapy (Żywność I–II, Cement I–II, Szkło I–III, Stal I–III, Papier I–III), pierwszy etap najtańszy, ostatni najdroższy; plus magazyn, autobus pracowniczy, duże ciężarówki (otwarta i zamknięta), furgonetka, kolej
+- [x] Drzewko inwestycji: 23 węzły, każdy łańcuch rozbity na etapy (Żywność I–II, Cement I–II, Szkło I–III, Stal I–III, Papier I–III, Cegła I–II) i węgiel drzewny, pierwszy etap najtańszy, ostatni najdroższy; plus magazyn, autobus pracowniczy, duże ciężarówki (otwarta i zamknięta), furgonetka, kolej
 - [x] Kolej: stawiasz dwie stacje, tory kładą się same (koszt za kafel), pociąg wozi dużo naraz; na przejazdach auta czekają
 - [x] Pieniądze: przychód i koszty na ekranie ze źródłami, +$ unosi się z miejsca dostawy, podsumowanie dnia
 - [x] Cele: bliski / dzienny / główny zawsze na ekranie, „dzwonek” po ukończeniu
 
-Łańcuchy (5 twoich + 4 nowe, zazębione):
+Łańcuchy (5 twoich + 6 nowych, zazębione):
 1. Drewno: Las → Tartak (deski) → Miasto; później deski → Meblarnia (meble) → Miasto
 2. Węgiel: Kopalnia węgla → Elektrownia (prąd = stały dochód)
 3. Stal: Kopalnia rudy → Zsyp rudy → Huta (ruda + węgiel → żelazo) → Stalownia (stal)
@@ -75,6 +80,8 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 6. Nowy — Cement: Kamieniołom → Cementownia (kamień + węgiel → cement) → Sklep budowlany (dostawy dobudowują miastu dzielnice)
 7. Nowy — Szkło i okna: Piaskownia → Huta szkła (piasek + węgiel → szkło) → Stolarnia okien (szkło + deski → okna) → Sklep budowlany
 8. Nowy — Papier: Las → Papiernia (drewno → papier) → Książkarnia (2 papier → książki) → Biblioteka w mieście (płaci za książki więcej) lub papier na Rynek
+9. Nowy — Węgiel drzewny: Las → Węglarnia (drewno → węgiel drzewny) → Rynek; zastępuje węgiel w elektrowni, hutach, cementowni i ceglarni, a drewno w piekarni
+10. Nowy — Cegła: Glinianka → Ceglarnia (glina + węgiel lub węgiel drzewny → cegła) → Sklep budowlany; potem Fabryka prefabrykatów (2 cegły + okno → prefabrykat) → Sklep budowlany
 
 ## Your systems
 - trasy od-do po losowych drogach — in the slice
@@ -91,14 +98,16 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - garaż z kupnem ciężarówek, skrzynia otwarta i zamknięta — in the slice
 - etapy łańcuchów w drzewku i łańcuch papieru (papiernia → książkarnia → biblioteka) — in the slice
 - kolej — in the slice
-- łańcuchy coraz bardziej zaawansowane (8 łańcuchów) — in the slice
+- budowa dróg przez gracza, rondo, światła na zakorkowanych skrzyżowaniach — in the slice
+- roboty drogowe z objazdami i drogi gry budowane odcinek po odcinku — in the slice
+- węgiel drzewny, cegła i prefabrykaty, silos na zboże — in the slice
+- łańcuchy coraz bardziej zaawansowane (10 łańcuchów) — in the slice
 - przegrana — later
 
 ## Out of scope
 - Transport wodny i lotniczy: add it as a feature
 - Przegrana / bankructwo: change it after play
 - Zapis gry między sesjami: change it after play *(guessed)*
-- Ręczne budowanie dróg przez gracza: change it after play *(guessed)*
 
 ## Build order
 1. Wycinek: wyspa + miasto z ruchem i szczytami + łańcuch drewna z trasami od-do + pieniądze i cel.

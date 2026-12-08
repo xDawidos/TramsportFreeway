@@ -25,46 +25,56 @@ const CARGO = {
   okna:      { name: 'Okna',      price: 165, color: '#7cc3dd', box: 'closed' },
   papier:    { name: 'Papier',    price: 30,  color: '#f3f1ea', box: 'closed' },
   ksiazki:   { name: 'Książki',   price: 120, color: '#8e6fb0', box: 'closed' },
+  wegiel_drz:{ name: 'Węgiel drzewny', price: 18, color: '#4a3b33', box: 'closed' },
+  glina:     { name: 'Glina',     price: 10,  color: '#c4774f', box: 'open' },
+  cegla:     { name: 'Cegła',     price: 40,  color: '#b5523b', box: 'open' },
+  prefabrykat:{ name: 'Prefabrykaty', price: 380, color: '#d9d4c9', box: 'open' },
   workers:   { name: 'Pracownicy',price: 3,   color: '#f2a65a' },
 };
 
 /**
  * Industry types. out: what it makes; inputs: what one unit of output takes (all needed);
+ * alt: an input that can stand in for another (charcoal for coal);
  * rate: units of output per game hour; accepts: cargo taken in. boost: an input that only speeds
  * production. sink: takes cargo and pays, makes nothing. roof: the colour that tells it apart.
  */
 const INDUSTRY = {
-  rynek:      { name: 'Rynek (miasto)', sink: true, settlement: true, accepts: ['deski', 'meble', 'chleb', 'maka', 'papier', 'ksiazki'], roof: '#e98a6b' },
+  rynek:      { name: 'Rynek (miasto)', sink: true, settlement: true, accepts: ['deski', 'meble', 'chleb', 'maka', 'papier', 'ksiazki', 'wegiel_drz'], roof: '#e98a6b' },
   las:        { name: 'Las',          out: 'drewno', rate: 7, roof: '#7fa25a', primary: true },
   tartak:     { name: 'Tartak',       out: 'deski', inputs: { drewno: 1 }, rate: 8, roof: '#e5b45e' },
   meblarnia:  { name: 'Meblarnia',    out: 'meble', inputs: { deski: 2 }, rate: 3, boost: 'narzedzia', roof: '#c5926a' },
   kopalnia:   { name: 'Kopalnia węgla', out: 'wegiel', rate: 9, roof: '#5a5d6a', primary: true },
-  elektrownia:{ name: 'Elektrownia',  sink: true, accepts: ['wegiel'], roof: '#6b6f7c' },
+  elektrownia:{ name: 'Elektrownia',  sink: true, accepts: ['wegiel', 'wegiel_drz'], roof: '#6b6f7c' },
   ruda:       { name: 'Kopalnia rudy', out: 'ruda', rate: 7, roof: '#b86a4e', primary: true },
-  huta:       { name: 'Huta żelaza',  out: 'zelazo', inputs: { ruda: 1, wegiel: 1 }, rate: 6, roof: '#c65f4a' },
+  huta:       { name: 'Huta żelaza',  out: 'zelazo', inputs: { ruda: 1, wegiel: 1 }, alt: { wegiel: 'wegiel_drz' }, rate: 6, roof: '#c65f4a' },
   stalownia:  { name: 'Stalownia',    out: 'stal', inputs: { zelazo: 1 }, rate: 5, roof: '#7f93a8' },
   narzedziownia:{ name: 'Narzędziownia', out: 'narzedzia', inputs: { stal: 1 }, rate: 3, roof: '#d4675f' },
-  sklep:      { name: 'Sklep budowlany', sink: true, civic: true, accepts: ['narzedzia', 'cement', 'okna', 'kamien', 'piasek', 'zelazo', 'stal', 'szklo'], roof: '#6aa6c9' },
+  sklep:      { name: 'Sklep budowlany', sink: true, civic: true, accepts: ['narzedzia', 'cement', 'okna', 'kamien', 'piasek', 'zelazo', 'stal', 'szklo', 'cegla', 'prefabrykat'], roof: '#6aa6c9' },
   farma:      { name: 'Farma',        out: 'zboze', rate: 9, roof: '#d98868', primary: true },
   mlyn:       { name: 'Młyn',         out: 'maka', inputs: { zboze: 1 }, rate: 8, roof: '#f1e4c3' },
-  piekarnia:  { name: 'Piekarnia',    out: 'chleb', inputs: { maka: 1, drewno: 1 }, rate: 6, roof: '#d7a26c' },
+  piekarnia:  { name: 'Piekarnia',    out: 'chleb', inputs: { maka: 1, drewno: 1 }, alt: { drewno: 'wegiel_drz' }, rate: 6, roof: '#d7a26c' },
   kamieniolom:{ name: 'Kamieniołom',  out: 'kamien', rate: 8, roof: '#9c9a92', primary: true },
-  cementownia:{ name: 'Cementownia',  out: 'cement', inputs: { kamien: 1, wegiel: 1 }, rate: 5, roof: '#d8d2c4' },
+  cementownia:{ name: 'Cementownia',  out: 'cement', inputs: { kamien: 1, wegiel: 1 }, alt: { wegiel: 'wegiel_drz' }, rate: 5, roof: '#d8d2c4' },
   piaskownia: { name: 'Piaskownia',   out: 'piasek', rate: 10, roof: '#e3c98a', primary: true },
-  hutaszkla:  { name: 'Huta szkła',   out: 'szklo', inputs: { piasek: 1, wegiel: 1 }, rate: 5, roof: '#8fcfe0' },
+  hutaszkla:  { name: 'Huta szkła',   out: 'szklo', inputs: { piasek: 1, wegiel: 1 }, alt: { wegiel: 'wegiel_drz' }, rate: 5, roof: '#8fcfe0' },
   okna:       { name: 'Stolarnia okien', out: 'okna', inputs: { szklo: 1, deski: 1 }, rate: 3, roof: '#5fb3cf' },
   papiernia:  { name: 'Papiernia',    out: 'papier', inputs: { drewno: 1 }, rate: 6, roof: '#9cb7c9' },
   ksiazkarnia:{ name: 'Książkarnia',  out: 'ksiazki', inputs: { papier: 2 }, rate: 3, roof: '#8e6fb0' },
   biblioteka: { name: 'Biblioteka',   sink: true, civic: true, accepts: ['ksiazki'], payMult: 1.5, roof: '#b46a8c' },
+  weglarnia:  { name: 'Węglarnia',    out: 'wegiel_drz', inputs: { drewno: 1 }, rate: 6, roof: '#5b4a40' },
+  glinianka:  { name: 'Glinianka',    out: 'glina', rate: 9, roof: '#c4774f', primary: true },
+  ceglarnia:  { name: 'Ceglarnia',    out: 'cegla', inputs: { glina: 1, wegiel: 1 }, alt: { wegiel: 'wegiel_drz' }, rate: 6, roof: '#b5523b' },
+  prefabrykaty:{ name: 'Fabryka prefabrykatów', out: 'prefabrykat', inputs: { cegla: 2, okna: 1 }, rate: 2, roof: '#8c9aa3' },
   garaz:      { name: 'Garaż',        garage: true, accepts: [], roof: '#6f8fa8' },
   magazyn:    { name: 'Magazyn',      warehouse: true, accepts: [], roof: '#c98b4e' },
+  silos:      { name: 'Silos',        warehouse: true, silo: true, accepts: [], roof: '#d9c27a' },
   osiedle:    { name: 'Osiedle',      sink: true, settlement: true, accepts: ['chleb', 'meble'], roof: '#e0a35c' },
   stacja:     { name: 'Stacja',       station: true, roof: '#8d6e5a' },
 };
-// What each industry accepts: its recipe's inputs and its boost.
+// What each industry accepts: its recipe's inputs, their stand-ins and its boost.
 for (const k in INDUSTRY) {
   const d = INDUSTRY[k];
-  if (!d.accepts) d.accepts = Object.keys(d.inputs || {}).concat(d.boost ? [d.boost] : []);
+  if (!d.accepts) d.accepts = Object.keys(d.inputs || {}).concat(Object.values(d.alt || {}), d.boost ? [d.boost] : []);
 }
 
 /**
@@ -112,7 +122,7 @@ const TECH = [
     desc: 'Stalownia → Narzędziownia → Meblarnia (+50%) lub Sklep. Odblokowuje furgonetkę.', spawn: ['narzedziownia'] },
   // Food
   { id: 'zywnosc',  name: 'Żywność I: farma i młyn', cost: 3500, req: ['drewno'],    col: 1, row: 2,
-    desc: 'Farma → Młyn (zboże → mąka) → Miasto.', spawn: ['farma', 'mlyn'] },
+    desc: 'Farma → Młyn (zboże → mąka) → Miasto. Odblokowuje silos na zboże (budowa w mieście).', spawn: ['farma', 'mlyn'] },
   { id: 'piekarnia',name: 'Żywność II: piekarnia', cost: 7000, req: ['zywnosc'],    col: 2, row: 2,
     desc: 'Młyn → Piekarnia (mąka + drewno na opał) → Miasto. Chleb przyspiesza rozrost.', spawn: ['piekarnia'] },
   // Building materials
@@ -126,6 +136,13 @@ const TECH = [
     desc: 'Piaskownia → Huta szkła (piasek + węgiel → szkło) → Sklep budowlany.', spawn: ['hutaszkla'] },
   { id: 'okna',     name: 'Szkło III: okna',   cost: 26000, req: ['hutaszkla'],      col: 5, row: 3,
     desc: 'Huta szkła → Stolarnia okien (szkło + deski → okna) → Sklep budowlany.', spawn: ['okna'] },
+  // Charcoal and bricks
+  { id: 'weglarnia', name: 'Węgiel drzewny', cost: 4500, req: ['drewno'],         col: 1, row: 3,
+    desc: 'Las → Węglarnia (drewno → węgiel drzewny) → Rynek. Zastępuje węgiel w elektrowni, hutach i ceglarni, drewno w piekarni.', spawn: ['weglarnia'] },
+  { id: 'cegla',    name: 'Cegła I: ceglarnia', cost: 9000, req: ['weglarnia'],    col: 2, row: 3,
+    desc: 'Glinianka → Ceglarnia (glina + węgiel lub węgiel drzewny → cegła) → Sklep budowlany.', spawn: ['glinianka', 'ceglarnia', 'sklep'] },
+  { id: 'prefab',   name: 'Cegła II: prefabrykaty', cost: 36000, req: ['cegla', 'okna'], col: 6, row: 4,
+    desc: 'Ceglarnia + Stolarnia okien → Fabryka prefabrykatów (2 cegły + okno) → Sklep budowlany.', spawn: ['prefabrykaty'] },
   // Paper
   { id: 'papier',   name: 'Papier I: papiernia', cost: 5000, req: ['drewno'],       col: 1, row: 4,
     desc: 'Las → Papiernia (drewno → papier) → Miasto.', spawn: ['papiernia'] },
@@ -167,4 +184,6 @@ const GOALS = [
     progress: S => (S.delivered.sklep_narzedzia || 0) + (S.delivered.meblarnia_narzedzia || 0) },
   { text: 'Dostarcz 20 okien do sklepu budowlanego', reward: 12000, goal: 20,
     progress: S => S.delivered.sklep_okna || 0 },
+  { text: 'Dostarcz 10 prefabrykatów do sklepu budowlanego', reward: 15000, goal: 10,
+    progress: S => S.delivered.sklep_prefabrykat || 0 },
 ];

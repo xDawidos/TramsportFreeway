@@ -90,6 +90,7 @@ const STEP = 1 / 60;            // simulation step in seconds; motion is per sec
 const W = 1280, H = 720;        // logical size (the 3D view fills the window)
 const TITLE = 'Tramsport Freeway';
 const CONTROLS = ['Klik na budynek: menu (stwórz trasę, ulepsz, usuń trasę); potem klik na cel', 'Przeciągnij / strzałki / WASD: przesuwanie · kółko: zoom · Q/E: obrót',
+  'Droga na dolnym pasku: przeciągnij po mapie, by budować ($100 za odcinek) · Rondo: klik na skrzyżowanie ($500)',
   'Spacja: pauza · 1/2/3: prędkość czasu · T: drzewko inwestycji · Esc: anuluj · M: dźwięk'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it

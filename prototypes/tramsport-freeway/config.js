@@ -60,6 +60,10 @@ window.CONFIG = {
   wh_radius: { value: 18, min: 4, max: 40, step: 1 },             // tiles around it that upgrade 2 pulls goods from
   wh_pay: { value: 0.3, min: 0, max: 1, step: 0.05 },             // share of the price paid for a delivery into a warehouse (from a plant, not from another warehouse)
   wh_auto_reserve: { value: 1000, min: 0, max: 20000, step: 250 },// money kept back when it buys a truck on its own
+  silo_cost: { value: 3000, min: 0, max: 30000, step: 250 },      // a grain silo built in a town: a warehouse for grain only
+  silo_cap: { value: 120, min: 10, max: 800, step: 10 },          // grain a silo holds (×2 at level 2, ×3 at level 3)
+  silo_up1_cost: { value: 4000, min: 0, max: 50000, step: 250 },  // silo upgrade 1: more room
+  silo_up2_cost: { value: 10000, min: 0, max: 80000, step: 250 }, // silo upgrade 2: its own routes from farms around it
   chute_cost: { value: 3500, min: 0, max: 20000, step: 100 },    // $ for a Zsyp rudy on an ore mine
   workers_bonus: { value: 0.6, min: 0, max: 3, step: 0.05 },     // +60% production with a full crew
   workers_decay: { value: 1.5, min: 0, max: 10, step: 0.1 },     // workers going home per hour
@@ -74,6 +78,17 @@ window.CONFIG = {
   junction_hold: { value: 0.32, min: 0.05, max: 1, step: 0.01 },  // tiles of box at a crossing one vehicle holds
   junction_capacity: { value: 1, min: 1, max: 4, step: 1 },       // vehicles inside a crossing at once
   gap: { value: 0.42, min: 0.1, max: 1, step: 0.01 },             // tiles between vehicles in a queue
+  road_cost: { value: 100, min: 0, max: 2000, step: 10 },         // $ for each piece of road the player builds
+  roundabout_cost: { value: 500, min: 0, max: 5000, step: 50 },   // $ for a roundabout on a crossing
+  road_build_time: { value: 10, min: 1, max: 60, step: 1 },       // game-seconds for each piece of a road the game plans itself (one piece at a time)
+  roadwork_every: { value: 25, min: 3, max: 300, step: 1 },       // game-seconds (on average) between new roadworks in towns
+  roadwork_min: { value: 5, min: 1, max: 60, step: 1 },           // shortest roadworks, game-seconds
+  roadwork_max: { value: 20, min: 1, max: 120, step: 1 },         // longest roadworks, game-seconds
+  roadwork_count: { value: 2, min: 0, max: 8, step: 1 },          // most roadworks open at once
+  light_jam: { value: 12, min: 1, max: 120, step: 1 },            // game-seconds of waiting at a crossing within an hour that make the town put up lights
+  light_green: { value: 3, min: 1, max: 15, step: 0.5 },          // game-seconds of green for each direction
+  light_capacity: { value: 2, min: 1, max: 6, step: 1 },          // vehicles inside a crossing with lights
+  roundabout_capacity: { value: 3, min: 1, max: 8, step: 1 },     // vehicles inside a roundabout at once
   growth_per_hour: { value: 0.35, min: 0, max: 5, step: 0.05 },   // town growth points per hour on its own
   growth_per_bread: { value: 0.08, min: 0, max: 2, step: 0.01 },  // points per loaf
   growth_per_material: { value: 0.12, min: 0, max: 2, step: 0.01 },// points per cement / window / tool at the shop

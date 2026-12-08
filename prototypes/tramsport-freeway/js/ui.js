@@ -32,6 +32,10 @@ function icon(c, s = 18) {
     piasek: `<path d="M1 15c3-8 13-8 16 0z" fill="${col}"/><path d="M6 12l1-1M10 11l1 1" stroke="#c9b070"/>`,
     szklo: `<path d="M3 2h12v14H3z" fill="${col}" stroke="#6aaec2"/><path d="M5 12l6-8M8 14l5-6" stroke="#ffffff" stroke-width="1.2"/>`,
     okna: `<path d="M2 2h14v14H2z" fill="#f5f0e6"/><path d="M4 4h4.5v4.5H4zM9.5 4H14v4.5H9.5zM4 9.5h4.5V14H4zM9.5 9.5H14V14H9.5z" fill="${col}"/>`,
+    wegiel_drz: `<path d="M3 6h12l-1 10H4z" fill="#c9b79a" stroke="#8a7f70"/><path d="M4 6l2-3h6l2 3" fill="#d8c8aa" stroke="#8a7f70"/><path d="M6 10l2-2 2 1 2-2" stroke="${col}" stroke-width="2" fill="none"/>`,
+    glina: `<path d="M1 15c1-6 5-9 8-9s7 3 8 9z" fill="${col}"/><path d="M5 12c2-1 4-1 6 0" stroke="#a85a33" stroke-width="1.2" fill="none"/>`,
+    cegla: `<rect x="1" y="4" width="7.5" height="4" fill="${col}"/><rect x="9.5" y="4" width="7.5" height="4" fill="#c4654b"/><rect x="4" y="9" width="7.5" height="4" fill="#c4654b"/><rect x="12.5" y="9" width="4.5" height="4" fill="${col}"/><rect x="1" y="9" width="2" height="4" fill="${col}"/>`,
+    prefabrykat: `<path d="M2 3h14v13H2z" fill="${col}" stroke="#a9a397"/><rect x="4" y="5" width="4" height="4" fill="#7cc3dd"/><rect x="10" y="5" width="4" height="4" fill="#7cc3dd"/><rect x="7" y="11" width="4" height="5" fill="#a5835f"/>`,
     workers: `<circle cx="9" cy="5" r="3" fill="${col}"/><path d="M3 17c0-5 3-7 6-7s6 2 6 7z" fill="${col}"/>`,
   }[c] || '';
   return `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 18 18">${d}</svg>`;
@@ -48,6 +52,9 @@ function vicon(k) {
     buy: '<circle cx="9" cy="9" r="8" fill="#7fb069"/><path d="M9 4v10M4 9h10" stroke="#fff" stroke-width="2.4"/>',
     sell: '<circle cx="9" cy="9" r="8" fill="#e5a76a"/><path d="M4 9h10" stroke="#fff" stroke-width="2.4"/>',
     bus: '<rect x="1" y="3" width="16" height="10" rx="2" fill="#5fb7a8"/><rect x="2" y="5" width="14" height="3" fill="#2f4f57"/><circle cx="5" cy="14" r="2" fill="#3d3a3a"/><circle cx="13" cy="14" r="2" fill="#3d3a3a"/>',
+    silos: '<rect x="2" y="5" width="6" height="12" rx="1" fill="#eeeae0" stroke="#9a8f80"/><path d="M2 5l3-4 3 4z" fill="#d9c27a"/><rect x="10" y="7" width="6" height="10" rx="1" fill="#eeeae0" stroke="#9a8f80"/><path d="M10 7l3-4 3 4z" fill="#d9c27a"/>',
+    droga: '<path d="M5 17L8 1h2l3 16z" fill="#bdb8ae"/><path d="M9 3v2M9 8v2M9 13v2" stroke="#fff" stroke-width="1.4"/><circle cx="15" cy="4" r="3" fill="#7fb069"/><path d="M15 2.4v3.2M13.4 4h3.2" stroke="#fff" stroke-width="1.2"/>',
+    rondo: '<circle cx="9" cy="9" r="7.5" fill="#bdb8ae"/><circle cx="9" cy="9" r="3.2" fill="#9fcf7a" stroke="#fff" stroke-width="1"/><path d="M9 0v3M9 15v3M0 9h3M15 9h3" stroke="#bdb8ae" stroke-width="3"/><path d="M13 4.5l1.5-1 .2 1.8" stroke="#fff" stroke-width="1" fill="none"/>',
     magazyn: '<path d="M1 8l8-5 8 5v8H1z" fill="#c98b4e"/><rect x="4" y="9" width="10" height="7" fill="#efe3cf"/><path d="M4 11h10M4 13h10" stroke="#9a8f80"/>',
     route: '<circle cx="3" cy="14" r="2.5" fill="#f08a5d"/><circle cx="15" cy="4" r="2.5" fill="#7fb069"/><path d="M4 12C8 12 6 5 13 5" stroke="#3f3a36" stroke-width="1.6" fill="none" stroke-dasharray="2 1.5"/>',
     up: '<path d="M9 2l6 7h-4v7H7V9H3z" fill="#7fb069"/>',
@@ -83,10 +90,10 @@ function initUI() {
   <div id="toasts"></div>
   <div id="tree" class="hidden"><div class="card treecard"><div class="treehead"><h2>Drzewko inwestycji</h2><span id="treeMoney"></span><button id="treeClose">Zamknij (T)</button></div><div id="treeBody"></div></div></div>
   <div id="overlay"></div>`;
-  for (const type of ['garaz', 'magazyn']) {
+  for (const type of ['garaz', 'magazyn', 'silos', 'droga', 'rondo']) {
     const b = el('button', 'vbtn build', vicon(type) + '<span></span>'); b.dataset.build = type;
     b.onclick = () => {
-      const t = BUILDS[type].tech; if (t && !S.tech[t]) { toast('Odblokuj w drzewku: ' + INDUSTRY[type].name, 'err'); return; }
+      const t = BUILDS[type].tech; if (t && !S.tech[t]) { toast('Odblokuj w drzewku: ' + (TECH.find(x => x.id === t) || {}).name, 'err'); return; }
       U.build = U.build === type ? null : type; U.pending = null; U.radial = null; sfx('click');
     };
     $('#vbar').appendChild(b);
@@ -140,7 +147,7 @@ function updateUI(force) {
   document.querySelectorAll('[data-build]').forEach(b => {
     const type = b.dataset.build, t = BUILDS[type].tech;
     b.classList.toggle('on', U.build === type); b.classList.toggle('locked', !!(t && !S.tech[t]));
-    const txt = INDUSTRY[type].name + ' ' + money(BUILDS[type].cost()); if (b.lastChild.textContent !== txt) b.lastChild.textContent = txt;
+    const txt = buildName(type) + ' ' + money(BUILDS[type].cost()) + (type === 'droga' ? '/odc.' : ''); if (b.lastChild.textContent !== txt) b.lastChild.textContent = txt;
   });
   const idle = Object.keys(VEHICLE).filter(k => VEHICLE[k].road && idleCount(S, k));
   const ft = garages(S).length ? (idle.length ? 'Wolne w garażu: ' + idle.map(k => `${vicon(k)}${idleCount(S, k)}`).join(' ') : 'Garaż: brak wolnych pojazdów') : 'Najpierw postaw garaż';
@@ -158,7 +165,8 @@ function updateUI(force) {
   if (U.selRoute && S.routes.includes(U.selRoute)) { frames.push({ ind: U.selRoute.from, color: '#ffd166' }, { ind: U.selRoute.to, color: '#ffd166' }); }
   if (U.build && U.hoverTile >= 0) {
     const x = U.hoverTile % S.N, z = (U.hoverTile / S.N) | 0;
-    frames.push({ ind: { x, z }, color: canPlaceIn(S, U.build, x, z).ok ? '#7fd17f' : '#e9573f', pulse: true });
+    if (BUILDS[U.build].tool) frames.push({ ind: { x, z }, size: 0.5, color: toolCheck(U.hoverTile).ok ? '#7fd17f' : '#e9573f', pulse: true });
+    else frames.push({ ind: { x, z }, color: canPlaceIn(S, U.build, x, z).ok ? '#7fd17f' : '#e9573f', pulse: true });
   }
   syncFrames(frames); syncRouteLines(S, U.selRoute);
   const w = U.sel && U.sel.def.warehouse && U.sel.level >= 2 ? U.sel : null;
@@ -221,8 +229,8 @@ function drawPanel() {
     h += ks.map(k => `<div class="stock">${vicon(k)} ${VEHICLE[k].name}: <b>${ind.fleet[k] || 0}</b> wolne${VEHICLE[k].tech && !S.tech[VEHICLE[k].tech] ? ' <span class="dim">(odblokuj w drzewku)</span>' : ` · ${money(vcfg(k, 'cost'))}`}</div>`).join('');
     h += '<p class="dim">Kliknij garaż na mapie: Kup pojazd / Sprzedaj pojazd. Otwarta skrzynia: drewno, deski, węgiel, ruda, kamień, piasek, zboże, żelazo, stal. Zamknięta: reszta.</p>';
   } else if (d.warehouse) {
-    const lv = ['1: jeden towar', `2: ${tune.wh_slots} towary`, `3: ${tune.wh_slots} towary i własne trasy`][ind.level];
-    h += `<p>Poziom ${lv}. Zwozisz tu towar z zakładów, a stąd wozisz dalej.</p>`;
+    const lv = d.silo ? ['1', '2: większy', '3: większy i własne trasy'][ind.level] : ['1: jeden towar', `2: ${tune.wh_slots} towary`, `3: ${tune.wh_slots} towary i własne trasy`][ind.level];
+    h += d.silo ? `<p>Silos na zboże, poziom ${lv}. Zwozisz tu zboże z farm, a stąd do młyna.</p>` : `<p>Poziom ${lv}. Zwozisz tu towar z zakładów, a stąd wozisz dalej.</p>`;
     h += `<p class="dim">Dostawa do magazynu płaci ${Math.round(tune.wh_pay * 100)}% ceny; resztę płaci odbiorca, gdy zawieziesz towar dalej.</p>`;
     if (!ind.types.length) h += '<p class="dim">Pusty. Pierwsza trasa do magazynu ustala, co przechowuje.</p>';
     for (const c of ind.types) h += `<div class="stock">${icon(c)} ${CARGO[c].name} <b>${Math.floor(ind.stock[c] || 0)}</b>/${cap}${bar(ind.stock[c] || 0, cap, CARGO[c].color)}</div>`;
@@ -232,13 +240,15 @@ function drawPanel() {
   } else if (d.sink) {
     h += `<p>Przyjmuje: ${d.accepts.map(c => icon(c) + CARGO[c].name).join(', ')}. Płaci za każdą dostawę.</p>`;
   } else {
-    const ins = d.inputs ? Object.entries(d.inputs).map(([c, n]) => `${n > 1 ? n + '× ' : ''}${icon(c)}${CARGO[c].name}`).join(' + ') + ' → ' : '';
+    const alt = c => d.alt && d.alt[c] ? ` lub ${icon(d.alt[c])}${CARGO[d.alt[c]].name}` : '';
+    const ins = d.inputs ? Object.entries(d.inputs).map(([c, n]) => `${n > 1 ? n + '× ' : ''}${icon(c)}${CARGO[c].name}${alt(c)}`).join(' + ') + ' → ' : '';
     h += `<p>${ins}${icon(d.out)}<b>${CARGO[d.out].name}</b> · ${(d.rate * tune.prod_scale).toFixed(0)}/h</p>`;
     h += `<div class="stock">${icon(d.out)} ${CARGO[d.out].name} <b>${Math.floor(ind.out)}</b>/${cap}${bar(ind.out, cap, CARGO[d.out].color)}</div>`;
     for (const c of d.accepts) h += `<div class="stock">${icon(c)} ${CARGO[c].name}${c === d.boost ? ' (przyspiesza)' : ''} <b>${Math.floor(ind.stock[c] || 0)}</b>/${cap}${bar(ind.stock[c] || 0, cap, CARGO[c].color)}</div>`;
     const wb = Math.round(tune.workers_bonus * Math.min(1, ind.workers / 30) * 100);
     h += `<div class="stock">${icon('workers')} Pracownicy z autobusu <b>${Math.floor(ind.workers)}</b>/30 · +${wb}%</div>`;
-    if (ind.noInput && d.inputs) h += `<div class="warn">Brak wejścia: ${Object.keys(d.inputs).filter(c => (ind.stock[c] || 0) < d.inputs[c]).map(c => CARGO[c].name).join(', ')}</div>`;
+    if (ind.noInput && d.inputs) h += `<div class="warn">Brak wejścia: ${Object.keys(d.inputs).filter(c => haveIn(ind, c) < d.inputs[c]).map(c => CARGO[c].name + (d.alt && d.alt[c] ? ' lub ' + CARGO[d.alt[c]].name.toLowerCase() : '')).join(', ')}</div>`;
+    if (roadLeft(S, ind)) h += `<div class="warn o">Droga dojazdowa w budowie: jeszcze ${roadLeft(S, ind)} odc. Szybciej: dobuduj ją przyciskiem Droga (${money(tune.road_cost)}/odc.).</div>`;
     if (ind.full) h += '<div class="warn o">Magazyn pełny: wywieź towar albo dokup pojazd</div>';
     if (ind.type === 'ruda' && ind.upgraded) h += `<div class="ok">Zsyp rudy: zbudowany (×${tune.storage_mult} miejsca, 2× szybszy załadunek)</div>`;
     h += upgradeRow(ind);
@@ -343,7 +353,13 @@ function drawRadial() {
 
 function drawHint() {
   let t;
-  if (U.build) {
+  if (U.build === 'droga') {
+    t = `Droga (${money(tune.road_cost)} za odcinek): przeciągnij po mapie, by ją wytyczyć. Wytyczona przez grę droga (ziemia z palikami) powstaje od razu. Esc kończy.`;
+    if (U.hoverTile >= 0) { const c = toolCheck(U.hoverTile); if (c.err && !S.road[U.hoverTile]) t += ` · <b>${c.err}</b>`; }
+  } else if (U.build === 'rondo') {
+    t = `Rondo (${money(tune.roundabout_cost)}): kliknij skrzyżowanie. Wpuszcza ${tune.roundabout_capacity} pojazdy naraz i nikt nie czeka na zielone. Esc anuluje.`;
+    if (U.hoverTile >= 0) { const c = toolCheck(U.hoverTile); if (c.err) t += ` · <b>${c.err}</b>`; }
+  } else if (U.build) {
     t = `${INDUSTRY[U.build].name} (${money(BUILDS[U.build].cost())}): kliknij miejsce w mieście lub osiedlu; domy na działce ustąpią. Esc anuluje.`;
     if (U.hoverTile >= 0) { const c = canPlaceIn(S, U.build, U.hoverTile % S.N, (U.hoverTile / S.N) | 0); if (c.err) t += ` · <b>${c.err}</b>`; }
   } else if (U.pending) t = `Trasa z: <b>${U.pending.def.name}</b> (${VEHICLE[U.mode].name}). Kliknij podświetlony cel (zielona ramka). Esc anuluje.`;
@@ -383,7 +399,8 @@ function drawLabels() {
     const d = ind.def; let h = `<b>${d.name.replace(' (miasto)', '')}</b>`;
     if (d.out) h += ` ${icon(d.out, 16)}${Math.floor(ind.out)}`;
     if (d.warehouse) h += ind.types.length ? ind.types.map(c => ` ${icon(c, 16)}${Math.floor(ind.stock[c] || 0)}`).join('') : ' <span class="in">pusty</span>';
-    if (d.inputs) h += Object.keys(d.inputs).map(c => ` <span class="in">${icon(c, 14)}${Math.floor(ind.stock[c] || 0)}</span>`).join('');
+    if (d.inputs) h += Object.keys(d.inputs).map(c => ` <span class="in">${icon(c, 14)}${Math.floor(haveIn(ind, c))}</span>`).join('');
+    if (roadLeft(S, ind)) h += `<i class="s org">droga w budowie: ${roadLeft(S, ind)}</i>`;
     if (d.settlement) h += ` <span class="in">${icon('workers', 14)}${(ind.town || S.town).pop}</span>`;
     let cls = 'lbl';
     if (d.inputs && ind.noInput && ind.out < 1) { h += '<i class="s red">brak wejścia</i>'; cls += ' bad'; }
@@ -435,9 +452,17 @@ function drawTree() {
 function initPointer(canvas) {
   let drag = null;
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-  canvas.addEventListener('pointerdown', e => { U.camGoal = null; drag = { x: e.clientX, y: e.clientY, moved: 0, btn: e.button }; try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* a synthetic pointer */ } });
+  canvas.addEventListener('pointerdown', e => {
+    U.camGoal = null;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* a synthetic pointer */ }
+    if (U.build === 'droga' && e.button === 0 && (scene === 'play' || scene === 'pause')) { // paint road, no panning
+      U.paint = { last: -1, n: 0, err: null }; paintTo(pickTile(S, e.clientX, e.clientY)); drag = null; return;
+    }
+    drag = { x: e.clientX, y: e.clientY, moved: 0, btn: e.button };
+  });
   canvas.addEventListener('pointermove', e => {
     if (scene === 'play' || scene === 'pause') { const pi = pickIndustry(e.clientX, e.clientY); U.hoverTile = pickTile(S, e.clientX, e.clientY); U.hover = pi ? pi.door : U.hoverTile; U.hoverInd = pi; }
+    if (U.paint) { paintTo(U.hoverTile); return; }
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy);
     if (drag.moved > 6) { panBy(dx, dy); }
@@ -446,6 +471,11 @@ function initPointer(canvas) {
   });
   canvas.addEventListener('pointerup', e => {
     canvas.style.cursor = '';
+    if (U.paint) {
+      const P = U.paint; U.paint = null; U.lastMoved = 999;
+      if (P.n) toast(`Zbudowano ${P.n} odc. drogi (−${money(P.n * tune.road_cost)})`, 'good'); else if (P.err) { toast(P.err, 'err'); sfx('err'); }
+      return;
+    }
     U.lastMoved = drag ? drag.moved : 0;
     if (drag && drag.moved <= 6 && drag.btn === 2) { U.pending = null; U.sel = null; U.radial = null; U.build = null; }
     drag = null;
@@ -461,11 +491,37 @@ function initPointer(canvas) {
   canvas.addEventListener('wheel', e => { e.preventDefault(); R.view.zoom = Math.max(4, Math.min(36, R.view.zoom * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
 }
 
+/** Whether the road or roundabout tool can work on a tile. */
+function toolCheck(t) { return U.build === 'rondo' ? canRoundabout(S, t) : canRoadAt(S, t); }
+/** Lays road from the last painted tile to this one, along x then z, so a fast stroke stays joined. */
+function paintTo(t) {
+  const P = U.paint; if (!P || t < 0 || t === P.last) return;
+  const N = S.N, tiles = [];
+  if (P.last < 0) tiles.push(t);
+  else {
+    let x = P.last % N, z = (P.last / N) | 0; const tx = t % N, tz = (t / N) | 0;
+    while (x !== tx) { x += Math.sign(tx - x); tiles.push(z * N + x); }
+    while (z !== tz) { z += Math.sign(tz - z); tiles.push(z * N + x); }
+  }
+  for (const k of tiles) {
+    if (S.road[k]) continue;
+    const r = buildRoadAt(S, k);
+    if (r.err) { P.err = r.err; continue; }
+    P.n++; sfx('click');
+  }
+  P.last = t;
+}
 function buildAt(t) {
   if (scene !== 'play' && scene !== 'pause' || t < 0) return;
+  if (U.build === 'droga') return; // painted with the pointer
+  if (U.build === 'rondo') {
+    const r = buildRoundabout(S, t);
+    if (r.err) { toast(r.err, 'err'); sfx('err'); return; }
+    toast('Rondo zbudowane: skrzyżowanie przepuszcza więcej pojazdów', 'good'); sfx('build'); return;
+  }
   const w = buildIn(S, U.build, t % S.N, (t / S.N) | 0);
   if (w.err) { toast(w.err, 'err'); sfx('err'); return; }
-  toast(w.def.garage ? `${w.def.name} zbudowany. Kliknij go, aby kupić ciężarówki.` : `${w.def.name} zbudowany. Pierwsza trasa do niego ustali, co przechowuje.`, 'good');
+  toast(w.def.garage ? `${w.def.name} zbudowany. Kliknij go, aby kupić ciężarówki.` : w.def.silo ? `${w.def.name} zbudowany. Zwieź do niego zboże z farm.` : `${w.def.name} zbudowany. Pierwsza trasa do niego ustali, co przechowuje.`, 'good');
   U.build = null; U.sel = w; U.radial = { ind: w, sub: null }; U.camGoal = [w.x + 1, w.z + 1];
 }
 
