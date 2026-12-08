@@ -32,6 +32,10 @@ window.CONFIG = {
   van_cap: { value: 5, min: 1, max: 40, step: 1 },
   van_speed: { value: 2.5, min: 0.3, max: 6, step: 0.1 },
   van_upkeep: { value: 150, min: 0, max: 3000, step: 10 },
+  tir_cost: { value: 7000, min: 0, max: 40000, step: 100 },       // a TIR: tractor and semi-trailer, twice a truck's load
+  tir_cap: { value: 20, min: 1, max: 120, step: 1 },
+  tir_speed: { value: 1.35, min: 0.3, max: 6, step: 0.05 },
+  tir_upkeep: { value: 480, min: 0, max: 4000, step: 10 },
   bus_cost: { value: 3000, min: 0, max: 20000, step: 100 },
   bus_cap: { value: 20, min: 1, max: 60, step: 1 },               // workers
   bus_speed: { value: 1.8, min: 0.3, max: 6, step: 0.1 },
@@ -59,11 +63,30 @@ window.CONFIG = {
   wh_cap: { value: 60, min: 10, max: 400, step: 5 },              // units of each good a warehouse holds (×2 at level 2, ×3 at level 3)
   wh_slots: { value: 3, min: 1, max: 8, step: 1 },                // kinds of goods after the first upgrade (level 1 holds one)
   wh_up1_cost: { value: 6000, min: 0, max: 50000, step: 250 },    // upgrade 1: more kinds and room
-  wh_up2_cost: { value: 14000, min: 0, max: 80000, step: 250 },   // upgrade 2: it makes its own routes and pulls goods in
-  wh_radius: { value: 18, min: 4, max: 40, step: 1 },             // tiles around it that upgrade 2 pulls goods from
+  wh_up2_cost: { value: 14000, min: 0, max: 80000, step: 250 },   // upgrade 2: ×3 room for each good
+  wh_trucks: { value: 2, min: 0, max: 8, step: 1 },               // a warehouse's own trucks, fetching the goods the player marks
+  wh_range: { value: 7, min: 2, max: 30, step: 1 },               // tiles out from its walls, each way, its trucks fetch from
+  wh_truck_ups: { value: 3, min: 0, max: 8, step: 1 },            // upgrades that add one own truck each
+  wh_truck_up_cost: { value: 5000, min: 0, max: 50000, step: 250 },// first truck upgrade; the next ones cost 2×, 3×
+  wh_range_ups: { value: 3, min: 0, max: 8, step: 1 },            // upgrades that widen the reach
+  wh_range_step: { value: 3, min: 1, max: 10, step: 1 },          // tiles each reach upgrade adds
+  wh_range_up_cost: { value: 4000, min: 0, max: 50000, step: 250 },// first reach upgrade; the next ones cost 2×, 3×
   wh_pay: { value: 0.3, min: 0, max: 1, step: 0.05 },             // share of the price paid for a delivery into a warehouse (from a plant, not from another warehouse)
-  wh_auto_reserve: { value: 1000, min: 0, max: 20000, step: 250 },// money kept back when it buys a truck on its own
   garage_slots: { value: 6, min: 1, max: 40, step: 1 },           // vehicles one garage holds: idle ones and those out on routes
+  depot_cost: { value: 2000, min: 0, max: 30000, step: 100 },     // a small bus depot, 1x1
+  depot_big_cost: { value: 4500, min: 0, max: 40000, step: 100 }, // a large bus depot, 2x1 or 1x2
+  depot_up_cost: { value: 2500, min: 0, max: 30000, step: 100 },  // the depot's upgrade
+  depot_slots: { value: 2, min: 1, max: 20, step: 1 },            // buses a small depot holds
+  depot_up_slots: { value: 5, min: 1, max: 20, step: 1 },         // ... after its upgrade
+  depot_big_slots: { value: 7, min: 1, max: 30, step: 1 },        // buses a large depot holds
+  depot_big_up_slots: { value: 9, min: 1, max: 30, step: 1 },     // ... after its upgrade
+  deposit_units: { value: 260, min: 20, max: 3000, step: 10 },    // units taken out of a mine, forest or farm (on average, never shown) before its deposit spreads one more tile
+  deposit_bonus: { value: 0.15, min: 0, max: 1, step: 0.01 },     // production for each tile the deposit spread
+  deposit_max: { value: 6, min: 0, max: 20, step: 1 },            // most tiles a deposit spreads
+  selfup_min: { value: 40, min: 1, max: 500, step: 1 },           // deliveries into a plant before it enlarges itself: fewest...
+  selfup_max: { value: 90, min: 1, max: 800, step: 1 },           // ...and most (drawn at random, never shown); the second time ×1.6
+  selfup_bonus: { value: 0.4, min: 0, max: 2, step: 0.05 },       // production for each time it enlarged itself
+  selfup_levels: { value: 2, min: 0, max: 5, step: 1 },
   bed_bonus: { value: 0.25, min: 0, max: 1, step: 0.05 },         // each Większa paka investment adds this share to every truck's load
   load_slots: { value: 1, min: 1, max: 4, step: 1 },              // trucks a plant loads at once without a loading station
   station_cost: { value: 2500, min: 0, max: 30000, step: 250 },   // a 2x1 loading station beside a plant
@@ -78,7 +101,7 @@ window.CONFIG = {
   silo_cost: { value: 3000, min: 0, max: 30000, step: 250 },      // a grain silo built in a town: a warehouse for grain only
   silo_cap: { value: 120, min: 10, max: 800, step: 10 },          // grain a silo holds (×2 at level 2, ×3 at level 3)
   silo_up1_cost: { value: 4000, min: 0, max: 50000, step: 250 },  // silo upgrade 1: more room
-  silo_up2_cost: { value: 10000, min: 0, max: 80000, step: 250 }, // silo upgrade 2: its own routes from farms around it
+  silo_up2_cost: { value: 10000, min: 0, max: 80000, step: 250 }, // silo upgrade 2: ×3 room
   chute_cost: { value: 3500, min: 0, max: 20000, step: 100 },    // $ for a Zsyp rudy on an ore mine
   workers_bonus: { value: 0.6, min: 0, max: 3, step: 0.05 },     // +60% production with a full crew
   workers_decay: { value: 1.5, min: 0, max: 10, step: 0.1 },     // workers going home per hour
@@ -120,7 +143,15 @@ window.CONFIG = {
   growth_per_bread: { value: 0.08, min: 0, max: 2, step: 0.01 },  // points per loaf
   growth_per_material: { value: 0.12, min: 0, max: 2, step: 0.01 },// points per cement / window / tool at the shop
   growth_per_planks: { value: 0.02, min: 0, max: 1, step: 0.01 },
-  house_people: { value: 6, min: 1, max: 30, step: 1 },           // inhabitants per floor
+  house_people: { value: 6, min: 1, max: 30, step: 1 },           // inhabitants per floor (and per household: a block has 4 to a floor)
+  need_scale: { value: 1, min: 0.1, max: 5, step: 0.05 },         // multiplies the goods a town needs each day to move up (data.js TOWN_TIERS)
+  town_pop_scale: { value: 1, min: 0.2, max: 5, step: 0.05 },     // multiplies the population ceiling of each town size
+  growth_per_need: { value: 0.03, min: 0, max: 1, step: 0.005 },  // growth points per unit of a good the town needs
+  met_growth: { value: 1.6, min: 1, max: 5, step: 0.1 },          // a town whose needs were met yesterday grows this many times faster
+  house_rebuild: { value: 0.25, min: 0, max: 1, step: 0.05 },     // share of growth steps that rebuild a house into a bigger one
+  market_demand: { value: 60, min: 5, max: 2000, step: 5 },      // units of each good one market takes a day (×0.6 to ×1.5 at random, more in bigger towns)
+  market_tier_bonus: { value: 0.4, min: 0, max: 2, step: 0.05 },  // each town size adds this share to its markets' daily room
+  second_market_tier: { value: 3, min: 1, max: 5, step: 1 },      // the town size (0 Osada .. 5 Metropolia) that opens a second market
 
   // ---- World ---------------------------------------------------------------------------------
   map_size: { value: 144, min: 64, max: 176, step: 8 },           // tiles a side of the whole world under the clouds (new map)

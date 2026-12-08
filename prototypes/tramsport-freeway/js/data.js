@@ -48,7 +48,7 @@ const CARGO = {
  * water: stands on the shore with a jetty over the water (sizes 2x1, 1x2 or 2x2).
  */
 const INDUSTRY = {
-  rynek:      { name: 'Rynek (miasto)', sink: true, settlement: true, accepts: ['deski', 'meble', 'chleb', 'maka', 'papier', 'ksiazki', 'wegiel_drz'], roof: '#e98a6b' },
+  rynek:      { name: 'Rynek (miasto)', sink: true, settlement: true, accepts: ['deski', 'maka', 'chleb', 'meble', 'mleko', 'cegla', 'okna', 'konserwy', 'ksiazki', 'wypieki', 'prefabrykat', 'papier', 'wegiel_drz'], roof: '#e98a6b' },
   las:        { name: 'Las',          out: 'drewno', rate: 7, roof: '#7fa25a', primary: true },
   tartak:     { name: 'Tartak',       out: 'deski', inputs: { drewno: 1 }, rate: 8, roof: '#e5b45e' },
   meblarnia:  { name: 'Meblarnia',    out: 'meble', inputs: { deski: 2 }, rate: 3, boost: 'narzedzia', roof: '#c5926a' },
@@ -82,10 +82,11 @@ const INDUSTRY = {
     out2: 'surowe', rate2: 7, tech2: 'mleczarnia' },
   ubojnia:    { name: 'Ubojnia',      out: 'mieso', inputs: { zywiec: 1 }, rate: 6, roof: '#c9a0a0' },
   mleczarnia: { name: 'Mleczarnia',   out: 'mleko', inputs: { surowe: 1 }, rate: 7, roof: '#8fb8de' },
-  garaz:      { name: 'Garaż',        garage: true, accepts: [], roof: '#6f8fa8' },
+  garaz:      { name: 'Garaż',        garage: true, accepts: [], roof: '#6f8fa8' }, // trucks and vans; buses live in a zajezdnia
   magazyn:    { name: 'Magazyn',      warehouse: true, accepts: [], roof: '#c98b4e' },
   silos:      { name: 'Silos',        warehouse: true, silo: true, accepts: [], roof: '#d9c27a' },
-  osiedle:    { name: 'Osiedle',      sink: true, settlement: true, accepts: ['chleb', 'meble', 'mleko'], roof: '#e0a35c' },
+  osiedle:    { name: 'Osiedle',      sink: true, settlement: true, accepts: ['deski', 'maka', 'chleb', 'meble', 'mleko', 'cegla', 'okna', 'konserwy', 'ksiazki', 'wypieki', 'prefabrykat', 'papier', 'wegiel_drz'], roof: '#e0a35c' },
+  zajezdnia:  { name: 'Zajezdnia autobusowa', garage: true, busOnly: true, accepts: [], roof: '#5fb7a8' },
   stacja:     { name: 'Stacja',       station: true, roof: '#8d6e5a' },
 };
 // What each industry accepts: its recipe's inputs, their stand-ins and its boost.
@@ -107,6 +108,8 @@ const VEHICLE = {
   bigtruck:  { name: 'Duża otwarta',         cfg: 'bigtruck', tech: 'duze',      box: 'open',   road: true, bed: true },
   bigtruckc: { name: 'Duża zamknięta',       cfg: 'bigtruck', tech: 'duze',      box: 'closed', road: true, bed: true, needsClosed: true },
   van:       { name: 'Furgonetka',           cfg: 'van',      tech: 'narzedzia', box: 'closed', road: true, bed: true },
+  tir:       { name: 'TIR otwarty',          cfg: 'tir',      tech: 'tir',       box: 'open',   road: true, bed: true },
+  tirc:      { name: 'TIR zamknięty',        cfg: 'tir',      tech: 'tir',       box: 'closed', road: true, bed: true, needsClosed: true },
   bus:       { name: 'Autobus',              cfg: 'bus',      tech: 'autobus',   road: true },
   train:     { name: 'Pociąg',               cfg: 'train',    tech: 'kolej' },
 };
@@ -121,7 +124,7 @@ const TECH = [
   { id: 'drewno',   name: 'Drewno',            cost: 0,     req: [],                 col: 0, row: 0, owned: true,
     desc: 'Las → Tartak → Miasto. Twój pierwszy łańcuch.' },
   { id: 'magazyn',  name: 'Magazyn',           cost: 3000,  req: ['drewno'],         col: 1, row: 0,
-    desc: 'Stawiasz magazyny w mieście. Na start jeden towar; ulepszenia: więcej towarów, potem własne trasy.' },
+    desc: 'Stawiasz magazyny w mieście. Ma 2 własne ciężarówki, które same zwożą zaznaczony towar z zakładów do 7 kratek w każdą stronę. Ulepszenia: więcej towarów i miejsca, więcej ciężarówek, większy zasięg.' },
   { id: 'duze',     name: 'Duże ciężarówki',   cost: 7000,  req: ['magazyn'],        col: 2, row: 0,
     desc: 'Duża otwarta i duża zamknięta: 22 jednostki naraz. Kupujesz je w garażu.' },
   { id: 'paka1',    name: 'Większa paka I',    cost: 8000,  req: ['meble'],          col: 4, row: 0,
@@ -131,12 +134,14 @@ const TECH = [
   { id: 'meble',    name: 'Meble',             cost: 11000, req: ['duze'],           col: 3, row: 0,
     desc: 'Tartak → Meblarnia (2 deski = 1 mebel) → Miasto.', spawn: ['meblarnia'] },
   { id: 'autobus',  name: 'Autobus',           cost: 4000,  req: ['drewno'],         col: 1, row: 1,
-    desc: 'Autobus wozi ludzi z miasta lub osiedla do zakładu (do +60% produkcji) albo między osiedlami.' },
+    desc: 'Zajezdnia autobusowa (Buduj → Budowa): mała 1×1 na 2 autobusy (po ulepszeniu 5), duża 2×1 lub 1×2 na 7 (po ulepszeniu 9). Autobus wozi ludzi z miasta lub osiedla do zakładu (do +60% produkcji) albo między osiedlami.' },
+  { id: 'tir',      name: 'TIR',               cost: 15000, req: ['duze'],           col: 5, row: 2,
+    desc: 'TIR otwarty i zamknięty: ciągnik z naczepą, wiezie dwa razy tyle co zwykła ciężarówka. Kupujesz go w garażu.' },
   // Coal and steel, stage by stage
   { id: 'wegiel',   name: 'Węgiel',            cost: 8000,  req: ['drewno'],         col: 2, row: 1,
     desc: 'Kopalnia węgla → Elektrownia. Węgiel przyda się też w hutach i cementowni.', spawn: ['kopalnia', 'elektrownia'] },
   { id: 'kolej',    name: 'Kolej',             cost: 16000, req: ['wegiel'],         col: 3, row: 1,
-    desc: 'Dwie stacje i tory układane same. Pociąg wiezie 60 jednostek dowolnego towaru.' },
+    desc: 'Dwie stacje i tory układane same. Pociąg składasz sam: lokomotywa i 1–8 wagonów po 20 jednostek dowolnego towaru.' },
   { id: 'zelazo',   name: 'Stal I: ruda i huta', cost: 14000, req: ['kolej'],        col: 4, row: 1,
     desc: 'Kopalnia rudy → Huta (ruda + węgiel → żelazo) → Sklep budowlany. Zsyp rudy: ulepszenie kopalni.', spawn: ['ruda', 'huta', 'sklep'] },
   { id: 'stal',     name: 'Stal II: stalownia', cost: 22000, req: ['zelazo'],        col: 5, row: 1,
@@ -181,6 +186,29 @@ const TECH = [
   { id: 'biblioteka', name: 'Papier III: biblioteka', cost: 18000, req: ['ksiazki'], col: 3, row: 4,
     desc: 'Biblioteka w mieście płaci za książki o połowę więcej i przyspiesza rozrost.', spawn: ['biblioteka'] },
 ];
+
+/**
+ * Towns grow through needs. Each size has a population ceiling (pop × town_pop_scale) and goods it
+ * needs each day (× need_scale); a town at its ceiling moves up once a whole day's needs were met.
+ * houses: the kinds of houses it builds and rebuilds into. maxR: how far its streets may reach.
+ */
+const TOWN_TIERS = [
+  { name: 'Osada',       pop: 60,       needs: { deski: 6 },                                            houses: ['dom'], maxR: 5 },
+  { name: 'Wieś',        pop: 160,      needs: { deski: 10, maka: 6 },                                  houses: ['dom'], maxR: 7 },
+  { name: 'Wieś gminna', pop: 420,      needs: { deski: 16, maka: 8, chleb: 10 },                       houses: ['dom', 'blizniak'], maxR: 10 },
+  { name: 'Miasteczko',  pop: 1000,     needs: { chleb: 16, meble: 8, cegla: 10, mleko: 8 },            houses: ['dom', 'blizniak', 'szereg', 'blok'], maxR: 14 },
+  { name: 'Miasto',      pop: 2400,     needs: { chleb: 24, meble: 12, okna: 8, konserwy: 12, ksiazki: 6 }, houses: ['blizniak', 'szereg', 'blok', 'wiezowiec'], maxR: 20 },
+  { name: 'Metropolia',  pop: Infinity, needs: { wypieki: 16, konserwy: 20, okna: 12, ksiazki: 10, prefabrykat: 4 }, houses: ['szereg', 'blok', 'wiezowiec'], maxR: 28 },
+];
+/** Houses, smallest first: mult households per floor, floors from min to max; near: how close to the centre (share of the radius) it may stand. */
+const HOUSE_KINDS = {
+  dom:       { name: 'Dom jednorodzinny', mult: 1, min: 1, max: 2, near: 1 },
+  blizniak:  { name: 'Bliźniak',          mult: 2, min: 2, max: 2, near: 0.9 },
+  szereg:    { name: 'Szeregowiec',       mult: 3, min: 2, max: 2, near: 0.8 },
+  blok:      { name: 'Blok',              mult: 4, min: 4, max: 5, near: 0.65 },
+  wiezowiec: { name: 'Wieżowiec',         mult: 6, min: 7, max: 9, near: 0.4 },
+};
+const HOUSE_ORDER = Object.keys(HOUSE_KINDS);
 
 /**
  * Near goals, one after another. test(S) reads the game state; reward in $.

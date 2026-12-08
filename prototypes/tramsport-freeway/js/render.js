@@ -111,6 +111,12 @@ function makeVehicle(kind) {
     box(g, 0.08, 0.04, 0.15, '#c9663f', 0, 0.24, 0.22);
     box(g, 0.21, 0.025, 0.52, '#e6dccd', 0, 0.075, -0.13); wheels(g, [-0.105, 0.105], [0.24, -0.06, -0.3]);
     slot = { y: 0.1, z: -0.13, L: 0.5, W: 0.19 };
+  } else if (kind === 'tir' || kind === 'tirc') { // a tractor unit and a long semi-trailer: twice a lorry's load
+    box(g, 0.22, 0.03, 0.98, '#4a4545', 0, 0.045, -0.12);
+    box(g, 0.22, 0.2, 0.17, COMPANY, 0, 0.07, 0.38); box(g, 0.2, 0.07, 0.02, '#cfe9f2', 0, 0.19, 0.466); box(g, 0.2, 0.06, 0.12, COMPANY, 0, 0.27, 0.34);
+    if (kind === 'tirc') { box(g, 0.23, 0.26, 0.78, '#f4ede2', 0, 0.08, -0.2); box(g, 0.232, 0.04, 0.78, COMPANY, 0, 0.26, -0.2); }
+    else { box(g, 0.22, 0.025, 0.78, '#e6dccd', 0, 0.08, -0.2); for (const x of [-0.105, 0.105]) box(g, 0.012, 0.05, 0.78, '#b8ad9c', x, 0.1, -0.2); slot = { y: 0.105, z: -0.2, L: 0.76, W: 0.2 }; }
+    wheels(g, [-0.11, 0.11], [0.38, 0.2, -0.42, -0.53]);
   } else if (kind === 'van') {
     box(g, 0.18, 0.12, 0.3, '#ffd166', 0, 0.06, 0); box(g, 0.17, 0.06, 0.1, '#ffd166', 0, 0.16, -0.04);
     box(g, 0.16, 0.05, 0.02, '#cfe9f2', 0, 0.12, 0.151); box(g, 0.181, 0.02, 0.3, COMPANY, 0, 0.12, 0);
@@ -142,7 +148,7 @@ function makeVehicle(kind) {
  * Builds an industry model centred on its 2x2 footprint. Returns {group, smoke: [Vector3], spin}.
  * Each kind has its own silhouette; its roof colour comes from INDUSTRY[type].roof.
  */
-function makeIndustry(type, upgraded, size) {
+function makeIndustry(type, upgraded, size, opt) {
   const g = new THREE.Group(), roof = INDUSTRY[type].roof, smoke = [], out = { group: g, smoke, spin: null };
   const pad = (c = '#ebe4d6') => box(g, 1.9, 0.04, 1.9, c, 0, 0, 0);
   const wall = '#f6efe3';
@@ -492,6 +498,18 @@ function makeIndustry(type, upgraded, size) {
       for (let k = 0; k < 3; k++) box(g, 0.2, 0.12, 0.02, '#9fc6d6', -0.7 + k * 0.3, 0.25, 0.03);
       break;
     }
+    case 'zajezdnia': { // a bus shed with roll-up doors, its bays painted on the apron; the large one is twice as long
+      const W = size ? size.w : 1, H = size ? size.h : 1, long = W >= H, L = Math.max(W, H), lv = +upgraded || 0;
+      const grp = new THREE.Group(); g.add(grp); if (!long) grp.rotation.y = Math.PI / 2;
+      box(grp, L - 0.06, 0.04, 0.94, '#d6d2ca', 0, 0, 0);
+      box(grp, L - 0.16, 0.42 + lv * 0.08, 0.5, '#eef0f2', 0, 0.04, -0.2); box(grp, L - 0.1, 0.05, 0.56, roof, 0, 0.46 + lv * 0.08, -0.2);
+      const bays = L > 1 ? 4 : 2;
+      for (let k = 0; k < bays; k++) { const x = ((k + 0.5) / bays - 0.5) * (L - 0.25); box(grp, (L - 0.3) / bays - 0.05, 0.3, 0.02, '#8fa3b5', x, 0.04, 0.06); box(grp, 0.02, 0.004, 0.32, '#ffffff', x - (L - 0.3) / bays / 2, 0.042, 0.3); }
+      box(grp, 0.34, 0.1, 0.03, '#5fb7a8', 0, 0.5 + lv * 0.08, 0.08); box(grp, 0.18, 0.04, 0.035, '#ffffff', 0, 0.53 + lv * 0.08, 0.09);
+      box(grp, 0.16, 0.05, 0.36, '#5fb7a8', -(L - 0.4) / 2, 0.06, 0.3);
+      if (lv) for (const x of [-(L - 0.3) / 2, (L - 0.3) / 2]) { cyl(grp, 0.015, 0.015, 0.45, 5, '#6f7a84', x, 0.26, 0.42); box(grp, 0.08, 0.03, 0.05, '#ffe6a8', x, 0.48, 0.42); }
+      break;
+    }
     case 'stacja': {
       box(g, 0.85, 0.08, 0.36, '#d9cfc0', 0, 0, 0);
       for (const x of [-0.3, 0.3]) box(g, 0.04, 0.3, 0.04, '#8d6e5a', x, 0.08, 0.05);
@@ -500,8 +518,40 @@ function makeIndustry(type, upgraded, size) {
       break;
     }
   }
+  if (opt && INDUSTRY[type] && !INDUSTRY[type].settlement && !INDUSTRY[type].garage && !INDUSTRY[type].warehouse) plantExtras(g, type, opt.var || 0, opt.self || 0);
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return out;
+}
+/**
+ * A plant's variety and growth: var picks one of three yard pieces (a shed, tanks, a pile of its goods),
+ * so two plants of a kind look apart; each level of self-made growth adds an annex hall at the back.
+ */
+function plantExtras(g, type, v, self) {
+  const d = INDUSTRY[type], col = CARGO[d.out] ? CARGO[d.out].color : '#c9b9a3';
+  if (d.primary) {
+    if (v === 1) { box(g, 0.3, 0.22, 0.24, '#e6dccd', 0.72, 0.04, 0.72); box(g, 0.34, 0.03, 0.28, d.roof, 0.72, 0.26, 0.72); }
+    else if (v === 2) { for (let k = 0; k < 3; k++) cone(g, 0.12, 0.14, 7, col, -0.75 + k * 0.17, 0.04, 0.78); }
+    else { for (const z of [0.6, 0.85]) box(g, 0.3, 0.008, 0.03, '#8a7f70', -0.72, 0.042, z); cyl(g, 0.02, 0.02, 0.3, 5, '#8d6e5a', -0.86, 0.19, 0.72); }
+  } else {
+    if (v === 1) { for (const x of [-0.55, -0.32]) { cyl(g, 0.1, 0.1, 0.36, 10, '#e2e6e8', x, 0.22, 0.75); cone(g, 0.1, 0.06, 10, d.roof, x, 0.43, 0.75); } }
+    else if (v === 2) { box(g, 0.32, 0.18, 0.24, '#f0e6d4', 0.72, 0.04, 0.74); gable(g, 0.36, 0.1, 0.28, d.roof, 0.72, 0.22, 0.74); }
+    else { cyl(g, 0.035, 0.045, 0.6, 7, '#b9b3a6', 0.82, 0.34, -0.82); }
+  }
+  for (let k = 0; k < self; k++) {
+    const x = k ? -0.62 : 0.62;
+    box(g, 0.5, 0.36 + k * 0.06, 0.34, '#efe7d9', x, 0.04, -0.78); box(g, 0.54, 0.04, 0.38, d.roof, x, 0.42 + k * 0.06, -0.78);
+    for (let j = 0; j < 2; j++) box(g, 0.1, 0.1, 0.02, '#a7c7d9', x - 0.12 + j * 0.24, 0.2, -0.6);
+  }
+}
+/** A deposit's extra tile: young trees for a forest, crop rows on a farm, a fenced paddock, a dug pit for a mine or quarry. */
+function makeField(ind) {
+  const g = new THREE.Group(), t = ind.type, col = CARGO[ind.def.out] ? CARGO[ind.def.out].color : '#c9b9a3';
+  if (t === 'las') box(g, 0.94, 0.02, 0.94, '#c9dcae', 0, 0, 0);
+  else if (t === 'farma') { box(g, 0.94, 0.03, 0.94, '#d9c38a', 0, 0, 0); for (let k = 0; k < 5; k++) box(g, 0.9, 0.05, 0.08, '#c9a94f', 0, 0.03, -0.36 + k * 0.18); }
+  else if (t === 'ranczo') { box(g, 0.94, 0.02, 0.94, '#b9d39a', 0, 0, 0); for (const s of [-0.45, 0.45]) { box(g, 0.92, 0.03, 0.02, '#8d6e5a', 0, 0.12, s); box(g, 0.02, 0.03, 0.92, '#8d6e5a', s, 0.12, 0); } }
+  else { box(g, 0.9, 0.02, 0.9, '#bdb4a4', 0, 0, 0); box(g, 0.6, 0.012, 0.6, '#8f877a', 0, 0.02, 0); cone(g, 0.18, 0.16, 7, col, 0.28, 0.02, 0.28); cone(g, 0.12, 0.1, 7, col, -0.3, 0.02, 0.25); }
+  g.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
+  return g;
 }
 
 // ---- Scene setup ----------------------------------------------------------------------------------------
@@ -811,25 +861,47 @@ function buildTrees(S) {
   R.treeMeshes = [mk(pine, pines, greens), mk(pine2, pines, light), mk(round, rounds, ['#9cc979', '#8fbe6c', '#b0d48d']), mk(trunk, list, ['#8a6447', '#7a5a40'])];
 }
 
+/** How each kind of house is drawn: width and depth (×0.56 / ×0.5), roof (gable or flat), glass front. */
+const HOUSE_LOOK = { dom: { w: 1, d: 1, gable: true }, blizniak: { w: 1.5, d: 1, gable: true, split: true }, szereg: { w: 1.62, d: 1.15, gable: true, split: true },
+  blok: { w: 1.55, d: 1.6, flat: '#cfc6b8' }, wiezowiec: { w: 1.25, d: 1.25, flat: '#8c9aa6', glass: '#9fc3d6' } };
 function buildHouses(S) {
   if (R.houseMeshes) R.houseMeshes.forEach(m => R.groups.world.remove(m));
   const N = S.N, hs = S.houses, n = Math.max(1, hs.length);
-  const body = new THREE.InstancedMesh(new THREE.BoxGeometry(0.56, 1, 0.5).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ flatShading: true, emissive: '#ffb45e', emissiveIntensity: 0 }), n);
-  const roof = new THREE.InstancedMesh(gableGeo(0.66, 0.3, 0.6), new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide }), n);
-  const chim = new THREE.InstancedMesh(new THREE.BoxGeometry(0.08, 0.2, 0.08).translate(0, 0.1, 0), new THREE.MeshLambertMaterial({ color: '#b98a73', flatShading: true }), n);
-  const door = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.2, 0.02).translate(0, 0.1, 0), new THREE.MeshLambertMaterial({ color: '#8c6a52', flatShading: true }), n);
-  const o = new THREE.Object3D(), c = new THREE.Color();
+  const look = h => HOUSE_LOOK[h.kind] || HOUSE_LOOK.dom;
+  const nStripes = Math.max(1, hs.reduce((t, h) => t + (look(h).flat ? h.floors : 0), 0));
+  const lam = (o = {}) => new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o));
+  const body = new THREE.InstancedMesh(new THREE.BoxGeometry(0.56, 1, 0.5).translate(0, 0.5, 0), lam({ emissive: '#ffb45e', emissiveIntensity: 0 }), n);
+  const roof = new THREE.InstancedMesh(gableGeo(0.66, 0.3, 0.6), lam({ side: THREE.DoubleSide }), n);
+  const cap = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 0.06, 0.54).translate(0, 0.03, 0), lam(), n);
+  const chim = new THREE.InstancedMesh(new THREE.BoxGeometry(0.08, 0.2, 0.08).translate(0, 0.1, 0), lam({ color: '#b98a73' }), n);
+  const door = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.2, 0.02).translate(0, 0.1, 0), lam({ color: '#8c6a52' }), n);
+  const wall = new THREE.InstancedMesh(new THREE.BoxGeometry(0.02, 1, 0.52).translate(0, 0.5, 0), lam(), n);
+  const strip = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.11, 0.51), lam({ color: '#6f95ad', emissive: '#ffcf7a', emissiveIntensity: 0 }), nStripes);
+  const o = new THREE.Object3D(), c = new THREE.Color(), hide = new THREE.Matrix4().makeScale(0, 0, 0);
+  let si = 0;
   hs.forEach((h, k) => {
-    const x = h.i % N + 0.5, z = ((h.i / N) | 0) + 0.5, H = 0.32 * h.floors + 0.06;
+    const L = look(h), x = h.i % N + 0.5, z = ((h.i / N) | 0) + 0.5, fh = L.flat ? 0.3 : 0.32, H = fh * h.floors + 0.06;
     let ry = h.rot * Math.PI / 2;
     if (h.door >= 0) { const dx = h.door % N + 0.5 - x, dz = ((h.door / N) | 0) + 0.5 - z; ry = Math.atan2(dx, dz); }
-    o.position.set(x, 0, z); o.rotation.set(0, ry, 0); o.scale.set(1, H, 1); o.updateMatrix(); body.setMatrixAt(k, o.matrix); body.setColorAt(k, c.set(h.wall));
-    o.scale.set(1, 1, 1); o.position.set(x, H, z); o.rotation.set(0, ry + Math.PI / 2, 0); o.updateMatrix(); roof.setMatrixAt(k, o.matrix); roof.setColorAt(k, c.set(h.roof));
-    o.position.set(x + Math.cos(ry) * 0.15, H + 0.05, z - Math.sin(ry) * 0.15); o.rotation.set(0, ry, 0); o.updateMatrix(); chim.setMatrixAt(k, o.matrix);
-    o.position.set(x + Math.sin(ry) * 0.252, 0, z + Math.cos(ry) * 0.252); o.updateMatrix(); door.setMatrixAt(k, o.matrix);
+    o.position.set(x, 0, z); o.rotation.set(0, ry, 0); o.scale.set(L.w, H, L.d); o.updateMatrix(); body.setMatrixAt(k, o.matrix); body.setColorAt(k, c.set(L.glass || h.wall));
+    if (L.gable) {
+      o.scale.set(L.d, 1, L.w); o.position.set(x, H, z); o.rotation.set(0, ry + Math.PI / 2, 0); o.updateMatrix(); roof.setMatrixAt(k, o.matrix); roof.setColorAt(k, c.set(h.roof));
+      cap.setMatrixAt(k, hide);
+    } else {
+      roof.setMatrixAt(k, hide); roof.setColorAt(k, c.set(h.roof));
+      o.scale.set(L.w, 1, L.d); o.position.set(x, H, z); o.rotation.set(0, ry, 0); o.updateMatrix(); cap.setMatrixAt(k, o.matrix); cap.setColorAt(k, c.set(L.flat));
+      for (let f = 0; f < h.floors; f++) { o.scale.set(L.w * 1.02, 1, L.d * 1.02); o.position.set(x, 0.06 + fh * f + fh * 0.55, z); o.updateMatrix(); strip.setMatrixAt(si, o.matrix); strip.setColorAt(si++, c.set(L.glass ? '#5f87a3' : '#7d9fb5')); }
+    }
+    // A twin or a terrace shows its party walls as darker stripes across the body.
+    if (L.split) { o.scale.set(1, H, L.d); o.position.set(x, 0, z); o.rotation.set(0, ry + Math.PI / 2, 0); o.updateMatrix(); wall.setMatrixAt(k, o.matrix); wall.setColorAt(k, c.set(h.roof)); }
+    else { wall.setMatrixAt(k, hide); wall.setColorAt(k, c.set('#fff')); }
+    o.scale.set(1, 1, 1); o.rotation.set(0, ry, 0);
+    if (L.gable && !L.split) { o.position.set(x + Math.cos(ry) * 0.15, H + 0.05, z - Math.sin(ry) * 0.15); o.updateMatrix(); chim.setMatrixAt(k, o.matrix); } else chim.setMatrixAt(k, hide);
+    o.scale.set(L.flat ? 1.6 : 1, 1, 1); o.position.set(x + Math.sin(ry) * (0.252 * L.d), 0, z + Math.cos(ry) * (0.252 * L.d)); o.updateMatrix(); door.setMatrixAt(k, o.matrix);
   });
-  for (const m of [body, roof, chim, door]) { m.count = hs.length; m.castShadow = true; m.receiveShadow = true; R.groups.world.add(m); }
-  R.houseMeshes = [body, roof, chim, door]; R.houseBody = body;
+  for (const m of [body, roof, cap, chim, door, wall]) { m.count = hs.length; m.castShadow = true; m.receiveShadow = true; R.groups.world.add(m); }
+  strip.count = si; strip.receiveShadow = true; R.groups.world.add(strip);
+  R.houseMeshes = [body, roof, cap, chim, door, wall, strip]; R.houseBody = body; R.houseStrip = strip;
 }
 
 /**
@@ -874,13 +946,14 @@ function makePier() {
 function syncIndustries(S) {
   for (const ind of S.industries) {
     const att = (ind.att || []).map(a => a.kind + a.tiles.join('.')).join('|') + (ind.lst ? 'L' + ind.lst.slots + ind.lst.speed : '');
-    const key = ind.id + (ind.upgraded ? 'u' + ind.upgraded : '') + (ind.station >= 0 ? 's' + ind.station : '') + att;
+    const key = ind.id + (ind.upgraded ? 'u' + ind.upgraded : '') + (ind.level ? 'l' + ind.level : '') + (ind.station >= 0 ? 's' + ind.station : '') + att + 'v' + (ind.var || 0) + 'x' + (ind.self || 0) + 'f' + (ind.fields || []).join('.');
     const old = R.indMeshes.get(ind.id);
     if (old && old.key === key) continue;
     if (old) { R.groups.inds.remove(old.group); if (old.st) R.groups.inds.remove(old.st); }
-    const w = ind.w || 2, h = ind.h || 2, m = makeIndustry(ind.type, ind.upgraded, { w, h }); m.key = key;
+    const w = ind.w || 2, h = ind.h || 2, m = makeIndustry(ind.type, ind.def.busOnly ? ind.level : ind.upgraded, { w, h }, ind); m.key = key;
     m.group.position.set(ind.x + w / 2, 0, ind.z + h / 2); R.groups.inds.add(m.group);
     for (const a of ind.att || []) { const o = makeAttach(a, ind); o.position.set(a.x + a.w / 2 - ind.x - w / 2, 0, a.z + a.h / 2 - ind.z - h / 2); m.group.add(o); }
+    for (const f of ind.fields || []) { const o = makeField(ind); o.position.set(f % S.N + 0.5 - ind.x - w / 2, 0, ((f / S.N) | 0) + 0.5 - ind.z - h / 2); m.group.add(o); }
     if (ind.pier >= 0) { const N = S.N, o = makePier(), px = ind.pier % N + 0.5, pz = ((ind.pier / N) | 0) + 0.5; o.position.set(px - ind.x - w / 2, 0, pz - ind.z - h / 2);
       const dx = px - (ind.x + w / 2), dz = pz - (ind.z + h / 2); o.rotation.y = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? Math.PI / 2 : -Math.PI / 2) : (dz > 0 ? 0 : Math.PI); m.group.add(o); }
     if (ind.station >= 0) {
@@ -925,6 +998,7 @@ function applyLight(S) {
   R.sun.target.position.set(N / 2, 0, N / 2);
   const sc = R.sun.shadow.camera; sc.left = -N * 0.6; sc.right = N * 0.6; sc.top = N * 0.6; sc.bottom = -N * 0.6; sc.far = 200; sc.updateProjectionMatrix();
   if (R.houseBody) R.houseBody.material.emissiveIntensity = 0.35 * L.night;
+  if (R.houseStrip) R.houseStrip.material.emissiveIntensity = 0.9 * L.night;
 }
 
 function setVehicleLoad(m, v) {
@@ -1021,7 +1095,31 @@ function frameMesh(color) {
   }
   return g;
 }
-/** Town borders: a dashed ring around each town and village, shown when the player turns them on. */
+/**
+ * The outline of a set of tiles, along tile edges only: a dashed line and a soft band, one segment for
+ * each edge between a tile in the set and one outside it. inSet(x, z) says which tiles are in.
+ */
+function tileOutline(inSet, x0, z0, x1, z1, line, band, y = 0.09) {
+  const seg = [], quad = [], w = 0.07, g = new THREE.Group();
+  const edge = (ax, az, bx, bz) => {
+    seg.push(ax, y, az, bx, y, bz);
+    const dx = bx - ax, dz = bz - az, nx = -dz * w, nz = dx * w; // a thin strip either side of the edge
+    quad.push(ax - nx, y - 0.02, az - nz, bx - nx, y - 0.02, bz - nz, bx + nx, y - 0.02, bz + nz, ax - nx, y - 0.02, az - nz, bx + nx, y - 0.02, bz + nz, ax + nx, y - 0.02, az + nz);
+  };
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+    if (!inSet(x, z)) continue;
+    if (!inSet(x, z - 1)) edge(x, z, x + 1, z);
+    if (!inSet(x, z + 1)) edge(x, z + 1, x + 1, z + 1);
+    if (!inSet(x - 1, z)) edge(x, z, x, z + 1);
+    if (!inSet(x + 1, z)) edge(x + 1, z, x + 1, z + 1);
+  }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+  const l = new THREE.LineSegments(lg, new THREE.LineDashedMaterial({ color: line, dashSize: 0.3, gapSize: 0.18 })); l.computeLineDistances(); g.add(l);
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(quad, 3));
+  g.add(new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: band, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide })));
+  return g;
+}
+/** Town borders: each town's tiles outlined along the tile edges, shown when the player turns them on. */
 function syncBorders(S, on) {
   if (!R.borders) { R.borders = new THREE.Group(); R.bordersSig = ''; }
   if (R.borders.parent !== R.groups.ui) R.groups.ui.add(R.borders);
@@ -1029,13 +1127,8 @@ function syncBorders(S, on) {
   const sig = S.towns.map(T => T.cx + ',' + T.cz + ',' + T.radius).join('|'); if (sig === R.bordersSig) return; R.bordersSig = sig;
   while (R.borders.children.length) R.borders.remove(R.borders.children[0]);
   for (const T of S.towns) {
-    const r = T.radius + 0.8, pts = [];
-    for (let k = 0; k <= 96; k++) { const a = k / 96 * Math.PI * 2; pts.push(new THREE.Vector3(T.cx + 0.5 + Math.cos(a) * r, 0.09, T.cz + 0.5 + Math.sin(a) * r)); }
-    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: T.main ? '#b4513f' : '#6a5acd', dashSize: 0.6, gapSize: 0.35 }));
-    line.computeLineDistances(); R.borders.add(line);
-    const g = new THREE.RingGeometry(r - 0.06, r + 0.06, 96); g.rotateX(-Math.PI / 2);
-    const band = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: T.main ? '#e07a5f' : '#9d8fe0', transparent: true, opacity: 0.35, depthWrite: false }));
-    band.position.set(T.cx + 0.5, 0.07, T.cz + 0.5); R.borders.add(band);
+    const r = Math.ceil(T.radius + 3);
+    R.borders.add(tileOutline((x, z) => inTown(T, x, z), T.cx - r, T.cz - r, T.cx + r, T.cz + r, T.main ? '#b4513f' : '#6a5acd', T.main ? '#e07a5f' : '#9d8fe0'));
   }
 }
 /** Small flags on the road tiles a route must pass through. */
@@ -1050,16 +1143,16 @@ function syncFlags(tiles, N) {
     g.position.set(t % N + 0.5, 0, ((t / N) | 0) + 0.5); g.userData.k = k; R.flags.add(g);
   });
 }
-/** A ring on the ground: the area a self-routing warehouse pulls from. */
-function syncRing(ind, radius) {
+/** The square a warehouse's own trucks fetch from, outlined along tile edges. */
+function syncRing(ind, R0) {
   if (!ind) { if (R.ring) R.ring.visible = false; return; }
-  if (!R.ring || R.ring.userData.r !== radius) {
+  const w = ind.w || 2, h = ind.h || 2, key = [ind.x, ind.z, w, h, R0].join();
+  if (!R.ring || R.ring.userData.key !== key) {
     if (R.ring) R.groups.ui.remove(R.ring);
-    const g = new THREE.RingGeometry(radius - 0.12, radius, 96); g.rotateX(-Math.PI / 2);
-    R.ring = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#f08a5d', transparent: true, opacity: 0.75, depthWrite: false }));
-    R.ring.userData.r = radius; R.groups.ui.add(R.ring);
+    R.ring = tileOutline((x, z) => x >= ind.x - R0 && x < ind.x + w + R0 && z >= ind.z - R0 && z < ind.z + h + R0, ind.x - R0 - 1, ind.z - R0 - 1, ind.x + w + R0, ind.z + h + R0, '#c9663f', '#f08a5d', 0.08);
+    R.ring.userData.key = key; R.groups.ui.add(R.ring);
   }
-  R.ring.visible = true; R.ring.position.set(ind.x + 1, 0.05, ind.z + 1);
+  R.ring.visible = true;
 }
 function syncFrames(list) {
   while (R.frames.length > list.length) R.groups.ui.remove(R.frames.pop());
@@ -1208,7 +1301,7 @@ function buildFigures() {
     const m = makeIndustry(t, t === 'ruda'); const x = (k % cols) * 2.95, z = Math.floor(k / cols) * 3.2;
     m.group.position.set(x, 0, z); scene.add(m.group); labels.push({ text: t === 'ruda' ? 'Kopalnia rudy + zsyp' : INDUSTRY[t].name.replace(' (miasto)', ''), x, y: 0, z: z + 1.15 });
   });
-  const vk = ['truck', 'truckc', 'bigtruck', 'bigtruckc', 'van', 'bus', 'train', 'wagon', 'car'], vn = { truck: 'Otwarta', truckc: 'Zamknięta', bigtruckc: 'Duża zamknięta', bigtruck: 'Duża otwarta', van: 'Furgonetka', bus: 'Autobus', train: 'Lokomotywa', wagon: 'Wagon', car: 'Auto osobowe' };
+  const vk = ['truck', 'truckc', 'bigtruck', 'bigtruckc', 'tir', 'tirc', 'van', 'bus', 'train', 'wagon', 'car'], vn = { truck: 'Otwarta', truckc: 'Zamknięta', bigtruckc: 'Duża zamknięta', bigtruck: 'Duża otwarta', tir: 'TIR otwarty', tirc: 'TIR zamknięty', van: 'Furgonetka', bus: 'Autobus', train: 'Lokomotywa', wagon: 'Wagon', car: 'Auto osobowe' };
   const VZ = Math.ceil((types.length + 7) / cols) * 3.2;
   const fake = { def: INDUSTRY.kopalnia, lst: { slots: 3, speed: 2 } }, fake2 = { def: INDUSTRY.meblarnia };
   const sg = new THREE.Group(); [['yield', -0.3], ['prio', 0.3]].forEach(([k, x]) => { const o = makeSign(k, 3); o.position.x = x; sg.add(o); });

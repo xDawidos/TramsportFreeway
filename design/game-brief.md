@@ -22,6 +22,8 @@ After play: dodaj też drogę wewnętrzną do ulepszeń budynków.  Po tym przyj
 After play: guzik buduj wyrównaj do lewego dolnego rogu i usuń z tego dolnego okna napisy. Zamiast tego stwórz rozwijane menu podpowiedzi w górnym rogu pod guzikiem muzyki.
 After play: wyrównaj do reszty podpisów te koła z wykrzyknikami
 After play: i zamień ten podpis podpowiedzi na ikonkę znaku zapytania
+After play: dodaj rozwój miast za pomocą potrzeb. Podziel je na osada/wieś/wieś gminna/miasteczko/miasto/metropolia. Dodaj zajezdnie autobusową jako oddzielny budynek dla autobusów z limitami 2/5/7/9 przy ulepszeniach. Zajmuje on od 1x1 do 1x2 lub 2x1 zależy od położenia. 1x1 ma podstawowo 2 po ulepszeniu 5 a duży bazwo 7 i po ulepszeniu 9. Osada bazowo potrzebuje desek, wieś mąki i desek. ITD. Stwórz rozwijane opisy w oknie inwestycji aby można było rozwinąć co jest napisane w okiankach. Rozwinięte miasta mają wpływ na budynki które są w nim. Od miasteczka są bloki, od miasta wieżowce. Domy też się zmieniają z jednorodzinnych do bliźniaków, szeregowców itd. Z wielkością miasta pojawia się drugi rynek. Rynki mają swoje zapełnienie i jak są 2 to np. w jednym rynek dziennie desek będzie 10 a w drugim 15. Dodaj też wariacje budynków produkcyjnych i wydobywczych. Złoża też się powiększają z użytkowaniem- las robi się większy o kolejne pole. Tartak może sam się ulepszyć. Liczba dostaw wymaganych do ulepszenia jest losowa i duża. Jest również nie widoczna dla gracza. Dodaj również tir jako nową inwestycje. Ma 2x pojemność ciężarówki. Misje również powinny być zwijane i rozwijane.
+After play: magazyn powinien mieć 2 autoamtyczne ciężarówki które zbierają zaznaczony przez gracza zasób do siebie. Można ulepszyć aby tych ciężarówek było więcej albo żeby zwiększały zasięg. Zasięg podstawowy to 7 kratek w każdą stronę. Zasięg miasta też nie powinien być okrągły tylko ma pokrywać kafelki mapy czyli ma być wielokątne ale tylko tak jak są kafelki
 
 **Pitch:** Budujesz firmę transportową na losowej, izometrycznej wyspie — wyznaczasz trasy ciężarówek i pociągów między kopalniami, lasami i przetwórniami, a miasto wokół rośnie, korkuje się w godzinach szczytu i zmusza cię do poprawiania sieci.
 
@@ -72,8 +74,8 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - [x] Budowa dróg przez gracza: Buduj → Infrastruktura → Droga, przeciągasz po mapie, każdy odcinek $100; wytyczony odcinek gry kończysz od razu
 - [x] Roboty drogowe w miastach i osiedlach: zamykają odcinek na 5–20 sekund gry, pojazdy szukają objazdu albo zawracają
 - [x] Światła: miasto stawia je samo (rzadziej: co 3 godziny gry i przy dłuższym czekaniu) na skrzyżowaniu, gdzie najdłużej się czekało; zielone na zmianę dla każdego kierunku. Rondo gracza ($500) na skrzyżowaniu wpuszcza więcej pojazdów naraz i bez czekania na zielone
-- [x] Silos na zboże: wariant magazynu stawiany w mieście (po Żywności I); ulepszenia: większy silos, potem własne trasy z farm
-- [x] Magazyn: budynek stawiany w mieście lub osiedlu (Buduj → Budowa); poziom 1 trzyma jeden towar, ulepszenie 1 — kilka towarów i więcej miejsca, ulepszenie 2 — sam zakłada trasy ciężarówek i ściąga towary z okolicy (krąg na mapie); dostawa do magazynu płaci 30%, resztę odbiorca
+- [x] Silos na zboże: wariant magazynu stawiany w mieście (po Żywności I); ulepszenia: większy, potem największy silos; własne ciężarówki zwożą zboże z farm w zasięgu
+- [x] Magazyn: budynek stawiany w mieście lub osiedlu (Buduj → Budowa); poziom 1 trzyma jeden towar, ulepszenie 1 — kilka towarów i więcej miejsca, ulepszenie 2 — ×3 miejsca; zwożenie robią jego własne ciężarówki (niżej)
 - [x] Drzewko inwestycji: 28 węzłów, każdy łańcuch rozbity na etapy (Żywność I–II, Cement I–II, Szkło I–III, Stal I–III, Papier I–III, Cegła I–II) i węgiel drzewny, pierwszy etap najtańszy, ostatni najdroższy; plus magazyn, autobus pracowniczy, duże ciężarówki (otwarta i zamknięta), furgonetka, kolej, Większa paka I–II (+25% ładowności ciężarówek i furgonetki za każdą)
 - [x] Kolej: stawiasz dwie stacje, tory kładą się same (koszt za kafel), pociąg wozi dużo naraz; na przejazdach auta czekają
 - [x] Pociągi tworzy tylko gracz: przy nowej linii składa skład z lokomotywy i 1–8 wagonów ($8000 + $2000 za wagon, 20 szt. na wagon); na jednej kratce mieszczą się 2 wagony albo lokomotywa i wagon
@@ -98,58 +100,12 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - [x] Menu budowy: jeden rozwijany przycisk Buduj w lewym dolnym rogu, bez napisów obok, w nim grupy Budowa (garaż, magazyn, silos) i Infrastruktura (droga, autostrada, zjazd, droga wewnętrzna, rondo, znak), każda rozwija się osobno
 - [x] Ryby i konserwy: łowiska nad wodą (2×1, 1×2 lub 2×2 z pomostem na wodzie) → Przetwórnia żywności (ryby lub mięso → konserwy) → Sklep spożywczy (kupuje też chleb i słodkie wypieki)
 - [x] Ranczo i ubojnia (późno w drzewku): Ranczo → Ubojnia (żywiec → mięso) → Przetwórnia; Mleczarnia: ranczo daje mleko surowe → Mleczarnia (mleko) → osiedla i sklepy spożywcze; mleko + mąka → Piekarnia → słodkie wypieki, droższe niż chleb
-
-Łańcuchy (5 twoich + 8 nowych, zazębione):
-1. Drewno: Las → Tartak (deski) → Miasto; później deski → Meblarnia (meble) → Miasto
-2. Węgiel: Kopalnia węgla → Elektrownia (prąd = stały dochód)
-3. Stal: Kopalnia rudy → Zsyp rudy → Huta (ruda + węgiel → żelazo) → Stalownia (stal)
-4. Narzędzia: Stal → Narzędziownia → małym pojazdem do Meblarni (+wydajność) lub do Sklepu budowlanego
-5. Nowy — Żywność: Farma (zboże) → Młyn (mąka) → Piekarnia (mąka + drewno na opał → chleb) → Miasto (chleb przyspiesza rozrost miasta)
-6. Nowy — Cement: Kamieniołom → Cementownia (kamień + węgiel → cement) → Sklep budowlany (dostawy dobudowują miastu dzielnice)
-7. Nowy — Szkło i okna: Piaskownia → Huta szkła (piasek + węgiel → szkło) → Stolarnia okien (szkło + deski → okna) → Sklep budowlany
-8. Nowy — Papier: Las → Papiernia (drewno → papier) → Książkarnia (2 papier → książki) → Biblioteka w mieście (płaci za książki więcej) lub papier na Rynek
-9. Nowy — Węgiel drzewny: Las → Węglarnia (drewno → węgiel drzewny) → Rynek; zastępuje węgiel w elektrowni, hutach, cementowni i ceglarni, a drewno w piekarni
-10. Nowy — Cegła: Glinianka → Ceglarnia (glina + węgiel lub węgiel drzewny → cegła) → Sklep budowlany; potem Fabryka prefabrykatów (2 cegły + okno → prefabrykat) → Sklep budowlany
-11. Nowy — Ryby i mięso: Łowisko (nad wodą, z pomostem) lub Ranczo → Ubojnia (mięso) → Przetwórnia żywności (konserwy) → Sklep spożywczy
-12. Nowy — Nabiał: Ranczo (mleko surowe) → Mleczarnia (mleko) → Osiedle lub Sklep spożywczy, albo Piekarnia (mleko + mąka → słodkie wypieki) → Sklep spożywczy
-
-## Your systems
-- trasy od-do po losowych drogach — in the slice
-- losowa mapa i losowe przetwórnie — in the slice
-- rozrastające się miasto i drogi — in the slice
-- drzewko inwestycyjne (magazyn, autobus pracowniczy, nowe łańcuchy) — in the slice
-- samochody osobowe i korki — in the slice
-- czas i godziny szczytu — in the slice
-- chmury zamiast wody, rozrastająca się mapa — in the slice
-- osiedla przy zakładach i przewóz ludzi — in the slice
-- losowe nowe źródła i zakłady z czasem — in the slice
-- magazyn jako budynek z ulepszeniami i automatycznymi trasami — in the slice
-- okrągłe menu budynku (trasa, ulepsz, usuń trasę) — in the slice
-- garaż z kupnem ciężarówek, skrzynia otwarta i zamknięta — in the slice
-- etapy łańcuchów w drzewku i łańcuch papieru (papiernia → książkarnia → biblioteka) — in the slice
-- kolej — in the slice
-- budowa dróg przez gracza, rondo, światła na zakorkowanych skrzyżowaniach — in the slice
-- roboty drogowe z objazdami i drogi gry budowane odcinek po odcinku — in the slice
-- węgiel drzewny, cegła i prefabrykaty, silos na zboże — in the slice
-- znaki pierwszeństwa, wolne skrzyżowania, lepsze szukanie drogi z punktami przejazdu — in the slice
-- woda (rzeki, jeziora, morze z wyspami), mosty, autostrady ze zjazdami — in the slice
-- wiadukty nad autostradą, składy pociągów z wagonów, rozwijane menu budowy — in the slice
-- ryby, ranczo, mleczarnia, konserwy, słodkie wypieki, sklep spożywczy — in the slice
-- limit pojazdów w garażu, większa paka, zamknięta skrzynia od pierwszej takiej inwestycji — in the slice
-- ulepszenia zakładów: stacja załadunkowa, szybsze ładowanie, magazyn/silos przyzakładowy, droga wewnętrzna — in the slice
-- nazwa miasta i widok granic — in the slice
-- łańcuchy coraz bardziej zaawansowane (12 łańcuchów) — in the slice
-- przegrana — later
-
-## Out of scope
-- Transport wodny i lotniczy: add it as a feature
-- Przegrana / bankructwo: change it after play
-- Zapis gry między sesjami: change it after play *(guessed)*
-
-## Build order
-1. Wycinek: wyspa + miasto z ruchem i szczytami + łańcuch drewna z trasami od-do + pieniądze i cel.
-2. Drzewko inwestycji, węgiel/elektrownia, magazyn i autobus.
-3. Kolej, ruda → żelazo → stal → narzędzia, żywność, cement, szkło — wszystkie łańcuchy.
-4. Rozrost miasta, strojenie liczb w config.js.
-
-## Keep
+- [x] Rozwój miast przez potrzeby: Osada → Wieś → Wieś gminna → Miasteczko → Miasto → Metropolia; każdy poziom ma dzienne potrzeby (osada deski, wieś deski i mąka, dalej chleb, meble, cegła, mleko, okna, konserwy, książki, wypieki, prefabrykaty); spełnione przyspieszają rozrost, a miasto pod sufitem mieszkańców awansuje o północy
+- [x] Domy rosną z miastem: jednorodzinne → bliźniaki → szeregowce, od miasteczka bloki, od miasta wieżowce; od miasteczka drugi rynek
+- [x] Każdy rynek ma dzienne zapełnienie na każdy towar (losowe na rynek, większe w większym mieście); nadmiar wraca na ciężarówce
+- [x] Zajezdnia autobusowa (Buduj → Budowa): mała 1×1 na 2 autobusy (5 po ulepszeniu), duża 2×1 lub 1×2 na 7 (9); autobusy kupuje się tylko w zajezdni
+- [x] TIR otwarty i zamknięty (nowa inwestycja po dużych ciężarówkach): 2× ładowności ciężarówki
+- [x] Złoża rosną z wydobyciem o kolejne pola (las o nowe pole lasu); zakłady przetwórcze same się rozbudowują po ukrytej, losowej i dużej liczbie dostaw; zakłady mają wariacje wyglądu
+- [x] Rozwijane opisy w drzewku inwestycji (więcej/mniej) i zwijane sekcje misji
+- [x] Magazyn i silos mają 2 własne ciężarówki: same zwożą towar zaznaczony przez gracza z zakładów w kwadracie 7 kratek w każdą stronę; ulepszenia: więcej ciężarówek (+1, do 3 razy) i większy zasięg (+3 kratki, do 3 razy)
+- [x] Granice miast i zasięg magazynu biegną po krawędziach kafelków
