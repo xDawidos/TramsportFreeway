@@ -121,6 +121,8 @@ function newWorld() {
   const mk = placeIndustry(S, 'rynek', 0, 0, { at: [S.town.cx + 1, S.town.cz + 1] }); mk.town = S.town; mk.def = Object.assign({}, INDUSTRY.rynek, { name: 'Centrum ' + S.town.name });
   placeIndustry(S, 'las', tune.town_reserve + 1, tune.town_reserve + 6, { forest: true });
   placeIndustry(S, 'tartak', tune.town_reserve, tune.town_reserve + 5);
+  placeIndustry(S, 'farma', tune.town_reserve + 1, tune.town_reserve + 7);
+  placeIndustry(S, 'mlyn', tune.town_reserve, tune.town_reserve + 6);
   fillHouses(S, 0.6, S.town);
   S.lastHour = Math.floor(tune.start_hour);
   S.spawnIn = tune.spawn_every * (0.6 + rng() * 0.8);
@@ -171,7 +173,6 @@ function growLand(S, by) {
   if (S.landR >= tune.land_max) return 0;
   S.landR = Math.min(tune.land_max, S.landR + by);
   const n = revealLand(S);
-  if (n > 20) S.toasts.push({ text: 'Chmury się rozstępują: nowe ziemie pod budowę' });
   if (n > 0) discoverVillage(S);
   return n;
 }
@@ -729,7 +730,7 @@ function railPath(S, a, b) {
 const onRoad = v => v.kind !== 'train' && v.kind !== 'ship';
 const vcfg = (kind, what) => tune[VEHICLE[kind].cfg + '_' + what];
 /** Has the company bought an investment whose goods ride in a closed box? Closed trucks appear then. */
-const closedOpen = S => TECH.some(t => S.tech[t.id] && (t.spawn || []).some(k => INDUSTRY[k].out && CARGO[INDUSTRY[k].out].box === 'closed'));
+const closedOpen = S => TECH.some(t => S.tech[t.id] && (t.spawn || []).some(k => INDUSTRY[k].out && CARGO[INDUSTRY[k].out].box === 'closed' && cargoOpen(S, INDUSTRY[k].out)));
 /** Can the company have this vehicle kind now? */
 const vehOpen = (S, k) => (!VEHICLE[k].tech || !!S.tech[VEHICLE[k].tech]) && (!VEHICLE[k].needsClosed || closedOpen(S));
 /** Why a vehicle kind is not there yet. */
@@ -755,6 +756,7 @@ function routeCargo(S, from, to, kind) {
     return { cargo: 'workers' };
   }
   let cands = from.def.warehouse ? from.types.slice() : from.def.out ? outsOf(S, from) : [];
+  if (!cands.length && !from.def.warehouse && from.def.out && !cargoOpen(S, from.def.out)) { const T = TECH.find(t => t.id === CARGO[from.def.out].tech); return { err: `${CARGO[from.def.out].name}: odblokuj w drzewku (${T ? T.name : ''})` }; }
   if (!cands.length) return { err: from.def.warehouse ? 'Magazyn jest pusty: najpierw zwieź do niego towar' : from.def.name + ' niczego nie produkuje' };
   const box = VEHICLE[kind].box;
   if (box) {
@@ -809,6 +811,11 @@ const out2On = (S, ind) => !!(ind.def.out2 && S.tech[ind.def.tech2]);
  * second product comes first while the plant is making or holding it.
  */
 function outsOf(S, ind) {
+  return outsAll(S, ind).filter(c => cargoOpen(S, c));
+}
+/** Whether a good may be carried yet: some (flour) wait for their investment. */
+const cargoOpen = (S, c) => !CARGO[c] || !CARGO[c].tech || !!S.tech[CARGO[c].tech];
+function outsAll(S, ind) {
   if (!out2On(S, ind)) return [ind.def.out];
   const busy2 = ind.out2 > 0 || Object.keys(ind.def.inputs2 || {}).every(c => (ind.stock[c] || 0) > 0) || !ind.def.inputs2;
   return busy2 ? [ind.def.out2, ind.def.out] : [ind.def.out, ind.def.out2];
@@ -1028,7 +1035,7 @@ function whDispatch(S, v, lanes) {
     .filter(x => x.n >= 3).sort((a, b) => b.n - a.n);
   for (const x of cand) {
     const kind = kindsFor(x.c).find(k => vehOpen(S, k) && !VEHICLE[k].tech) || kindsFor(x.c).find(k => vehOpen(S, k));
-    if (!kind) { if (!w.warned) { w.warned = true; S.toasts.push({ text: `${w.def.name}: ${CARGO[x.c].name} wymaga zamkniętej skrzyni (drzewko inwestycji)` }); } continue; }
+    if (!kind) { if (!w.warned) { w.warned = true; S.toasts.push({ text: `${w.def.name}: ${CARGO[x.c].name} wymaga zamkniętej skrzyni (drzewko inwestycji)`, bad: true }); } continue; }
     if (!truckPath(S, w.door, x.i.door)) continue;
     if (!w.types.includes(x.c)) w.types.push(x.c);
     v.kind = kind; r.kind = kind; r.from = x.i; r.cargo = x.c; r.dist = tileDist(S, x.i.door, w.door);
@@ -1602,7 +1609,7 @@ function depart(S, v, from, to, lanes) {
     : viaPath(S, from.door, to.door, to === r.to ? r.via : (r.via || []).slice().reverse());
   if (!p || p.length < 2) {
     v.wait = 0; v.noWay = (v.noWay || 0) + 1;
-    if (v.noWay === 120 && !r.warned) { r.warned = true; S.toasts.push({ text: `Trasa ${r.from.def.name} → ${r.to.def.name}: brak przejazdu (roboty albo punkt przejazdu odcina drogę)` }); }
+    if (v.noWay === 120 && !r.warned) { r.warned = true; S.toasts.push({ text: `Trasa ${r.from.def.name} → ${r.to.def.name}: brak przejazdu (roboty albo punkt przejazdu odcina drogę)`, bad: true }); }
     return;
   }
   v.noWay = 0; r.warned = false;
@@ -1634,9 +1641,25 @@ function trafficCurve(h) {
   return Math.max(day, peak);
 }
 
+/**
+ * Share of homes (by floors) a bus serves: the house stands in the square round a stop
+ * (stop_reach tiles each way) on a line that has buses. 0..1.
+ */
+function busCoverage(S) {
+  const N = S.N, R = tune.stop_reach, near = new Uint8Array(N * N);
+  const used = new Set(); for (const r of S.routes) if (r.line && r.vehicles.length) for (const t of r.line) used.add(t);
+  for (const t of used) { const x = t % N, z = (t / N) | 0;
+    for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) if (inMap(S, x + dx, z + dz)) near[(z + dz) * N + x + dx] = 1; }
+  let all = 0, got = 0; for (const hs of S.houses) { const w = hs.floors || 1; all += w; if (near[hs.i]) got += w; }
+  return all ? got / all : 0;
+}
+
 function spawnCars(S, dt, lanes) {
+  // Buses take people off the streets in proportion to the homes in reach of their stops, cars stay at least 70%.
+  S.covT = (S.covT || 0) - dt; if (S.covT <= 0) { S.busCov = busCoverage(S); S.covT = 2; }
+  const cut = 1 - Math.min(0.3, tune.bus_car_cut) * (S.busCov || 0);
   // Bigger towns bring more cars, but slower than people: blocks and towers would jam every street.
-  const h = hourOf(S), pp = S.pop > 300 ? 300 * Math.pow(S.pop / 300, 0.5) : S.pop, rate = tune.car_rate * pp * trafficCurve(h) / tune.sec_per_hour;
+  const h = hourOf(S), pp = S.pop > 300 ? 300 * Math.pow(S.pop / 300, 0.5) : S.pop, rate = cut * tune.car_rate * pp * trafficCurve(h) / tune.sec_per_hour;
   S.carAcc += rate * dt;
   let tries = 0;
   while (S.carAcc >= 1 && tries++ < 6) {
@@ -1718,7 +1741,7 @@ function growDeposit(S, ind) {
   const t = cand[Math.floor(rng() * cand.length)];
   ind.fields.push(t); S.occ[t] = k; S.trees[t] = ind.type === 'las' ? 3 : 0;
   S.dirty.inds = S.dirty.trees = true;
-  S.toasts.push({ text: `${ind.def.name}: złoże powiększyło się o pole (+${Math.round(tune.deposit_bonus * 100)}% wydobycia)` });
+  S.toasts.push({ text: `${ind.def.name}: złoże powiększyło się o pole (+${Math.round(tune.deposit_bonus * 100)}% wydobycia)`, pos: true });
 }
 /** A processing plant counts the deliveries it gets; after a hidden, random, large number it enlarges itself. */
 function selfUpgrade(S, ind) {
@@ -1877,9 +1900,10 @@ function spawnRandom(S) {
 function canBuy(S, t) { return !S.tech[t.id] && t.req.every(r => S.tech[r]) && S.money >= t.cost; }
 function buyTech(S, t) {
   if (!canBuy(S, t)) return false;
-  const closedBefore = closedOpen(S);
+  const before = Object.keys(VEHICLE).filter(k => VEHICLE[k].road && k !== 'bus' && vehOpen(S, k));
   spend(S, t.cost, 'Inwestycje'); S.tech[t.id] = true; S.unlocks++;
-  if (!closedBefore && closedOpen(S)) S.toasts.push({ text: 'Nowość w garażu: ciężarówka zamknięta (meble, mąka, papier i inne towary w skrzyni)', goal: true });
+  const fresh = Object.keys(VEHICLE).filter(k => VEHICLE[k].road && k !== 'bus' && vehOpen(S, k) && !before.includes(k));
+  if (fresh.length) S.toasts.push({ text: 'Odblokowano nowe ciężarówki: ' + fresh.map(k => VEHICLE[k].name).join(', '), pos: true });
   growLand(S, tune.land_per_unlock);
   const dMax0 = landReach(S), dMin = Math.min(tune.town_reserve + tune.far_step * S.unlocks, dMax0 - 6);
   for (const type of t.spawn || []) {
@@ -1891,7 +1915,7 @@ function buyTech(S, t) {
     const T = ind && !civic ? maybeVillage(S, ind) : null;
     if (ind) S.toasts.push({ text: 'Nowy zakład: ' + ind.def.name + (T ? ' i osiedle ' + T.name : ''), at: ind });
   }
-  S.sfx.push('unlock'); return true;
+  return true;
 }
 const hourOf = S => (tune.start_hour + S.time / tune.sec_per_hour) % 24;
 function companyValue(S) {
@@ -1910,9 +1934,9 @@ function applyDebt(S) {
   const was = S.vehicles.filter(v => v.blocked).length;
   trucks.forEach((v, k) => { v.blocked = k < n; });
   const now = Math.min(n, trucks.length);
-  if (now > was) S.toasts.push({ text: `Debet ${'$' + Math.round(-S.money)}: zatrzymano ${now} ${now === 1 ? 'ciężarówkę' : 'ciężarówek'}. Spłać, by ruszyły.`, warn: true });
-  if (now < was && !now) S.toasts.push({ text: 'Debet spłacony: wszystkie ciężarówki znów jeżdżą' });
-  if (S.money < 0 && !S.inDebt) S.toasts.push({ text: 'Debet: zakupy zablokowane do spłaty', warn: true });
+  if (now > was) S.toasts.push({ text: `Debet ${'$' + Math.round(-S.money)}: zatrzymano ${now} ${now === 1 ? 'ciężarówkę' : 'ciężarówek'}. Spłać, by ruszyły.`, warn: true, bad: true });
+  if (now < was && !now) S.toasts.push({ text: 'Debet spłacony: wszystkie ciężarówki znów jeżdżą', pos: true });
+  if (S.money < 0 && !S.inDebt) S.toasts.push({ text: 'Debet: zakupy zablokowane do spłaty', warn: true, bad: true });
   S.inDebt = S.money < 0;
 }
 
@@ -1965,7 +1989,7 @@ function acceptContract(S, k) { if (!k || k.ok) return false; k.ok = true; k.unt
 function contractDeliver(S, ind, c, n) {
   for (const k of S.contracts) if (k.ok && k.to === ind && k.cargo === c && !k.done) {
     k.got += n;
-    if (k.got >= k.amt) { k.done = true; earn(S, k.bonus, 'Premie z kontraktów', null); S.toasts.push({ text: `Kontrakt wykonany na czas: +${'$' + k.bonus}` }); S.sfx.push('win'); }
+    if (k.got >= k.amt) { k.done = true; earn(S, k.bonus, 'Premie z kontraktów', null); S.toasts.push({ text: `Kontrakt wykonany na czas: +${'$' + k.bonus}`, pos: true }); S.sfx.push('win'); }
   }
   S.contracts = S.contracts.filter(k => !k.done);
 }
@@ -1973,7 +1997,7 @@ function contractDeliver(S, ind, c, n) {
 function contractHour(S) {
   for (const k of S.contracts) if (!k.ok && S.time > k.offerUntil) k.gone = true; // an offer not taken lapses, no penalty
   for (const k of S.contracts) if (k.ok && S.time > k.until) {
-    k.late = true; spend(S, k.fine, 'Kary z kontraktów'); S.toasts.push({ text: `Kontrakt nie wykonany: ${CARGO[k.cargo].name} do ${k.to.def.name}. Kara ${'$' + k.fine}.`, warn: true }); S.sfx.push('err');
+    k.late = true; spend(S, k.fine, 'Kary z kontraktów'); S.toasts.push({ text: `Kontrakt nie wykonany: ${CARGO[k.cargo].name} do ${k.to.def.name}. Kara ${'$' + k.fine}.`, warn: true, bad: true }); S.sfx.push('err');
   }
   S.contracts = S.contracts.filter(k => !k.late && !k.gone && S.industries.includes(k.to));
   if (S.day < tune.contract_day) return;
@@ -1991,7 +2015,7 @@ function rivalHour(S) {
   if (S.day < tune.rival_day) return;
   if (!S.rival) {
     S.rival = { name: RIVAL_NAMES[Math.floor(rng() * RIVAL_NAMES.length)], money: tune.rival_money, routes: [], inc: 0, incY: 0, next: 0 };
-    S.toasts.push({ text: `Na rynek weszła konkurencja: ${S.rival.name}. Otwiera własne trasy z zakładów, z których nie wozisz.`, warn: true });
+    S.toasts.push({ text: `Na rynek weszła konkurencja: ${S.rival.name}. Otwiera własne trasy z zakładów, z których nie wozisz.`, warn: true, bad: true });
   }
   const R = S.rival;
   if (--R.next > 0 || R.routes.length >= tune.rival_routes) return;
@@ -2015,7 +2039,7 @@ function rivalHour(S) {
       const v = { id: S.nextId++, kind, route: r, amt: 0, state: 'load', wait: n * 3, path: null, i: 0, f: 0, x: 0, z: 0, hd: 0, still: 0, ghost: 0, hold: new Set(), home: null, wagons: 0, rival: true, fuel: 1 };
       placeInYard(S, v, a); r.vehicles.push(v); S.vehicles.push(v);
     }
-    R.routes.push(r); S.toasts.push({ text: `${R.name} wozi teraz: ${CARGO[c].name.toLowerCase()} ${a.def.name} → ${b.def.name}` });
+    R.routes.push(r); S.toasts.push({ text: `${R.name} wozi teraz: ${CARGO[c].name.toLowerCase()} ${a.def.name} → ${b.def.name}`, bad: true });
     return r;
   }
   return null;
@@ -2254,13 +2278,13 @@ function checkGoals(S) {
     const done = g.test ? g.test(S) : g.progress(S) >= g.goal;
     if (done) {
       S.goalIdx++; if (g.reward) earn(S, g.reward, 'Nagrody za cele', null);
-      S.toasts.push({ text: 'Cel ukończony: ' + g.text + (g.reward ? ` (+$${g.reward})` : ''), goal: true }); S.sfx.push('ding');
+      S.toasts.push({ text: 'Cel ukończony: ' + g.text + (g.reward ? ` (+$${g.reward})` : ''), goal: true });
     }
   }
   if (!S.dailyDone && S.today.inc >= S.dailyGoal) {
     S.dailyDone = true; const rw = Math.round(S.dailyGoal * 0.25);
     earn(S, rw, 'Nagrody za cele', null);
-    S.toasts.push({ text: `Cel dnia osiągnięty (+$${rw})`, goal: true }); S.sfx.push('ding');
+    S.toasts.push({ text: `Cel dnia osiągnięty (+$${rw})`, goal: true });
   }
   if (!S.won && TECH.every(t => S.tech[t.id]) && companyValue(S) >= tune.goal_value) {
     S.won = true; S.toasts.push({ text: 'Imperium transportowe! Wszystkie łańcuchy działają. Graj dalej.', win: true }); S.sfx.push('win');

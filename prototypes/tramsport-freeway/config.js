@@ -207,7 +207,8 @@ window.CONFIG = {
   tools_bonus: { value: 0.5, min: 0, max: 3, step: 0.05 },       // furniture +50% with tools in stock
 
   // ---- Town and traffic --------------------------------------------------------------------
-  car_rate: { value: 0.243, min: 0, max: 1, step: 0.005 },          // cars per inhabitant per hour at rush peak
+  car_rate: { value: 0.231, min: 0, max: 1, step: 0.005 },          // cars per inhabitant per hour at rush peak
+  bus_car_cut: { value: 0.3, min: 0, max: 0.3, step: 0.05 },      // share of cars buses take off the streets with every house in reach of a stop on a line (cars stay at least 70%)
   car_speed: { value: 2.0, min: 0.3, max: 6, step: 0.1 },
   max_cars: { value: 260, min: 0, max: 800, step: 10 },
   night_traffic: { value: 0.05, min: 0, max: 1, step: 0.01 },     // share of peak at night

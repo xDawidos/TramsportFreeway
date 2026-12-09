@@ -156,7 +156,7 @@ function initUI() {
     if (e.target.id === 'stats') { toggleStats(false); return; }
     const b = e.target.closest('[data-loan]'); if (!b) return;
     const n = b.dataset.loan, r = n === 'all' ? repayLoan(S, S.loan) : +n > 0 ? takeLoan(S, +n) : repayLoan(S, -n);
-    if (r.err) { toast(r.err, 'err'); sfx('err'); } else { toast(+n > 0 ? `Kredyt: +${money(r.ok)}` : `Spłacono ${money(r.ok)}`, 'good'); sfx('click'); }
+    if (r.err) { toast(r.err, 'err'); } else { toast(+n > 0 ? `Kredyt: +${money(r.ok)}` : `Spłacono ${money(r.ok)}`, 'good'); sfx('click'); }
     drawStats();
   });
   $('#bZoomIn').onclick = () => zoomBy(1 / tune.zoom_step); $('#bZoomOut').onclick = () => zoomBy(tune.zoom_step);
@@ -216,6 +216,8 @@ function drawStats() {
   const last = H[H.length - 1], rs = S.routes.map(r => { const y = last && (last.routes || []).find(x => x.id === r.id); return { r, inc: y ? y.inc : r.incY || 0, up: y ? y.up : r.vehicles.reduce((n, v) => n + vcfg(v.kind, 'upkeep'), 0) }; })
     .sort((a, b) => (b.inc - b.up) - (a.inc - a.up));
   h += `<div class="sbox wide"><h4>Ranking tras (wczoraj)</h4>${rs.length ? `<table class="stab"><tr><th>Trasa</th><th>Pojazdy</th><th>Przychód</th><th>Utrzymanie</th><th>Zysk</th></tr>${rs.map(({ r, inc, up }) => `<tr><td>${icon(r.cargo)} ${r.name || r.from.def.name + ' → ' + r.to.def.name}</td><td>${vicon(r.kind)}×${r.vehicles.length}</td><td>${money(inc)}</td><td>${money(up)}</td><td class="${inc - up < 0 ? 'neg' : 'pos'}">${inc - up < 0 ? '−' : '+'}${money(Math.abs(inc - up))}</td></tr>`).join('')}</table>` : '<p class="dim">Brak tras.</p>'}</div>`;
+  const cov = S.busCov || 0;
+  h += `<div class="sbox"><h4>Autobusy miejskie</h4><p>Przystanki na liniach sięgają <b>${Math.round(cov * 100)}%</b> domów, więc na ulice wyjeżdża o <b>${Math.round(Math.min(0.3, tune.bus_car_cut) * cov * 100)}%</b> mniej aut.</p><p class="dim">Każdy przystanek obejmuje kwadrat 3×3. Auta zawsze zostają co najmniej 70% ruchu.</p></div>`;
   // The bank.
   if (S.sim) {
     const F = S.hist.filter(x => x.fuel).slice(-14);
@@ -235,7 +237,9 @@ function toggleBorders() { U.borders = !U.borders; toast(U.borders ? 'Granice mi
 function toggleTree(on) { U.tree = on === undefined ? !U.tree : on; $('#tree').classList.toggle('hidden', !U.tree); if (U.tree) drawTree(); }
 
 // ---- Toasts and money pops ------------------------------------------------------------------------------------
-function toast(text, kind = '') {
+/** A notice in the middle at the top, with its sound: positive (good, or tone 'pos'), negative (err) or neutral. */
+function toast(text, kind = '', tone) {
+  if (kind !== 'win') sfx(tone === 'pos' || kind === 'good' ? 'notePos' : kind === 'err' ? 'noteNeg' : 'noteNeu');
   const t = el('div', 'toast ' + kind, text); $('#toasts').prepend(t);
   setTimeout(() => t.classList.add('out'), kind === 'summary' ? 7000 : 4200); setTimeout(() => t.remove(), kind === 'summary' ? 7600 : 4800);
   while ($('#toasts').children.length > 5) $('#toasts').lastChild.remove();
@@ -243,7 +247,7 @@ function toast(text, kind = '') {
 function drainToasts() {
   while (S.toasts.length) {
     const t = S.toasts.shift(); if (!t) continue;
-    toast(t.text, t.summary ? 'summary' : t.win ? 'win' : t.goal ? 'good' : '');
+    toast(t.text, t.summary ? 'summary' : t.win ? 'win' : t.goal ? 'good' : t.bad ? 'err' : '', t.pos ? 'pos' : undefined);
     if (t.at) { R.view.tx = t.at.x + 1; R.view.tz = t.at.z + 1; }
   }
 }
@@ -491,10 +495,10 @@ function drawPanel() {
       else if (id === 'inner') startInner(ind);
       else doUpgrade(ind, id);
     });
-    p.querySelectorAll('[data-fuelbuy]').forEach(b => b.onpointerdown = () => { const r = buyFuelStock(S, ind, +b.dataset.fuelbuy); if (r.err) { toast(r.err, 'err'); sfx('err'); } else toast(`Zapas: +${r.ok} baków za ${money(r.cost)}`, 'good'); U.lastPanel = 0; });
+    p.querySelectorAll('[data-fuelbuy]').forEach(b => b.onpointerdown = () => { const r = buyFuelStock(S, ind, +b.dataset.fuelbuy); if (r.err) { toast(r.err, 'err'); } else toast(`Zapas: +${r.ok} baków za ${money(r.cost)}`, 'good'); U.lastPanel = 0; });
     p.querySelectorAll('[data-act]').forEach(b => b.onpointerdown = () => { setWhActive(S, ind, whActive(ind) + +b.dataset.act); sfx('click'); U.lastPanel = 0; });
     p.querySelectorAll('[data-pick]').forEach(b => b.onpointerdown = () => {
-      const r = togglePick(S, ind, b.dataset.pick); if (r.err) { toast(r.err, 'err'); sfx('err'); } else sfx('click'); U.lastPanel = 0;
+      const r = togglePick(S, ind, b.dataset.pick); if (r.err) { toast(r.err, 'err'); } else sfx('click'); U.lastPanel = 0;
     });
   }
 }
@@ -576,7 +580,7 @@ function startInner(ind) { U.build = 'wewn'; U.sel = ind; U.radial = null; U.pen
 function startPlace(ind, kind, w = 2, h = 1) { U.place = { ind, kind, w, h }; U.radial = null; U.build = null; U.pending = null; sfx('click'); }
 function doUpgrade(ind, id = 'base') {
   const r = buyUpgradeId(S, ind, id);
-  if (r.err) { toast(r.err, 'err'); sfx('err'); return false; }
+  if (r.err) { toast(r.err, 'err'); return false; }
   toast(`${ind.def.name}: ${r.ok.name}`, 'good'); return true;
 }
 
@@ -594,19 +598,25 @@ const unlocked = k => vehOpen(S, k);
 function startLine(depot) { U.line = { depot, stops: [] }; U.radial = null; U.build = null; U.pending = null; U.place = null; S.dirty.stops = true; sfx('click'); }
 function lineClick(t) {
   const L = U.line;
-  if (t < 0 || !S.stopT[t]) { toast('Kliknij przystanek na ulicy (Buduj → Infrastruktura → Przystanek)', 'err'); sfx('err'); return; }
+  if (t < 0 || !S.stopT[t]) { toast('Kliknij przystanek na ulicy (Buduj → Infrastruktura → Przystanek)', 'err'); return; }
   if (t === L.stops[0] && L.stops.length >= tune.line_min_stops) { finishLine(); return; }
   if (L.stops.includes(t)) { toast('Ten przystanek już jest na linii', 'err'); return; }
   L.stops.push(t); S.dirty.stops = true; sfx('click');
 }
 function finishLine() {
   const L = U.line, r = createLine(S, L.depot, L.stops);
-  if (r.err) { toast(r.err, 'err'); sfx('err'); return; }
+  if (r.err) { toast(r.err, 'err'); return; }
   toast(`${r.name}: ${L.stops.length} przystanków. Autobus jeździ tam i z powrotem.`, 'good');
   U.line = null; U.selRoute = r; S.dirty.stops = true;
 }
 function startRoute(ind, k) { U.mode = k; U.pending = ind; U.via = []; U.radial = null; U.build = null; U.place = null; sfx('click'); }
 function delRoute(r) { deleteRoute(S, r); if (U.selRoute === r) U.selRoute = null; U.radial = null; toast('Trasa usunięta (pojazdy sprzedane)', ''); sfx('click'); }
+/** Goods a truck can carry now: open goods made by plants the company can meet, in its kind of body. */
+function goodsFor(k) {
+  const V = VEHICLE[k]; if (!V.box || k === 'bus') return [];
+  const made = new Set(); for (const t of openKinds(S)) { const d = INDUSTRY[t]; if (d.out) made.add(d.out); if (d.out2 && S.tech[d.tech2]) made.add(d.out2); }
+  return [...made].filter(c => CARGO[c] && CARGO[c].box === V.box && cargoOpen(S, c));
+}
 /** What the ring offers for a building: make a route, upgrade, delete a route; or a sub-ring. */
 function radialItems(ind, sub) {
   const back = { ic: 'back', label: 'Wstecz', act: () => { U.radial.sub = null; } };
@@ -615,13 +625,13 @@ function radialItems(ind, sub) {
     return Object.keys(VEHICLE).filter(k => unlocked(k) && canStart(ind, k)).map(k => {
       if (!VEHICLE[k].road) return { ic: k, label: VEHICLE[k].name, note: k === 'ship' ? money(tune.ship_cost) : 'od ' + money(trainCost(1)) + ' + tory', act: () => startRoute(ind, k) };
       const n = idleCount(S, k);
-      return { ic: k, label: VEHICLE[k].name, note: n ? 'wolne: ' + n : k === 'bus' ? 'kup w zajezdni' : 'kup w garażu', dis: !n,
+      return { ic: k, label: VEHICLE[k].name, goods: goodsFor(k), note: n ? 'wolne: ' + n : k === 'bus' ? 'kup w zajezdni' : 'kup w garażu', dis: !n,
         act: () => { if (n) startRoute(ind, k); else toast(k === 'bus' ? 'Brak wolnego autobusu. Kup go w zajezdni autobusowej.' : `Brak wolnej: ${VEHICLE[k].name}. Kup ją w garażu.`, 'err'); } };
     }).concat([back]);
   }
   if (sub === 'buy') {
     const sl = gSlots(ind), full = garageUsed(S, ind) >= sl;
-    return garageKinds(ind).filter(k => unlocked(k)).map(k => ({ ic: k, label: VEHICLE[k].name,
+    return garageKinds(ind).filter(k => unlocked(k)).map(k => ({ ic: k, label: VEHICLE[k].name, goods: goodsFor(k),
       note: full ? `pełny ${sl}/${sl}` : money(vcfg(k, 'cost')) + (ind.fleet[k] ? ` · masz ${ind.fleet[k]}` : ''), dis: full || S.money < vcfg(k, 'cost'),
       act: () => { const r = buyFleet(S, ind, k); if (r.err) toast(r.err, 'err'); else toast(`${ind.def.name}: kupiono — ${VEHICLE[k].name}`, 'good'); } })).concat([back]);
   }
@@ -677,7 +687,7 @@ function drawRadial() {
     const n = items.length, rad = 62 + 11 * n;
     items.forEach((it, k) => {
       const a = -Math.PI / 2 + k * Math.PI * 2 / n;
-      const b = el('button', 'rb' + (it.dis ? ' dis' : ''), vicon(it.ic) + `<span>${it.label}</span>${it.note ? `<i>${it.note}</i>` : ''}`);
+      const b = el('button', 'rb' + (it.dis ? ' dis' : ''), (it.goods && it.goods.length ? `<b class="rgoods" title="Wozi: ${it.goods.map(c => CARGO[c].name).join(', ')}">${it.goods.slice(0, 6).map(c => icon(c, 16)).join('')}${it.goods.length > 6 ? `<em>+${it.goods.length - 6}</em>` : ''}</b>` : '') + vicon(it.ic) + `<span>${it.label}</span>${it.note ? `<i>${it.note}</i>` : ''}`);
       b.style.left = Math.round(Math.cos(a) * rad) + 'px'; b.style.top = Math.round(Math.sin(a) * rad * 0.82) + 'px';
       b.onpointerdown = e => { e.stopPropagation(); it.act(); box.dataset.sig = ''; };
       box.appendChild(b);
@@ -875,7 +885,7 @@ function initPointer(canvas) {
     canvas.style.cursor = '';
     if (U.paint) {
       const P = U.paint; U.paint = null; U.lastMoved = 999;
-      if (P.n) toast(`Zbudowano ${P.n} odc. ${U.build === 'wewn' ? 'drogi wewnętrznej' : U.build === 'autostrada' ? 'autostrady' : 'drogi'}${P.bridges ? `, w tym ${P.bridges} mostu` : ''}${P.vias ? `, wiadukty: ${P.vias}` : ''} (−${money(P.cost)})`, 'good'); else if (P.err) { toast(P.err, 'err'); sfx('err'); }
+      if (P.n) toast(`Zbudowano ${P.n} odc. ${U.build === 'wewn' ? 'drogi wewnętrznej' : U.build === 'autostrada' ? 'autostrady' : 'drogi'}${P.bridges ? `, w tym ${P.bridges} mostu` : ''}${P.vias ? `, wiadukty: ${P.vias}` : ''} (−${money(P.cost)})`, 'good'); else if (P.err) { toast(P.err, 'err'); }
       return;
     }
     U.lastMoved = drag ? drag.moved : 0;
@@ -927,9 +937,9 @@ function toolCheck(t) {
 function placeAt(t) {
   const P = U.place; if (!P || !S.industries.includes(P.ind)) { U.place = null; return; }
   const sp = attachSpot(S, P.ind, P.kind, t, P.w, P.h);
-  if (sp.err) { toast(sp.err, 'err'); sfx('err'); return; }
+  if (sp.err) { toast(sp.err, 'err'); return; }
   const r = buildAttach(S, P.ind, P.kind, sp);
-  if (r.err) { toast(r.err, 'err'); sfx('err'); return; }
+  if (r.err) { toast(r.err, 'err'); return; }
   toast(P.kind === 'station' ? `${P.ind.def.name}: stacja załadunkowa (${tune.station_slots} ciężarówki naraz)` : P.kind === 'park' ? `${P.ind.def.name}: parking (+${tune.park_slots} miejsca, razem ${gSlots(P.ind)})` : P.kind === 'fuel' ? `${P.ind.def.name}: stacja firmowa — tańsze paliwo` : P.kind === 'repair' ? `${P.ind.def.name}: stacja napraw — mniej awarii` : P.kind === 'gate' ? `${P.ind.def.name}: brama firmowa. Połącz ją drogą wewnętrzną z bramą innego zakładu.` : `${P.ind.def.name}: ${CARGO[P.ind.def.out].bulk ? 'silos' : 'magazyn'} ${P.w}×${P.h} (+${sp.tiles.length * tune.yard_store} miejsca)`, 'good');
   U.place = null; U.sel = P.ind;
 }
@@ -960,42 +970,42 @@ function buildAt(t) {
   if (PAINT.includes(U.build)) return; // painted with the pointer
   if (U.build === 'zjazd') {
     const r = buildRamp(S, t, U.rampSize[0], U.rampSize[1]);
-    if (r.err) { toast(r.err, 'err'); sfx('err'); return; }
+    if (r.err) { toast(r.err, 'err'); return; }
     toast(`Zjazd ${U.rampSize[0]}×${U.rampSize[1]} zbudowany: doprowadź do niego drogę`, 'good'); sfx('build'); return;
   }
   if (U.build === 'znak') {
     const r = placeSign(S, t, U.signKind);
-    if (r.err) { toast(r.err, 'err'); sfx('err'); return; }
+    if (r.err) { toast(r.err, 'err'); return; }
     toast(`${SIGNS[U.signKind].name}: ${r.ok}`, 'good'); sfx('build'); return;
   }
   if (U.build === 'przystanek') {
     const r = buildStopAt(S, t);
-    if (r.err) { toast(r.err, 'err'); sfx('err'); return; }
+    if (r.err) { toast(r.err, 'err'); return; }
     toast(`Przystanek w: ${r.ok.name}`, 'good'); return;
   }
-  if (U.build === 'wyburz' && S.stopT[t]) { const r = removeStop(S, t); if (r.err) { toast(r.err, 'err'); sfx('err'); } else { toast('Przystanek usunięty', ''); sfx('build'); } return; }
+  if (U.build === 'wyburz' && S.stopT[t]) { const r = removeStop(S, t); if (r.err) { toast(r.err, 'err'); } else { toast('Przystanek usunięty', ''); sfx('build'); } return; }
   if (U.build === 'wyburz') {
     const ind = industryAt(t);
-    if (!ind) { toast('Kliknij budynek postawiony przez ciebie: garaż, zajezdnię, magazyn lub silos', 'err'); sfx('err'); return; }
+    if (!ind) { toast('Kliknij budynek postawiony przez ciebie: garaż, zajezdnię, magazyn lub silos', 'err'); return; }
     const r = demolish(S, ind);
-    if (r.err) { toast(r.err, 'err'); sfx('err'); return; }
+    if (r.err) { toast(r.err, 'err'); return; }
     if (U.sel === ind) U.sel = null; if (U.radial && U.radial.ind === ind) U.radial = null;
     toast(`${ind.def.name} wyburzony: zwrot ${money(r.ok)}`, 'good'); return;
   }
   if (U.build === 'sygnal' || U.build === 'mijanka') {
     const r = U.build === 'sygnal' ? placeSignal(S, t) : placeLoop(S, t);
-    if (r.err) { toast(r.err, 'err'); sfx('err'); return; }
+    if (r.err) { toast(r.err, 'err'); return; }
     toast(U.build === 'sygnal' ? `Sygnał ${r.ok}` : 'Mijanka zbudowana: tu pociągi się miną', 'good'); sfx('build'); return;
   }
   if (U.build === 'rondo') {
     const r = buildRoundabout(S, t);
-    if (r.err) { toast(r.err, 'err'); sfx('err'); return; }
+    if (r.err) { toast(r.err, 'err'); return; }
     toast('Rondo zbudowane: skrzyżowanie przepuszcza więcej pojazdów', 'good'); sfx('build'); return;
   }
   let w;
   if (U.build === 'zajezdnia') { const sp = depotSpot(S, t, U.depotBig); w = sp.err ? sp : buildIn(S, 'zajezdnia', sp.x, sp.z, sp.w, sp.h); }
   else w = buildIn(S, U.build, t % S.N, (t / S.N) | 0);
-  if (w.err) { toast(w.err, 'err'); sfx('err'); return; }
+  if (w.err) { toast(w.err, 'err'); return; }
   toast(w.def.port ? `${w.def.name} zbudowany. Zwieź do niego towar, potem kliknij go → Stwórz trasę → Statek do drugiego portu.` : w.def.busOnly ? `${w.def.name} zbudowana (${gSlots(w)} autobusy). Kliknij ją, aby kupić autobusy.` : w.def.garage ? `${w.def.name} zbudowany. Kliknij go, aby kupić ciężarówki.` : w.def.silo ? `${w.def.name} zbudowany. Zwieź do niego zboże z farm.` : `${w.def.name} zbudowany. Pierwsza trasa do niego ustali, co przechowuje.`, 'good');
   U.build = null; U.sel = w; U.radial = { ind: w, sub: null }; U.camGoal = [w.x + 1, w.z + 1];
 }
@@ -1013,7 +1023,7 @@ function clickTile(t, picked) {
     }
     if (ind && ind !== U.pending) {
       const r = createRoute(S, U.pending, ind, U.mode, U.via, U.wagons);
-      if (r.err) { toast(r.err, 'err'); sfx('err'); return; }
+      if (r.err) { toast(r.err, 'err'); return; }
       toast(`Nowa trasa: ${U.pending.def.name} → ${ind.def.name} (${VEHICLE[U.mode].name})`, 'good');
       U.selRoute = r; U.pending = null; U.sel = null; U.via = []; return;
     }

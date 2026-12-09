@@ -16,7 +16,7 @@ const CARGO = {
   stal:      { name: 'Stal',      price: 105, color: '#9fb2c4', box: 'open' },
   narzedzia: { name: 'Narzędzia', price: 210, color: '#d9534f', box: 'closed' },
   zboze:     { name: 'Zboże',     price: 9,   color: '#e9cf62', box: 'open', bulk: true },
-  maka:      { name: 'Mąka',      price: 24,  color: '#f4efe2', box: 'closed' },
+  maka:      { name: 'Mąka',      price: 24,  color: '#f4efe2', box: 'closed', tech: 'zywnosc' }, // made from the start, carried once Żywność I is bought
   chleb:     { name: 'Chleb',     price: 46,  color: '#c98b47', box: 'closed' },
   kamien:    { name: 'Kamień',    price: 11,  color: '#a7a69e', box: 'open', bulk: true },
   cement:    { name: 'Cement',    price: 42,  color: '#cfcac0', box: 'closed' },
@@ -125,7 +125,7 @@ const BOX_NAME = { open: 'otwartą skrzynią', closed: 'zamkniętą skrzynią' }
 const TECH = [
   // Wood and company basics
   { id: 'drewno',   name: 'Drewno',            cost: 0,     req: [],                 col: 0, row: 0, owned: true,
-    desc: 'Las → Tartak → Miasto. Twój pierwszy łańcuch.' },
+    desc: 'Las → Tartak → Miasto. Twój pierwszy łańcuch. Od początku wozisz też zboże z farmy do młyna.', spawn: ['farma', 'mlyn'] },
   { id: 'magazyn',  name: 'Magazyn',           cost: 3000,  req: ['drewno'],         col: 1, row: 0,
     desc: 'Stawiasz magazyny w mieście. Ma 2 własne ciężarówki, które same zwożą zaznaczony towar z zakładów do 7 kratek w każdą stronę. Ulepszenia: więcej towarów i miejsca, więcej ciężarówek, większy zasięg.' },
   { id: 'duze',     name: 'Duże ciężarówki',   cost: 7000,  req: ['paka1'],          col: 3, row: 0,
@@ -152,8 +152,8 @@ const TECH = [
   { id: 'narzedzia',name: 'Stal III: narzędzia', cost: 30000, req: ['stal', 'meble'], col: 6, row: 1,
     desc: 'Stalownia → Narzędziownia → Meblarnia (+50%) lub Sklep. Odblokowuje furgonetkę.', spawn: ['narzedziownia'] },
   // Food
-  { id: 'zywnosc',  name: 'Żywność I: farma i młyn', cost: 3500, req: ['drewno'],    col: 1, row: 2,
-    desc: 'Farma → Młyn (zboże → mąka) → Miasto. Odblokowuje silos na zboże (budowa w mieście).', spawn: ['farma', 'mlyn'] },
+  { id: 'zywnosc',  name: 'Żywność I: mąka', cost: 3500, req: ['drewno'],    col: 1, row: 2,
+    desc: 'Mąka z młyna jedzie do miast i magazynów (zboże z farmy do młyna wozisz od początku). Odblokowuje silos na zboże (budowa w mieście).' },
   { id: 'piekarnia',name: 'Żywność II: piekarnia', cost: 7000, req: ['zywnosc'],    col: 2, row: 2,
     desc: 'Młyn → Piekarnia (mąka + drewno na opał) → Miasto. Chleb przyspiesza rozrost.', spawn: ['piekarnia'] },
   // Building materials

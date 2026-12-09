@@ -81,9 +81,11 @@
     .vbtn.build { padding: 3px 6px; } .vbtn.build span { font-size: 12px; } .vbtn.build .ic { width: 16px; height: 16px; }
     #hint { font-size: 13px; } #fleet { font-size: 12px; }
   }
-  #hud > #radial { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+  #hud > #radial { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 25; }
   .rb { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 10px; border-radius: 16px; background: rgba(255, 251, 244, 0.96); box-shadow: 0 4px 16px rgba(80, 60, 40, 0.22); white-space: nowrap; font-weight: 700; font-size: 14px; }
   .rb .ic { margin: 0; } .rb i { font-style: normal; font-weight: 400; color: var(--soft); font-size: 13px; }
+  .rb .rgoods { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 3px; display: flex; gap: 2px; align-items: center; padding: 2px 6px; border-radius: 10px; background: #fffaf2; border: 2px solid #e8b98a; box-shadow: 0 2px 8px rgba(80, 60, 40, 0.18); }
+  .rb .rgoods em { font-style: normal; font-size: 12px; color: var(--soft); }
   .rb:hover { background: #fff1e2; } .rb.dis { opacity: .55; } .rb.mid { left: 0; top: 0; padding: 4px; border-radius: 50%; }
   #fleet { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; font-size: 14px; color: var(--soft); } #fleet .ic { width: 20px; height: 20px; }
   .node .cost { display: flex; justify-content: space-between; align-items: center; } .node .nc .ic { margin: 0 0 0 1px; }
@@ -151,6 +153,10 @@
   .titlecard ul { text-align: left; display: inline-block; margin: 0 0 18px; padding-left: 20px; font-size: 15px; line-height: 1.6; }
   .titlecard .go { font-size: 19px; padding: 10px 26px; } .titlecard .row { display: flex; gap: 10px; justify-content: center; }
   .figlbl { position: absolute; transform: translate(-50%, 0); font-size: 14px; background: rgba(255,251,244,.9); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+  /* Every UI frame: a thin dark-brown edge. */
+  :root { --frame: #5b3a22; }
+  .card, .toast, .rb, .lbl, .sbox, .node, .tip, .rdet, .figlbl, .warn, .ok, .rb .rgoods, .toast.summary { border: 1.5px solid var(--frame); }
+  button { border-color: var(--frame); }
 </style>
 </head>
 <body>
@@ -263,7 +269,7 @@ function tone(freq, dur, type = 'sine', vol = 0.2, delay = 0) {
 const sfxLast = {};
 function sfx(name) {
   if (!audio || muted) return;
-  const now = audio.ac.currentTime, gap = { pump: 1.5, clank: 1, shiphorn: 3, horn: 0.6, horn2: 0.6, coin: 0.05 }[name] || 0;
+  const now = audio.ac.currentTime, gap = { pump: 1.5, clank: 1, shiphorn: 3, horn: 0.6, horn2: 0.6, coin: 0.05, notePos: 0.25, noteNeu: 0.25, noteNeg: 0.25 }[name] || 0;
   if (gap && now - (sfxLast[name] || -9) < gap) return; sfxLast[name] = now; // many at once over the map: one is enough
   if (name === 'coin') { tone(988, 0.12, 'sine', 0.06); tone(1319, 0.18, 'sine', 0.05, 0.06); }
   else if (name === 'build') { tone(196, 0.18, 'triangle', 0.18); tone(294, 0.14, 'triangle', 0.1, 0.05); }
@@ -277,6 +283,9 @@ function sfx(name) {
   else if (name === 'shiphorn') { tone(98, 1.1, 'sawtooth', 0.045); tone(147, 1.1, 'sawtooth', 0.03); } // a ship's low horn as it docks
   else if (name === 'clank') { tone(140, 0.12, 'square', 0.05); tone(90, 0.25, 'triangle', 0.1, 0.06); tone(70, 0.3, 'square', 0.03, 0.12); } // a breakdown
   else if (name === 'pump') { tone(520, 0.06, 'sine', 0.05); tone(620, 0.06, 'sine', 0.05, 0.08); tone(740, 0.12, 'sine', 0.05, 0.16); } // a refuel
+  else if (name === 'notePos') { tone(784, 0.14, 'sine', 0.09); tone(1047, 0.22, 'sine', 0.08, 0.08); tone(1319, 0.3, 'triangle', 0.05, 0.16); } // a good notice: rising, bright
+  else if (name === 'noteNeu') { tone(659, 0.16, 'sine', 0.07); tone(659, 0.2, 'triangle', 0.04, 0.09); } // a plain notice: one soft blip
+  else if (name === 'noteNeg') { tone(392, 0.16, 'triangle', 0.09); tone(277, 0.3, 'triangle', 0.09, 0.12); tone(139, 0.3, 'square', 0.02, 0.12); } // a bad notice: falling, low
   else if (name === 'discover') [392, 494, 587, 784, 988].forEach((f, k) => tone(f, 0.6, 'sine', 0.09, k * 0.11)); // a village out of the clouds
 }
 /** Horns sound louder the closer the camera is. */
@@ -304,7 +313,6 @@ function newMap() { CONFIG.seed = Math.floor(rng() * 1e9) + 1; params.delete('se
 function startGame() {
   scene = 'play'; showOverlay();
   R.view.azTarget = Math.round((R.view.azTarget - Math.PI / 4) / (Math.PI / 2)) * (Math.PI / 2) + Math.PI / 4;
-  toast('Postaw garaż w mieście (Buduj w lewym dolnym rogu → Budowa → Garaż), kup w nim ciężarówkę, potem kliknij Las → Stwórz trasę → Tartak.', 'good');
 }
 /** The two ways to play: recreation (no fuel, no wear) and simulation (fuel stations, ageing, breakdowns). */
 function modeButtons() {
@@ -365,7 +373,7 @@ const scenes = {
       handleCamera();
       stepWorld(S, dt * SPEEDS[S.speed]);
       for (const s of S.sfx) sfx(s); S.sfx.length = 0;
-      hornCheck(dt);
+      // hornCheck(dt); // horns in jams are off for now
     },
     draw() { render3D(S, frameDt * SPEEDS[S.speed]); updateUI(); },
   },
