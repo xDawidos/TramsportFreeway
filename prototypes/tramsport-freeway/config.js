@@ -115,6 +115,53 @@ window.CONFIG = {
   yard_cost: { value: 600, min: 0, max: 10000, step: 50 },        // a plant's own store, per tile (1x1 to 2x2)
   yard_store: { value: 25, min: 0, max: 200, step: 5 },           // units of room each store tile adds to the plant
   park_cost: { value: 800, min: 0, max: 10000, step: 50 },        // a 1x1 car park beside a garage
+  loan_step: { value: 5000, min: 500, max: 50000, step: 500 },     // one bank loan, and one repayment, in $
+  loan_max: { value: 40000, min: 0, max: 500000, step: 1000 },     // the bank lends this much, plus loan_value_share of the company's value
+  loan_value_share: { value: 0.5, min: 0, max: 2, step: 0.05 },
+  loan_rate: { value: 0.01, min: 0, max: 0.1, step: 0.001 },       // interest a day on what is owed
+  fuel_stations: { value: 6, min: 0, max: 30, step: 1 },           // simulation: public fuel stations on the map
+  fuel_per_tile: { value: 0.006, min: 0, max: 0.05, step: 0.001 }, // simulation: share of a tank a road vehicle burns per tile
+  fuel_low: { value: 0.3, min: 0.05, max: 0.9, step: 0.05 },       // below this a vehicle calls at a fuel station on its next trip
+  fuel_fill_cost: { value: 140, min: 0, max: 2000, step: 10 },     // $ for a full tank of an open truck; bigger vehicles pay more
+  fuel_own_mult: { value: 0.6, min: 0, max: 1, step: 0.05 },       // price at a garage's own station, as a share of the public one
+  fuel_empty_speed: { value: 0.35, min: 0.05, max: 1, step: 0.05 },// speed of a vehicle with an empty tank
+  brk_base: { value: 0.003, min: 0, max: 0.1, step: 0.001 },       // simulation: chance an hour a driving vehicle breaks down
+  brk_per_day: { value: 0.0007, min: 0, max: 0.01, step: 0.0001 }, // ... plus this for every day of its age
+  brk_hours: { value: 3, min: 0.5, max: 24, step: 0.5 },           // game hours a breakdown stops it
+  brk_cost: { value: 180, min: 0, max: 3000, step: 10 },           // $ a repair
+  age_upkeep: { value: 0.03, min: 0, max: 0.2, step: 0.005 },      // upkeep rises by this share for every day of age
+  age_sell: { value: 0.03, min: 0, max: 0.2, step: 0.005 },        // resale value falls by this share a day of age
+  fuelst_cost: { value: 2000, min: 0, max: 20000, step: 100 },     // a garage's own fuel station (1x1)
+  repair_cost: { value: 2500, min: 0, max: 20000, step: 100 },     // a garage's repair shop (1x1)
+  repair_brk_mult: { value: 0.5, min: 0, max: 1, step: 0.05 },     // breakdown chance of vehicles from a garage with a repair shop
+  repair_time_mult: { value: 0.35, min: 0.05, max: 1, step: 0.05 },// their repairs take this share of the time
+  // Water: ports (2x2 on a shore, anywhere) and ships between them.
+  port_cost: { value: 3000, min: 0, max: 30000, step: 100 },       // $ a port
+  port_cap: { value: 80, min: 10, max: 500, step: 5 },             // units a port holds of each good
+  ship_cost: { value: 9000, min: 0, max: 100000, step: 500 },      // $ a ship
+  ship_cap: { value: 60, min: 5, max: 300, step: 5 },              // units a ship carries
+  ship_speed: { value: 1.2, min: 0.2, max: 6, step: 0.1 },         // tiles / game-second at 1x
+  ship_upkeep: { value: 450, min: 0, max: 5000, step: 10 },        // $ per day
+  ship_pay: { value: 0.35, min: 0, max: 2, step: 0.05 },           // share of a good's price paid for carrying it port to port
+  // Villages discovered behind the clouds, with no road to them.
+  discover_chance: { value: 0.3, min: 0, max: 1, step: 0.05 },     // chance a day the clouds uncover one (when they uncover land)
+  discover_gap: { value: 9, min: 3, max: 30, step: 1 },            // tiles at least from other towns
+  discover_max: { value: 6, min: 0, max: 20, step: 1 },            // at most this many towns besides the start before discovery stops
+  // Day and night: only the look, nothing in the economy.
+  night_depth: { value: 0.85, min: 0, max: 1, step: 0.05 },        // how dark the night gets
+  // Bus stops.
+  stop_cost: { value: 300, min: 0, max: 5000, step: 10 },          // $ a stop
+  stop_dwell: { value: 1.2, min: 0, max: 10, step: 0.1 },          // game-seconds a bus stands at a stop it passes
+  stop_bus_bonus: { value: 0.15, min: 0, max: 1, step: 0.05 },     // more passengers per stop in the town
+  stop_bus_max: { value: 0.6, min: 0, max: 3, step: 0.05 },        // at most this much more
+  mood_stop: { value: 3, min: 0, max: 20, step: 1 },               // mood per stop in a town with a bus line
+  mood_stop_max: { value: 9, min: 0, max: 40, step: 1 },           // at most this much mood from stops
+  // The quickest way: vehicles look again while driving when the way ahead jams.
+  route_recheck: { value: 4, min: 0.5, max: 30, step: 0.5 },       // game-seconds between looks
+  route_jam_trigger: { value: 4, min: 0.5, max: 30, step: 0.5 },   // how busy the next ten tiles must be to look
+  // Sounds.
+  horn_zoom: { value: 9, min: 3, max: 45, step: 0.5 },             // camera closer than this hears horns in jams
+  horn_gap: { value: 2.5, min: 0.5, max: 20, step: 0.5 },          // seconds between horns, about
   park_slots: { value: 4, min: 1, max: 20, step: 1 },             // vehicles each car park adds to its garage
   gate_cost: { value: 1500, min: 0, max: 20000, step: 100 },      // a company gate (1x1) beside a plant
   gate_rate: { value: 8, min: 1, max: 100, step: 1 },             // units an hour one gate link passes for each good

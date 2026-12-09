@@ -135,6 +135,13 @@ function makeVehicle(kind) {
     box(g, 0.26, 0.24, 0.2, '#3f6e8c', 0, 0.1, -0.2); box(g, 0.28, 0.03, 0.24, '#f1e3c6', 0, 0.34, -0.2);
     cyl(g, 0.04, 0.05, 0.12, 8, '#2d2b2b', 0, 0.36, 0.22); box(g, 0.27, 0.03, 0.04, '#e9573f', 0, 0.06, 0.31);
     wheels(g, [-0.13, 0.13], [0.2, 0, -0.2], 0.06);
+  } else if (kind === 'ship') { // a small coaster: a blue hull low in the water, a bridge aft, a red funnel
+    box(g, 0.34, 0.14, 0.74, '#3f6e8c', 0, -0.13, -0.04); box(g, 0.22, 0.14, 0.14, '#3f6e8c', 0, -0.13, 0.39); box(g, 0.1, 0.14, 0.08, '#3f6e8c', 0, -0.13, 0.49);
+    box(g, 0.345, 0.025, 0.74, '#f6efe3', 0, -0.03, -0.04);
+    box(g, 0.3, 0.02, 0.7, '#8d6e5a', 0, 0.0, -0.04);
+    box(g, 0.24, 0.17, 0.18, '#f6efe3', 0, 0.02, -0.28); box(g, 0.26, 0.03, 0.2, COMPANY, 0, 0.19, -0.28); box(g, 0.22, 0.05, 0.01, '#cfe9f2', 0, 0.12, -0.185);
+    cyl(g, 0.04, 0.05, 0.14, 8, '#e9573f', 0, 0.29, -0.33); box(g, 0.02, 0.22, 0.02, '#6f6a63', 0, 0.0, 0.3);
+    slot = { y: 0.02, z: 0.1, L: 0.36, W: 0.26 };
   } else if (kind === 'wagon') {
     box(g, 0.25, 0.04, 0.56, '#4a4545', 0, 0.06, 0); box(g, 0.25, 0.06, 0.54, '#8d6e5a', 0, 0.1, 0);
     wheels(g, [-0.125, 0.125], [0.18, -0.18], 0.055);
@@ -498,6 +505,30 @@ function makeIndustry(type, upgraded, size, opt) {
       for (let k = 0; k < 3; k++) box(g, 0.2, 0.12, 0.02, '#9fc6d6', -0.7 + k * 0.3, 0.25, 0.03);
       break;
     }
+    case 'port': { // a harbour shed, stacked crates and a crane on the quay
+      pad('#d9d4c8');
+      box(g, 1.2, 0.46, 0.7, '#efe3cf', -0.3, 0.04, -0.45); gable(g, 1.28, 0.28, 0.78, roof, -0.3, 0.5, -0.45);
+      for (const x of [-0.65, -0.3, 0.05]) box(g, 0.24, 0.3, 0.02, '#8a8f96', x, 0.04, -0.09);
+      const crate = (x, z, c) => box(g, 0.26, 0.2, 0.16, c, x, 0.04, z);
+      crate(-0.6, 0.25, '#e9573f'); crate(-0.32, 0.25, '#4f8fb3'); crate(-0.6, 0.45, '#7fb069'); crate(-0.46, 0.35, '#f2c14e').position.y += 0.2;
+      box(g, 0.16, 0.9, 0.16, '#f2c14e', 0.55, 0.04, 0.35); box(g, 0.08, 0.06, 0.9, '#f2c14e', 0.55, 0.9, 0.55); box(g, 0.01, 0.4, 0.01, '#3d3a3a', 0.55, 0.5, 0.95);
+      box(g, 0.2, 0.12, 0.2, '#3f6e8c', 0.55, 0.88, 0.28);
+      for (const x of [-0.85, 0.85]) cyl(g, 0.04, 0.04, 0.14, 8, '#3d3a3a', x, 0.11, 0.85);
+      break;
+    }
+    case 'paliwo': { // a fuel station, 2x1 or 1x2: a canopy over two pumps and a small shop
+      const W = size ? size.w : 2, H = size ? size.h : 1, long = W >= H, L = Math.max(W, H);
+      const grp = new THREE.Group(); g.add(grp); if (!long) grp.rotation.y = Math.PI / 2;
+      box(grp, L - 0.06, 0.04, 0.94, '#d6d2ca', 0, 0, 0);
+      box(grp, 0.62, 0.36, 0.5, '#f6efe3', -(L / 2) + 0.42, 0.04, -0.18); box(grp, 0.68, 0.05, 0.56, roof, -(L / 2) + 0.42, 0.4, -0.18);
+      for (let k = 0; k < 4; k++) box(grp, 0.12, 0.18, 0.02, '#a7c7d9', -(L / 2) + 0.2 + k * 0.15, 0.12, 0.08);
+      const cx = L / 2 - 0.55;
+      for (const x of [cx - 0.3, cx + 0.3]) for (const z of [-0.25, 0.25]) box(grp, 0.05, 0.42, 0.05, '#e6e2d8', x, 0.04, z);
+      box(grp, 0.8, 0.07, 0.7, '#ffffff', cx, 0.46, 0); box(grp, 0.82, 0.04, 0.72, roof, cx, 0.53, 0);
+      for (const z of [-0.12, 0.12]) { box(grp, 0.1, 0.2, 0.08, '#e9573f', cx, 0.04, z); box(grp, 0.06, 0.05, 0.085, '#ffffff', cx, 0.16, z); }
+      box(grp, 0.05, 0.5, 0.05, '#6f7a84', -(L / 2) + 0.1, 0.04, 0.38); box(grp, 0.22, 0.16, 0.04, roof, -(L / 2) + 0.1, 0.5, 0.38);
+      break;
+    }
     case 'zajezdnia': { // a bus shed with roll-up doors, its bays painted on the apron; the large one is twice as long
       const W = size ? size.w : 1, H = size ? size.h : 1, long = W >= H, L = Math.max(W, H), lv = +upgraded || 0;
       const grp = new THREE.Group(); g.add(grp); if (!long) grp.rotation.y = Math.PI / 2;
@@ -578,6 +609,12 @@ function initRender(canvas) {
   R.carCab = new THREE.InstancedMesh(new THREE.BoxGeometry(0.15, 0.07, 0.17).translate(0, 0.15, -0.03), new THREE.MeshLambertMaterial({ color: '#eef6f8', flatShading: true }), carMax);
   R.carWheel = new THREE.InstancedMesh(new THREE.BoxGeometry(0.21, 0.05, 0.26).translate(0, 0.03, 0), new THREE.MeshLambertMaterial({ color: '#3d3a3a', flatShading: true }), carMax);
   for (const m of [R.carBody, R.carCab, R.carWheel]) { m.count = 0; m.castShadow = true; m.frustumCulled = false; R.groups.veh.add(m); }
+  // Lights at night: lamps on every vehicle and a soft cone of light on the road ahead.
+  R.headMat = new THREE.MeshBasicMaterial({ color: '#fff8d8' });
+  R.beamMat = new THREE.MeshBasicMaterial({ color: '#ffe7a0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  R.beamGeo = new THREE.CircleGeometry(0.7, 12, -Math.PI / 2 - 0.45, 0.9).rotateX(-Math.PI / 2).scale(1, 1, 1);
+  R.carBeam = new THREE.InstancedMesh(R.beamGeo.clone().scale(0.75, 1, 0.75).translate(0, 0.02, 0.15), R.beamMat, carMax);
+  R.carBeam.count = 0; R.carBeam.frustumCulled = false; R.groups.veh.add(R.carBeam);
   R.ray = new THREE.Raycaster(); R.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   R.frames = [];
   addEventListener('resize', resize3D); resize3D();
@@ -601,7 +638,7 @@ function resetRender(S) {
   const spread = Math.max(...pts.map(p => Math.hypot(p[0] - R.view.tx, p[1] - R.view.tz)));
   R.view.zoom = Math.max(10, Math.min(22, spread * 1.0 + 4));
   updateCamera(); panBy(Math.min(180, R.canvasW * 0.14), -20); // centre it in the space the left cards leave free
-  R.ground = R.roads = R.rails = R.treeMeshes = R.houseMeshes = null;
+  R.ground = R.roads = R.rails = R.treeMeshes = R.houseMeshes = null; R.stopGroup = null; S.dirty.stops = true;
   R.cloudMeshes = null; buildClouds(S); S.dirty.land = true; R.ctrlG = null; R.borders = null; R.flags = null;
   for (const k in S.dirty) S.dirty[k] = true;
 }
@@ -935,6 +972,16 @@ function makeAttach(a, ind) {
     box(g, 0.98, 0.04, 0.98, '#5b5f66', 0, 0, 0);
     for (const x of [-0.25, 0, 0.25]) box(g, 0.025, 0.01, 0.7, '#ffffff', x, 0.04, 0);
     for (const [x, col] of [[-0.125, '#e07a5f'], [0.125, '#4f8fb3']]) { box(g, 0.16, 0.14, 0.32, col, x, 0.05, 0.05); box(g, 0.16, 0.12, 0.12, '#e8e3d8', x, 0.05, -0.2); }
+  } else if (a.kind === 'fuel') { // a garage's own fuel pump under a small canopy
+    box(g, 0.98, 0.03, 0.98, '#d6d2ca', 0, 0, 0);
+    for (const x of [-0.3, 0.3]) box(g, 0.05, 0.42, 0.05, '#e6e2d8', x, 0.03, 0);
+    box(g, 0.75, 0.06, 0.5, '#ffffff', 0, 0.45, 0); box(g, 0.77, 0.03, 0.52, '#6f8fa8', 0, 0.51, 0);
+    box(g, 0.12, 0.22, 0.1, '#e9573f', 0, 0.03, 0); box(g, 0.07, 0.05, 0.105, '#ffffff', 0, 0.16, 0);
+  } else if (a.kind === 'repair') { // a repair shop: a shed with a lifted door and a car on a ramp
+    box(g, 0.98, 0.03, 0.98, '#cfcac0', 0, 0, 0);
+    box(g, 0.8, 0.45, 0.55, '#e3e7ea', 0, 0.03, -0.18); box(g, 0.86, 0.05, 0.6, '#6f8fa8', 0, 0.48, -0.18);
+    box(g, 0.5, 0.3, 0.02, '#3d3a3a', 0, 0.03, 0.1); box(g, 0.5, 0.06, 0.03, '#f2c14e', 0, 0.36, 0.1);
+    box(g, 0.2, 0.05, 0.36, '#9a8f80', 0.0, 0.03, 0.3); box(g, 0.16, 0.1, 0.26, '#4f8fb3', 0, 0.08, 0.3);
   } else if (a.kind === 'gate') { // a company gate: a booth and a striped barrier
     box(g, 0.98, 0.03, 0.98, '#c9c0ae', 0, 0, 0);
     box(g, 0.26, 0.34, 0.26, '#efe3cf', -0.3, 0.03, -0.3); box(g, 0.3, 0.05, 0.3, ind.def.roof || '#8a5a44', -0.3, 0.37, -0.3);
@@ -949,7 +996,9 @@ function makeAttach(a, ind) {
       cyl(g, 0.345, 0.345, 0.06, 14, col, x, 0.3, z);
     }
   } else {
-    box(g, W - 0.15, 0.42, H - 0.15, '#efe3cf', 0, 0.02, 0); gable(g, W - 0.08, 0.22, H - 0.08, ind.def.roof, 0, 0.44, 0, long || W === H ? 0 : Math.PI / 2);
+    box(g, W - 0.15, 0.42, H - 0.15, '#efe3cf', 0, 0.02, 0);
+    // The ridge runs along the long side: a 1x2 store turns its roof, so its width and depth swap too.
+    if (long || W === H) gable(g, W - 0.08, 0.22, H - 0.08, ind.def.roof, 0, 0.44, 0); else gable(g, H - 0.08, 0.22, W - 0.08, ind.def.roof, 0, 0.44, 0, Math.PI / 2);
     box(g, 0.3, 0.3, 0.02, '#9a8f80', 0, 0.02, (H - 0.15) / 2 + 0.01);
   }
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -1006,24 +1055,28 @@ function lightFor(h) {
   const sun = Math.max(0, Math.sin((h - 5) / 15 * Math.PI)), dusk = Math.exp(-((h - 19.5) ** 2) / 1.5) + 0.6 * Math.exp(-((h - 5.8) ** 2) / 1.2);
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const night = h < 12 ? 1 - ss(4, 6, h) : ss(20, 22.5, h);
-  return { sun, dusk: Math.min(1, dusk), night: night * 0.6 };
+  return { sun, dusk: Math.min(1, dusk), night: night * tune.night_depth };
 }
-const SKY = { day: ['#bfe4f2', '#f8f1e4'], dusk: ['#f3b7a2', '#fbe3c2'], night: ['#34466b', '#71809f'] };
+const SKY = { day: ['#bfe4f2', '#f8f1e4'], dusk: ['#e98f86', '#fbcf98'], night: ['#1c2747', '#3b4a6e'] };
 function mixHex(a, b, t) { return '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString(); }
 
 function applyLight(S) {
   const h = hourOf(S), L = lightFor(h), N = S.N;
-  let top = mixHex(SKY.day[0], SKY.dusk[0], L.dusk * 0.8), bot = mixHex(SKY.day[1], SKY.dusk[1], L.dusk * 0.8);
+  let top = mixHex(SKY.day[0], SKY.dusk[0], L.dusk), bot = mixHex(SKY.day[1], SKY.dusk[1], L.dusk);
   top = mixHex(top, SKY.night[0], L.night); bot = mixHex(bot, SKY.night[1], L.night);
   document.body.style.background = `linear-gradient(${top}, ${bot})`;
-  R.hemi.intensity = 0.75 + 0.75 * (1 - L.night); R.hemi.color.set(mixHex('#fff6ea', '#9fb4e0', L.night));
-  R.sun.intensity = 0.4 + 1.7 * Math.max(L.sun, 0.55 * (1 - L.night)); R.sun.color.set(mixHex('#fff1dc', '#ffb27a', L.dusk * 0.7));
+  R.hemi.intensity = 0.45 + 1.05 * (1 - L.night); R.hemi.color.set(mixHex(mixHex('#fff6ea', '#ffc9a8', L.dusk * 0.6), '#8ea6dc', L.night));
+  R.sun.intensity = 0.15 + 1.95 * Math.max(L.sun, 0.55 * (1 - L.night)); R.sun.color.set(mixHex('#fff1dc', '#ff9a5c', L.dusk * 0.95));
   const a = (h - 6) / 12 * Math.PI;
   R.sun.position.set(N / 2 + Math.cos(a) * 40, 30 + Math.sin(Math.max(0.15, Math.sin(a))) * 30, N / 2 - 25);
   R.sun.target.position.set(N / 2, 0, N / 2);
   const sc = R.sun.shadow.camera; sc.left = -N * 0.6; sc.right = N * 0.6; sc.top = N * 0.6; sc.bottom = -N * 0.6; sc.far = 200; sc.updateProjectionMatrix();
-  if (R.houseBody) R.houseBody.material.emissiveIntensity = 0.35 * L.night;
-  if (R.houseStrip) R.houseStrip.material.emissiveIntensity = 0.9 * L.night;
+  if (R.houseBody) R.houseBody.material.emissiveIntensity = 0.45 * L.night;
+  if (R.houseStrip) R.houseStrip.material.emissiveIntensity = 1.1 * L.night;
+  const lit = Math.max(0, (L.night - 0.15) / 0.6); // lamps on from dusk
+  R.beamMat.opacity = 0.8 * Math.min(1, lit);
+  const tint = mixHex(mixHex('#ffffff', '#ffa56e', L.dusk * 0.5 * (1 - L.night)), '#5c70b8', L.night * 0.62);
+  if (R.tintEl === undefined) R.tintEl = document.getElementById('tint'); if (R.tintEl && R.tintEl._c !== tint) { R.tintEl._c = tint; R.tintEl.style.background = tint; } R.headMat.color.set(lit > 0.1 ? '#fff3b0' : '#e6e2d8');
 }
 
 function setVehicleLoad(m, v) {
@@ -1036,6 +1089,13 @@ function setVehicleLoad(m, v) {
   if (m.load) m.load.scale.setScalar(0.55 + 0.45 * Math.min(1, v.amt / (v.id ? vcapOf(S, v) : vcap(S, v.kind))));
 }
 
+/** Two lamps at a vehicle's front and the light they throw on the ground ahead (seen at night). */
+function addLamps(g, kind) {
+  g.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(g), front = bb.max.z, hw = (bb.max.x - bb.min.x) * 0.3, y = kind === 'ship' ? 0.05 : 0.07;
+  for (const x of kind === 'ship' ? [0] : [-hw, hw]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.035, 0.02), R.headMat); l.position.set(x, y, front); g.add(l); }
+  const beam = new THREE.Mesh(R.beamGeo, R.beamMat); beam.position.set(0, kind === 'ship' ? -0.1 : 0.02, front - 0.02); g.add(beam);
+}
 function syncVehicles(S) {
   const seen = new Set();
   for (const v of S.vehicles) {
@@ -1045,10 +1105,13 @@ function syncVehicles(S) {
     if (!m) {
       m = makeVehicle(v.kind); m.kind = v.kind; R.groups.veh.add(m.group); m.rhd = v.hd;
       if (v.kind === 'train') { m.wagons = []; m.slot = null; m.group.scale.z = 0.78; }
+      addLamps(m.group, v.kind);
       R.vehMeshes.set(v.id, m);
     }
     let d = v.hd - m.rhd; d = Math.atan2(Math.sin(d), Math.cos(d)); m.rhd += d * 0.35;
     m.group.position.set(v.x, v.state === 'drive' ? deckY(S, v.path, v.i, v.f) : 0, v.z); m.group.rotation.y = m.rhd;
+    if (v.broken > 0 && !m.brk) { m.brk = cone(m.group, 0.09, 0.16, 3, '#e9573f', 0, 0.42, 0); }
+    if (m.brk) m.brk.visible = v.broken > 0;
     if (v.kind === 'train') {
       // Two wagons to a tile, or the engine and one wagon: each car is half a tile long.
       const nw = trainWagons(v.wagons);
@@ -1070,10 +1133,11 @@ function syncVehicles(S) {
     const car = S.cars[k]; if (car.rhd === undefined) car.rhd = car.hd;
     let d = car.hd - car.rhd; d = Math.atan2(Math.sin(d), Math.cos(d)); car.rhd += d * 0.35;
     o.position.set(car.x, deckY(S, car.path, car.i, car.f), car.z); o.rotation.set(0, car.rhd, 0); o.updateMatrix();
-    R.carBody.setMatrixAt(k, o.matrix); R.carCab.setMatrixAt(k, o.matrix); R.carWheel.setMatrixAt(k, o.matrix);
+    R.carBody.setMatrixAt(k, o.matrix); R.carCab.setMatrixAt(k, o.matrix); R.carWheel.setMatrixAt(k, o.matrix); R.carBeam.setMatrixAt(k, o.matrix);
     R.carBody.setColorAt(k, c.set(car.color));
   }
-  for (const m of [R.carBody, R.carCab, R.carWheel]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+  for (const m of [R.carBody, R.carCab, R.carWheel, R.carBeam]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+  R.carBeam.visible = R.beamMat.opacity > 0.01;
   if (R.carBody.instanceColor) R.carBody.instanceColor.needsUpdate = true;
 }
 
@@ -1261,6 +1325,19 @@ function syncCtrl(S) {
 }
 
 /** Draws the world. */
+/** Bus stops: a glass shelter with a bench and a yellow sign, open towards its street. */
+function buildStops(S) {
+  if (R.stopGroup) R.groups.world.remove(R.stopGroup);
+  const G = R.stopGroup = new THREE.Group(), N = S.N; R.groups.world.add(G);
+  for (const s of S.stops) {
+    const g = new THREE.Group(), dx = s.road % N - s.t % N, dz = ((s.road / N) | 0) - ((s.t / N) | 0);
+    g.position.set(s.t % N + 0.5, 0, ((s.t / N) | 0) + 0.5); g.rotation.y = Math.atan2(dx, dz); G.add(g);
+    box(g, 0.9, 0.03, 0.9, '#d6d2ca', 0, 0, 0);
+    box(g, 0.6, 0.3, 0.02, '#cfe9f2', 0, 0.03, -0.14); for (const x of [-0.3, 0.3]) box(g, 0.03, 0.34, 0.2, '#6f7278', x, 0.03, -0.05);
+    box(g, 0.68, 0.03, 0.28, '#2f4f57', 0, 0.36, -0.05); box(g, 0.5, 0.04, 0.1, '#8a6a4a', 0, 0.12, -0.08);
+    box(g, 0.025, 0.42, 0.025, '#3f3a36', 0.38, 0.03, 0.3); cyl(g, 0.08, 0.08, 0.02, 12, '#f2c14e', 0.38, 0.45, 0.3, Math.PI / 2);
+  }
+}
 function render3D(S, dtReal) {
   fitCanvas();
   if (S.dirty.land) { buildGround(S); buildClouds(S); S.dirty.land = false; }
@@ -1269,6 +1346,7 @@ function render3D(S, dtReal) {
   if (S.dirty.trees) { buildTrees(S); S.dirty.trees = false; }
   if (S.dirty.houses) { buildHouses(S); S.dirty.houses = false; }
   if (S.dirty.inds) { syncIndustries(S); S.dirty.inds = false; }
+  if (S.dirty.stops) { buildStops(S); S.dirty.stops = false; }
   syncCtrl(S); syncVehicles(S); stepSmoke(S, dtReal); applyLight(S); updateCamera();
   const bob = Math.sin(performance.now() / 2200) * 0.04;
   if (R.cloudMeshes) R.cloudMeshes[0].position.y = bob; R.cloudFloor.position.y = -1.35 - bob;
@@ -1327,7 +1405,7 @@ function buildFigures() {
     const m = makeIndustry(t, t === 'ruda'); const x = (k % cols) * 2.95, z = Math.floor(k / cols) * 3.2;
     m.group.position.set(x, 0, z); scene.add(m.group); labels.push({ text: t === 'ruda' ? 'Kopalnia rudy + zsyp' : INDUSTRY[t].name.replace(' (miasto)', ''), x, y: 0, z: z + 1.15 });
   });
-  const vk = ['truck', 'truckc', 'bigtruck', 'bigtruckc', 'tir', 'tirc', 'van', 'bus', 'train', 'wagon', 'car'], vn = { truck: 'Otwarta', truckc: 'Zamknięta', bigtruckc: 'Duża zamknięta', bigtruck: 'Duża otwarta', tir: 'TIR otwarty', tirc: 'TIR zamknięty', van: 'Furgonetka', bus: 'Autobus', train: 'Lokomotywa', wagon: 'Wagon', car: 'Auto osobowe' };
+  const vk = ['truck', 'truckc', 'bigtruck', 'bigtruckc', 'tir', 'tirc', 'van', 'bus', 'train', 'wagon', 'ship', 'car'], vn = { ship: 'Statek', truck: 'Otwarta', truckc: 'Zamknięta', bigtruckc: 'Duża zamknięta', bigtruck: 'Duża otwarta', tir: 'TIR otwarty', tirc: 'TIR zamknięty', van: 'Furgonetka', bus: 'Autobus', train: 'Lokomotywa', wagon: 'Wagon', car: 'Auto osobowe' };
   const VZ = Math.ceil((types.length + 7) / cols) * 3.2;
   const fake = { def: INDUSTRY.kopalnia, lst: { slots: 3, speed: 2 } }, fake2 = { def: INDUSTRY.meblarnia };
   const sg = new THREE.Group(); [['yield', -0.3], ['prio', 0.3]].forEach(([k, x]) => { const o = makeSign(k, 3); o.position.x = x; sg.add(o); });

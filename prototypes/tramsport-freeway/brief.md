@@ -32,6 +32,8 @@ After play: napis zadwololenie zmień na minkę od smutnej przez :/ i :) do :D a
 After play: zmień napis rynek (miasto) na Centrum i nazwa loklaizacji. Wywal podpis Martwią. Jak się najedzie na buźke to powinno wyskakiwać czemu jest jak jest
 After play: zapisz. Popraw UI. Górna tabela z informacjami ma dotykać krańca okna. Cele i trasy mają być zakładkami indeksowymi które się rozwijają. Ma wystawać tylko mały kwadracik dla celi- biało czerwona tarcza, dla tras znak autostrady. Granice przenieś obok guzika buduj. Przy guziku buduj zamiast drogi ma być młotek i śróbokręt. Napis dźwięk zamień na głośniczek w dwóch stanach. Włączony i wyłączony. Zablokuj możliwość stawiania budowli na istniejących domkach/drogach. Wokół Zielonej strzałki ulepsz czarna ma być obwódka i stonuj jej kolor na ten sam co przy plusie od kup pojazd. Z ulepsz usuń też napis "jedna opcja". Informację o garażu co się w nim kupuje itd przenieś do znaku zapytania gdzie stwórz zakładkę garaż. Przy napisie miejsca 0/6 wywal nawias. Wywal również inne nawiasy przy typach pojazdy zamiast tego niedostępne poszarz i daj czarną kłódkę. Wszystkie napisy zamknij zamień na "X" / aha i do tego dopisz że można tworzyć nowe trasy jak jest ujemne saldo ale nie można dobierać pojazdów / dobierać to znaczy kupować kolejnych. Te które już są w garażu są okej
 After play: buduj i granice dorównaj do lewengo dolnego rogu i niech będą obok siebie jak to zrobisza to zapisz wypchnij
+After play: 1.3. dodaj jako nową zakładkę pod trasami. Ikonką ma być wykres. dodaj też w tej zakładce kredyt. Ta zakładka wyskakuje na całe okno. zakrywa 75% mapy i zatrzymuje czas. Tło w tym czasie robi się poszarzałe. dodaj też w menu opcje wyboru między trybem rekreacja i symulacja. Do trybu symulacji dodaj 2.6 oraz paliwo i losowo generowałe stacje paliw. Stacje paliw są 2x1 lub 1x2. Dodaj ulepszenie dla garażu 1x1 stacja firmowa oraz stacja napraw. / popraw przy okazji błąd powodujący że dachy magazynów przy zakładowych się nie obracają
+After play: Dla całej gry dodaj Dodaj też transport wodny i możliwość odkrycia za chmurami nowego miasteczka/wsi nie połączonego drogą. Dodaj dzień noc i zachód wschód bez wpływu na węgiel. Dodaj przystanki autobusowe. Dodaj atuomatyczne dostsowywanie najszybszej trasy. Nowe dźwięki. Np. przybliżając na korek ma być dźwięk klaksonu. Jak to dodasz to zaproponuj co dodać do tryb symulacji / zamień napis stacja paliw na ikonkę kanistra.
 
 **Pitch:** Budujesz firmę transportową na losowej, izometrycznej wyspie — wyznaczasz trasy ciężarówek i pociągów między kopalniami, lasami i przetwórniami, a miasto wokół rośnie, korkuje się w godzinach szczytu i zmusza cię do poprawiania sieci.
 
@@ -138,6 +140,12 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - [x] Okno garażu: „Miejsca: 2/6” bez nawiasów, niedostępne pojazdy wyszarzone z czarną kłódką; opis garażu w zakładce „Garaż” pod „?”
 - [x] Budynków nie postawisz na domach ani drogach
 - [x] Debet: nowe trasy z pojazdów stojących w garażu wolno tworzyć; nie kupisz nowych pojazdów ani torów
+- [x] Zakładka „Finanse i statystyki” (ikona wykresu, pod Trasami): okno na 75% ekranu, czas stoi, tło szare; wykresy przychodów i kosztów, wartości firmy i mieszkańców z 14 dni, rozbicie wczorajszych pieniędzy, ranking tras
+- [x] Kredyt w banku: weź $5000/$10000/$25000, spłać część albo całość; 1% odsetek dziennie; limit $40 000 + połowa wartości firmy; nie blokuje zakupów jak debet
+- [x] Tryby gry w menu (start i pauza): Rekreacja (bez paliwa i awarii) albo Symulacja
+- [x] Symulacja: paliwo (pojazdy same zjeżdżają tankować poniżej 30%, z pustym bakiem jadą powoli), losowe stacje paliw 2×1 / 1×2 przy ulicach; pojazdy się starzeją (droższe utrzymanie, więcej awarii, niższa cena sprzedaży), awarie zatrzymują je na kilka godzin
+- [x] Ulepszenia garażu w symulacji: stacja firmowa 1×1 (paliwo o 40% taniej) i stacja napraw 1×1 (o połowę mniej awarii, szybsze naprawy)
+- [x] Poprawka: dach magazynu przyzakładowego 1×2 obraca się wzdłuż budynku
 
 Łańcuchy (5 twoich + 8 nowych, zazębione):
 1. Drewno: Las → Tartak (deski) → Miasto; później deski → Meblarnia (meble) → Miasto
@@ -188,6 +196,8 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - minki zadowolenia zamiast procentów, czcionka Lalezar — in the slice
 - nazwy „Centrum …”, dymek z powodami nad minką — in the slice
 - interfejs: pasek przy krawędzi, zakładki Cele/Trasy, ikony Buduj/dźwięk/Ulepsz, kłódki, zakładka Garaż; zakaz budowy na domach; trasy w debecie — in the slice
+- statystyki i kredyt w oknie, tryby rekreacja/symulacja, paliwo, stacje paliw, wiek i awarie, stacja firmowa i napraw — in the slice
+- porty i statki, wsie odkrywane za chmurami bez drogi, noc, świt i zmierzch ze światłami pojazdów, przystanki autobusowe, objazdy korków w trakcie jazdy, klaksony i nowe dźwięki, kanister nad stacją paliw — in the slice
 - przegrana — later
 
 ## Out of scope

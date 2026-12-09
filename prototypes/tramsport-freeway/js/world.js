@@ -81,6 +81,7 @@ const TOWN_NAMES = ['Brzozowa Dolina', 'Słoneczna Polana', 'Zielony Gród', 'Li
 /** Builds a fresh map from the current seed: a patch of land in a sea of clouds that grows. */
 function newWorld() {
   const N = tune.map_size, S = {
+    sim: false, loan: 0, hist: [], stops: [], stopT: new Uint8Array(tune.map_size * tune.map_size), stopRoad: new Set(),
     N, tile: new Uint8Array(N * N), trees: new Uint8Array(N * N), road: new Uint8Array(N * N),
     rail: new Uint8Array(N * N), occ: new Int32Array(N * N), house: new Int32Array(N * N),
     plan: new Uint8Array(N * N), block: new Uint8Array(N * N), jam: new Float32Array(N * N),
@@ -171,13 +172,35 @@ function growLand(S, by) {
   S.landR = Math.min(tune.land_max, S.landR + by);
   const n = revealLand(S);
   if (n > 20) S.toasts.push({ text: 'Chmury się rozstępują: nowe ziemie pod budowę' });
+  if (n > 0) discoverVillage(S);
   return n;
+}
+/**
+ * Sometimes the clouds reveal a village no road leads to: on land just uncovered (an island too),
+ * far from every town. The player reaches it with a new road, or by ship from a port.
+ */
+function discoverVillage(S) {
+  if (S.towns.length > tune.discover_max || rng() >= tune.discover_chance) return null;
+  const N = S.N;
+  for (let k = 0; k < 2500; k++) {
+    const x = 2 + Math.floor(rng() * (N - 4)), z = 2 + Math.floor(rng() * (N - 4)), i = z * N + x;
+    if (S.tile[i] === T_CLOUD || isWater(S, i) || S.landV[i] < S.landR - tune.land_per_day - 3) continue;
+    if (S.towns.some(T => Math.hypot(T.cx - x, T.cz - z) < tune.discover_gap + (T.main ? T.radius : T.radius * 0.5))) continue;
+    if (S.industries.some(o => Math.hypot(o.x - x, o.z - z) < 4)) continue;
+    const hub = placeIndustry(S, 'osiedle', 0, 0, { at: [x, z], size: [2, 2], noRoad: true });
+    if (!hub) continue;
+    const T = foundVillage(S, hub); T.found = true; T.island = !!S.island[i];
+    S.toasts.push({ text: `Za chmurami odkryto wieś ${T.name}! Nie prowadzi do niej żadna droga: zbuduj ją${T.island ? ' (to wyspa: dopłyń statkiem z portu)' : ' albo dopłyń statkiem z portu'}.` });
+    S.sfx.push('discover'); S.discovered = T;
+    return T;
+  }
+  return null;
 }
 
 /** How far from the centre new plants may go: the land out of the clouds, short of the coast. */
 const landReach = S => Math.min(S.landR, tune.coast_r + 4) - 2;
 const inMap = (S, x, z) => x >= 0 && z >= 0 && x < S.N && z < S.N;
-const free = (S, i) => S.tile[i] !== T_CLOUD && S.tile[i] !== T_WATER && !S.road[i] && !S.plan[i] && !S.priv[i] && !S.rail[i] && !S.occ[i] && !S.house[i];
+const free = (S, i) => S.tile[i] !== T_CLOUD && S.tile[i] !== T_WATER && !S.road[i] && !S.plan[i] && !S.priv[i] && !S.rail[i] && !S.occ[i] && !S.house[i] && !S.stopT[i];
 const isWater = (S, i) => S.tile[i] === T_WATER;
 /** A plain street tile: a road that is not motorway, junction or bridge (doors and houses use these). */
 const street = (S, i) => !!S.road[i] && !S.hwy[i] && !S.ramp[i] && !S.bridge[i];
@@ -397,7 +420,7 @@ function openRoadwork(S) {
 /** Everyone whose way runs through a tile looks for another way now. */
 function rerouteThrough(S, tile) {
   for (const v of S.vehicles.concat(S.cars)) {
-    if (v.kind === 'train' || !v.path || (v.state && v.state !== 'drive')) continue;
+    if (!onRoad(v) || !v.path || (v.state && v.state !== 'drive')) continue;
     if (v.path.indexOf(tile, v.i + 2) >= 0) reroute(S, v);
   }
 }
@@ -588,7 +611,7 @@ function placeIndustry(S, type, dMin, dMax, opt = {}) {
   }
   if (best.pier >= 0) S.occ[best.pier] = S.industries.length;
   if (S.house[best.door]) removeHouse(S, best.door);
-  connectRoad(S, best.door, ind);
+  if (opt.noRoad) planRoad(S, [best.door], ind); else connectRoad(S, best.door, ind); // a discovered village: only its own street
   S.dirty.inds = S.dirty.trees = true;
   return ind;
 }
@@ -661,7 +684,7 @@ const pathFor = (S, v, a, b) => v.kind === 'car' ? roadPath(S, a, b) : truckPath
 /** Re-plans the rest of a vehicle's way from the tile ahead, keeping its route's waypoints. */
 function reroute(S, v) {
   const p = v.path; if (!p || v.i + 1 >= p.length - 1) return false;
-  const wps = v.route && v.route.via ? v.route.via : [];
+  const wps = (v.route && v.route.via ? v.route.via : []).concat(v.fuelAt >= 0 ? [v.fuelAt] : []); // a fuel stop is kept too
   let end = p.length - 1;
   for (let k = v.i + 2; k < p.length - 1; k++) if (wps.includes(p[k])) { end = k; break; }
   let s = v.i + 1; if (S.via[p[s]]) { s++; if (s >= end || S.via[p[s]]) return false; } // keep straight on across a viaduct
@@ -673,7 +696,7 @@ function reroute(S, v) {
 /** Counts vehicles on each tile, for the company's traffic-aware paths. */
 function countTraffic(S) {
   S.dens.fill(0);
-  for (const v of S.cars.concat(S.vehicles)) if (v.path && v.kind !== 'train' && v.i < v.path.length) S.dens[v.path[v.i]] += v.still > 0.5 ? 1.5 : 1;
+  for (const v of S.cars.concat(S.vehicles)) if (v.path && onRoad(v) && v.i < v.path.length) S.dens[v.path[v.i]] += v.still > 0.5 ? 1.5 : 1;
 }
 
 /** Puts a station on a free tile beside an industry, facing the other one. */
@@ -702,6 +725,8 @@ function railPath(S, a, b) {
 // ---------------------------------------------------------------------------------------------
 // Routes and vehicles
 
+/** A vehicle on the roads: not a train, not a ship. */
+const onRoad = v => v.kind !== 'train' && v.kind !== 'ship';
 const vcfg = (kind, what) => tune[VEHICLE[kind].cfg + '_' + what];
 /** Has the company bought an investment whose goods ride in a closed box? Closed trucks appear then. */
 const closedOpen = S => TECH.some(t => S.tech[t.id] && (t.spawn || []).some(k => INDUSTRY[k].out && CARGO[INDUSTRY[k].out].box === 'closed'));
@@ -743,10 +768,10 @@ function routeCargo(S, from, to, kind) {
 }
 
 // ---- Warehouses -------------------------------------------------------------------------------
-const whSlots = w => w.def.silo ? 1 : w.level >= 1 ? tune.wh_slots : 1;
-const whCap = w => (w.def.silo ? tune.silo_cap : tune.wh_cap) * (1 + w.level);
+const whSlots = w => w.def.silo ? 1 : w.def.port || w.level >= 1 ? tune.wh_slots : 1;
+const whCap = w => w.def.port ? tune.port_cap : (w.def.silo ? tune.silo_cap : tune.wh_cap) * (1 + w.level);
 /** A warehouse's own trucks: wh_trucks, one more for each upgrade. */
-const whTrucks = w => tune.wh_trucks + (w.upT || 0);
+const whTrucks = w => w.def.port ? 0 : tune.wh_trucks + (w.upT || 0); // a port has no trucks of its own
 /** How many tiles out from its walls, each way, a warehouse's trucks fetch from. */
 const whRange = w => tune.wh_range + tune.wh_range_step * (w.upR || 0);
 /** Whether a building stands in a warehouse's square reach (any of its tiles within whRange of the walls). */
@@ -801,6 +826,7 @@ const BUILDS = {
   garaz: { tech: null, cost: () => tune.garage_cost }, magazyn: { tech: 'magazyn', cost: () => tune.wh_cost + tune.wh_trucks * tune.truck_cost },
   silos: { tech: 'zywnosc', cost: () => tune.silo_cost + tune.wh_trucks * tune.truck_cost },
   zajezdnia: { tech: 'autobus', cost: () => tune.depot_cost },
+  port: { tech: null, cost: () => tune.port_cost, anywhere: true, shore: true },
   droga: { tool: true, name: 'Droga', tech: null, cost: () => tune.road_cost },
   autostrada: { tool: true, name: 'Autostrada', tech: null, cost: () => tune.hwy_cost },
   zjazd: { tool: true, name: 'Zjazd', tech: null, cost: () => tune.ramp_cost },
@@ -810,6 +836,7 @@ const BUILDS = {
   wyburz: { tool: true, name: 'Wyburz', tech: null, cost: () => 0 },
   sygnal: { tool: true, name: 'Sygnał', tech: 'kolej', cost: () => tune.signal_cost },
   mijanka: { tool: true, name: 'Mijanka', tech: 'kolej', cost: () => tune.loop_cost },
+  przystanek: { tool: true, name: 'Przystanek', tech: 'autobus', cost: () => tune.stop_cost },
 };
 /** A build button's name: a building's, or a tool's. */
 const buildName = type => BUILDS[type].name || INDUSTRY[type].name;
@@ -820,7 +847,7 @@ function canPlaceIn(S, type, x, z, w = 2, h = 2) {
   const B = BUILDS[type], cost = placeCost(type, w, h);
   if (B.tech && !S.tech[B.tech]) return { err: INDUSTRY[type].name + ': odblokuj w drzewku' };
   if (S.money < cost) return { err: 'Potrzeba $' + cost };
-  if (!townAt(S, x + w / 4, z + h / 4)) return { err: INDUSTRY[type].name + ': stawiasz w mieście albo osiedlu' };
+  if (!B.anywhere && !townAt(S, x + w / 4, z + h / 4)) return { err: INDUSTRY[type].name + ': stawiasz w mieście albo osiedlu' };
   const N = S.N;
   for (let dz = -1; dz <= h; dz++) for (let dx = -1; dx <= w; dx++) {
     if (!inMap(S, x + dx, z + dz)) return { err: 'Za blisko krawędzi' };
@@ -830,6 +857,8 @@ function canPlaceIn(S, type, x, z, w = 2, h = 2) {
     if (core && S.house[i]) return { err: 'Tu stoją domy: wybierz wolny plac' };
     if (core && isWater(S, i)) return { err: 'Tu jest woda' };
   }
+  if (B.shore && !sideRing(w, h).some(([dx, dz]) => { const i = (z + dz) * N + x + dx; return isWater(S, i) && !S.road[i] && !S.rail[i]; }))
+    return { err: 'Port stawiasz na brzegu, tuż przy wodzie' };
   return { ok: true };
 }
 const canPlaceWarehouse = (S, x, z) => canPlaceIn(S, 'magazyn', x, z);
@@ -859,9 +888,10 @@ function buildIn(S, type, x, z, sw = 2, sh = 2) {
   if (type === 'magazyn') { w.types = []; w.pick = []; w.level = 0; w.upgraded = 0; w.upT = 0; w.upR = 0; }
   if (type === 'silos') { w.types = ['zboze']; w.pick = ['zboze']; w.level = 0; w.upgraded = 0; w.upT = 0; w.upR = 0; }
   if (w.def.warehouse) warehouseAuto(S, w);
+  if (type === 'port') { w.types = []; w.pick = []; w.level = 0; w.upgraded = 0; w.upT = 0; w.upR = 0; }
   if (type === 'garaz') w.fleet = {};
   if (type === 'zajezdnia') { w.fleet = {}; w.level = 0; w.upgraded = 0; }
-  w.town = townAt(S, x + sw / 4, z + sh / 4);
+  w.town = townAt(S, x + sw / 4, z + sh / 4) || null;
   w.built = true; w.spent = placeCost(type, sw, sh);
   spend(S, w.spent, 'Inwestycje'); S.sfx.push('build');
   return w;
@@ -889,7 +919,10 @@ function buyFleet(S, g, kind) {
 }
 function sellFleet(S, g, kind) {
   if (!g.fleet[kind]) return { err: 'Brak wolnego pojazdu' };
-  g.fleet[kind]--; earn(S, vcfg(kind, 'cost') * tune.sell_back, 'Sprzedaż pojazdu', null); return { ok: true };
+  // The oldest goes first, for less.
+  const ages = (g.ages || {})[kind] || []; ages.sort((a, b) => a - b);
+  const age = ages.length >= g.fleet[kind] ? ages.pop() : 0;
+  g.fleet[kind]--; earn(S, vcfg(kind, 'cost') * tune.sell_back * Math.max(0.2, 1 - age * tune.age_sell), 'Sprzedaż pojazdu', null); return { ok: true };
 }
 /** Takes an idle vehicle of a kind from the garage nearest a building; null when there is none. */
 function takeIdle(S, kind, near) {
@@ -913,6 +946,8 @@ function upgradesOf(S, ind) {
     if (t < tune.wh_truck_ups) list.push({ id: 'whtrucks', name: 'Więcej ciężarówek ' + ROMAN[t], cost: tune.wh_truck_up_cost * (t + 1), desc: `${whTrucks(ind)} → ${whTrucks(ind) + 1} własnych ciężarówek` });
     if (r < tune.wh_range_ups) list.push({ id: 'whrange', name: 'Większy zasięg ' + ROMAN[r], cost: tune.wh_range_up_cost * (r + 1), desc: `zasięg ${whRange(ind)} → ${whRange(ind) + tune.wh_range_step} kratek w każdą stronę` });
   }
+  if (S.sim && ind.def.garage && !(ind.att || []).some(a => a.kind === 'fuel')) list.push({ id: 'fuelst', name: 'Stacja firmowa', cost: tune.fuelst_cost, place: 'fuel', desc: `1×1 przy garażu: twoje pojazdy tankują tu o ${Math.round((1 - tune.fuel_own_mult) * 100)}% taniej` });
+  if (S.sim && ind.def.garage && !(ind.att || []).some(a => a.kind === 'repair')) list.push({ id: 'repair', name: 'Stacja napraw', cost: tune.repair_cost, place: 'repair', desc: `1×1 przy garażu: jego pojazdy psują się o ${Math.round((1 - tune.repair_brk_mult) * 100)}% rzadziej i szybciej wracają do jazdy` });
   if (ind.def.garage && !ind.def.busOnly) list.push({ id: 'park', name: 'Parking 1×1', cost: tune.park_cost, place: 'park', desc: `kratka przy garażu; +${tune.park_slots} miejsca na pojazdy` });
   if (gateable(ind)) list.push({ id: 'gate', name: 'Brama firmowa', cost: tune.gate_cost, place: 'gate', desc: `wejście/wyjście 1×1 przy zakładzie; dwie bramy połączone drogą wewnętrzną przekazują towar bez ciężarówek (do ${tune.gate_rate}/h)` });
   if (!ind.def.out || ind.def.warehouse) return list;
@@ -1013,6 +1048,11 @@ function planRail(S, from, to) {
   return { sa, sb, path: p, cost: newTiles * tune.track_cost + stations * tune.station_cost };
 }
 
+/** A ship's way between two piers, over water only (under bridges too). */
+function waterPath(S, a, b) { return a < 0 || b < 0 ? null : astar(S, a, b, n => isWater(S, n) ? 1 : Infinity); }
+/** What one more non-road vehicle costs: a ship, or a train of so many wagons. */
+const buyCost = (kind, nw) => kind === 'ship' ? tune.ship_cost : trainCost(nw);
+
 /** Creates a route with one vehicle, through waypoints (road tiles) when given; returns the route or {err}. */
 function createRoute(S, from, to, kind, via, wagons) {
   via = via || [];
@@ -1023,7 +1063,10 @@ function createRoute(S, from, to, kind, via, wagons) {
   const dup = S.routes.find(r => r.from === from && r.to === to && r.kind === kind && (r.via || []).join() === via.join());
   if (dup) return addVehicle(S, dup, wagons) ? dup : { err: 'Brak pieniędzy' };
   let fwd, extra = 0, plan = null;
-  if (kind === 'train') {
+  if (kind === 'ship') {
+    if (!from.def.port || !to.def.port) return { err: 'Statek pływa z portu do portu' };
+    fwd = waterPath(S, from.pier, to.pier); if (!fwd) return { err: 'Tych portów nie łączy woda' };
+  } else if (kind === 'train') {
     plan = planRail(S, from, to); if (plan.err) return plan;
     extra = plan.cost; fwd = plan.path;
   } else {
@@ -1034,7 +1077,7 @@ function createRoute(S, from, to, kind, via, wagons) {
       return { err: left ? `Droga w budowie: jeszcze ${left} odc. (szybciej: Buduj → Infrastruktura → Droga)` : 'Brak połączenia drogowego' };
     }
   }
-  const nw = trainWagons(wagons), price = extra + (road ? 0 : trainCost(nw));
+  const nw = trainWagons(wagons), price = extra + (road ? 0 : buyCost(kind, nw));
   if (price > 0 && S.money < price) return { err: S.money < 0 ? 'Debet: tory i pociągi kupisz po spłacie' : `Potrzeba $${Math.round(price)}` }; // a road route costs nothing: it goes even in debt
   if (plan) {
     from.station = plan.sa; to.station = plan.sb;
@@ -1043,7 +1086,7 @@ function createRoute(S, from, to, kind, via, wagons) {
     spend(S, extra, 'Tory i stacje');
   }
   const r = { id: S.nextId++, kind, from, to, cargo: rc.cargo, fwd, vehicles: [], today: 0, total: 0,
-    dist: tileDist(S, from.door, to.door), via: via.slice(), wagons: road ? 0 : nw };
+    dist: tileDist(S, from.door, to.door), via: kind === 'ship' ? [] : via.slice(), wagons: kind === 'train' ? nw : 0 };
   if (to.def.warehouse && !to.types.includes(rc.cargo)) to.types.push(rc.cargo);
   S.routes.push(r); addVehicle(S, r, wagons); S.sfx.push('build');
   return r;
@@ -1057,8 +1100,9 @@ function createRoute(S, from, to, kind, via, wagons) {
 function addVehicle(S, r, wagons) {
   let home = null, nw = 0;
   if (VEHICLE[r.kind].road) { home = takeIdle(S, r.kind, r.from); if (!home) return false; }
-  else { nw = trainWagons(wagons || r.wagons); const cost = trainCost(nw); if (S.money < cost) return false; spend(S, cost, VEHICLE[r.kind].name); }
-  const v = { id: S.nextId++, kind: r.kind, route: r, amt: 0, state: 'load', wait: 0, path: null, i: 0, f: 0,
+  else { nw = r.kind === 'train' ? trainWagons(wagons || r.wagons) : 0; const cost = buyCost(r.kind, nw); if (S.money < cost) return false; spend(S, cost, VEHICLE[r.kind].name); }
+  const age = home && home.ages && home.ages[r.kind] && home.ages[r.kind].length ? home.ages[r.kind].pop() : 0;
+  const v = { id: S.nextId++, kind: r.kind, route: r, amt: 0, state: 'load', wait: 0, path: null, i: 0, f: 0, age, fuel: 1,
     x: 0, z: 0, hd: 0, still: 0, ghost: 0, hold: new Set(), home, wagons: nw };
   placeInYard(S, v, r.from);
   v.arr = S.time;
@@ -1071,16 +1115,17 @@ function sellVehicle(S, r) {
   const v = r.vehicles.pop(); if (!v) return;
   releaseAll(S, v); S.vehicles.splice(S.vehicles.indexOf(v), 1);
   const g = v.home && S.industries.includes(v.home) ? v.home : garages(S)[0];
-  if (VEHICLE[r.kind].road && g) g.fleet[r.kind] = (g.fleet[r.kind] || 0) + 1;
-  else earn(S, trainCost(v.wagons) * tune.sell_back, 'Sprzedaż pojazdu', null);
+  if (VEHICLE[r.kind].road && g) { g.fleet[r.kind] = (g.fleet[r.kind] || 0) + 1; if (v.age) { g.ages = g.ages || {}; (g.ages[r.kind] = g.ages[r.kind] || []).push(v.age); } }
+  else earn(S, buyCost(r.kind, v.wagons) * tune.sell_back, 'Sprzedaż pojazdu', null);
   if (!r.vehicles.length) S.routes.splice(S.routes.indexOf(r), 1);
 }
 function deleteRoute(S, r) { while (r.vehicles.length) sellVehicle(S, r); }
 
 function placeInYard(S, v, ind) {
   const N = S.N, k = ind.def.station || v.kind !== 'train' ? 0 : 0;
-  const tile = v.kind === 'train' ? ind.station : ind.door;
+  const tile = v.kind === 'train' ? ind.station : v.kind === 'ship' ? ind.pier : ind.door;
   v.at = ind; v.path = null; v.yard = tile;
+  if (v.kind === 'ship') { v.x = tile % N + 0.5; v.z = ((tile / N) | 0) + 0.5; return; } // moored at the pier
   const bx = ind.x + (ind.w || 2) / 2, bz = ind.z + (ind.h || 2) / 2, tx = tile % N + 0.5, tz = ((tile / N) | 0) + 0.5;
   v.x = tx + (bx - tx) * 0.35 + k; v.z = tz + (bz - tz) * 0.35;
 }
@@ -1197,17 +1242,102 @@ function posOn(S, p, i, f, lane) {
 }
 
 // ---- Route vehicles ------------------------------------------------------------------------
+// ---- Simulation: fuel, age and breakdowns --------------------------------------------------------
+/** Where a road vehicle can fill up: the public stations, and garages with their own station. */
+const fuelStops = S => S.industries.filter(i => i.def.fuel || (i.def.garage && (i.att || []).some(a => a.kind === 'fuel')));
+/** How big a vehicle's tank is next to an open truck's, from its upkeep. */
+const tankOf = k => vcfg(k, 'upkeep') / tune.truck_upkeep;
+/** Fills a vehicle's tank at a station and pays for it: less at a garage's own station. */
+function refuel(S, v, st) {
+  const cost = (1 - (v.fuel ?? 1)) * tune.fuel_fill_cost * tankOf(v.kind) * (st && st.def.garage ? tune.fuel_own_mult : 1);
+  v.fuel = 1; v.fuelAt = -1; v.fuels = (v.fuels || 0) + 1; S.sfx.push('pump');
+  if (cost > 0) { spend(S, cost, 'Paliwo'); S.floaters.push({ x: v.x, z: v.z, text: '-$' + Math.round(cost) + ' paliwo', t: 0, neg: true }); }
+}
+/** Does a vehicle's garage have a repair shop. */
+const hasRepair = v => !!(v.home && (v.home.att || []).some(a => a.kind === 'repair'));
+/** One hour of simulation: driving road vehicles may break down, more often as they age. */
+function simHour(S) {
+  for (const v of S.vehicles) {
+    if (!onRoad(v) || v.state !== 'drive' || v.broken > 0) continue;
+    const p = (tune.brk_base + tune.brk_per_day * (v.age || 0)) * (hasRepair(v) ? tune.repair_brk_mult : 1);
+    if (rng() >= p) continue;
+    v.broken = tune.brk_hours * (hasRepair(v) ? tune.repair_time_mult : 1); v.brks = (v.brks || 0) + 1;
+    spend(S, tune.brk_cost * (1 + (v.age || 0) * tune.age_upkeep), 'Naprawy');
+    S.floaters.push({ x: v.x, z: v.z, text: 'Awaria!', t: 0, neg: true }); S.sfx.push('clank');
+  }
+}
+/**
+ * Places the public fuel stations, 2x1 or 1x2, on free land beside streets (not motorways),
+ * spread over the map. Returns how many it placed.
+ */
+function genFuel(S, n) {
+  const N = S.N, have = S.industries.filter(i => i.def.fuel);
+  let made = 0;
+  for (let tries = 0; tries < 4000 && made < n; tries++) {
+    const t = Math.floor(rng() * N * N); if (!street(S, t) || S.hwy[t]) continue;
+    const x0 = t % N, z0 = (t / N) | 0, [w, h] = rng() < 0.5 ? [2, 1] : [1, 2];
+    const [dx, dz] = DIRS[Math.floor(rng() * 4)], x = x0 + dx * (dx < 0 ? w : 1), z = z0 + dz * (dz < 0 ? h : 1);
+    if (have.some(o => Math.abs(o.x - x) + Math.abs(o.z - z) < 12)) continue;
+    const tiles = blockTiles(S, x, z, w, h); if (!tiles || !tiles.every(i => free(S, i) && !S.island[i])) continue;
+    const ring = blockTiles(S, x - 1, z - 1, w + 2, h + 2); if (!ring || ring.some(i => S.occ[i] || S.tile[i] === T_CLOUD)) continue;
+    const ind = placeIndustry(S, 'paliwo', 0, 0, { at: [x, z], size: [w, h] });
+    if (ind && street(S, ind.door)) { have.push(ind); made++; } else if (ind) demolish(S, Object.assign(ind, { built: true, spent: 0 }));
+  }
+  return made;
+}
+/** Switches simulation on or off; the first time on, the fuel stations appear. */
+function setSim(S, on) {
+  S.sim = !!on;
+  if (S.sim && !S.industries.some(i => i.def.fuel)) genFuel(S, tune.fuel_stations);
+  for (const v of S.vehicles) { if (v.fuel === undefined) v.fuel = 1; if (v.age === undefined) v.age = 0; }
+}
+
+// ---- Bank loan -----------------------------------------------------------------------------------
+const loanMax = S => Math.max(0, Math.round((tune.loan_max + Math.max(0, companyValue(S) + S.loan) * tune.loan_value_share) / 500) * 500);
+function takeLoan(S, amt) {
+  amt = Math.min(amt, loanMax(S) - S.loan); if (amt <= 0) return { err: 'Bank nie pożyczy więcej' };
+  S.loan += amt; S.money += amt; S.today.by['Kredyt'] = (S.today.by['Kredyt'] || 0) + amt; S.sfx.push('coin'); return { ok: amt };
+}
+function repayLoan(S, amt) {
+  amt = Math.min(amt, S.loan); if (amt <= 0) return { err: 'Nie masz kredytu' };
+  if (S.money < amt) return { err: 'Za mało pieniędzy na spłatę' };
+  S.loan -= amt; S.money -= amt; S.today.by['Spłata kredytu'] = (S.today.by['Spłata kredytu'] || 0) - amt; return { ok: amt };
+}
+
 function stepVehicle(S, v, lanes, dt) {
   const r = v.route, rail = v.kind === 'train';
+  if (v.state === 'drive' && v.kind === 'ship') { // a ship sails its water path; nothing blocks it
+    v.f += vcfg('ship', 'speed') * dt;
+    while (v.f >= 1 && v.i < v.path.length - 1) { v.f -= 1; v.i++; }
+    if (v.i >= v.path.length - 1) {
+      const ind = v.dest; placeInYard(S, v, ind); v.state = ind === r.to ? 'unload' : 'load'; v.wait = 0; v.arr = S.time;
+      S.sfx.push('shiphorn');
+    } else { const q = posOn(S, v.path, v.i, Math.min(1, v.f), 0); v.x = q.x; v.z = q.z; v.hd = q.hd; }
+    return;
+  }
   if (v.state === 'drive') {
-    if (moveAlong(S, v, lanes, vcfg(v.kind, 'speed'), dt, rail)) {
+    if (v.dwell > 0) { v.dwell -= dt; v.still = 0; return; } // a bus at a stop
+    if (v.kind === 'bus' && v.path && S.stopRoad.has(v.path[v.i]) && v.lastStop !== v.path[v.i] && v.i > 0 && v.i < v.path.length - 1) { v.lastStop = v.path[v.i]; v.dwell = tune.stop_dwell; return; }
+    if (v.broken > 0) { v.broken -= dt / tune.sec_per_hour; v.still += dt; if (v.broken <= 0) v.broken = 0; return; } // broken down: it stands where it is
+    const was = v.path, at0 = v.i + v.f, sim = S.sim && !rail;
+    const sp = vcfg(v.kind, 'speed') * (sim && (v.fuel ?? 1) <= 0 ? tune.fuel_empty_speed : 1);
+    const done = moveAlong(S, v, lanes, sp, dt, rail);
+    if (sim) {
+      if (v.fuel === undefined) v.fuel = 1;
+      if (v.path === was) v.fuel = Math.max(0, v.fuel - Math.max(0, v.i + v.f - at0) * tune.fuel_per_tile);
+      if (v.fuelAt >= 0 && v.path && v.path[v.i] === v.fuelAt) refuel(S, v, v.fuelSt);
+    }
+    if (done) {
       releaseAll(S, v); const ind = v.dest; placeInYard(S, v, ind);
       v.state = ind === r.to ? 'unload' : 'load'; v.wait = 0; v.arr = S.time;
       if (v.state === 'unload' && r.cargo !== 'workers') selfUpgrade(S, ind);
     } else {
       // Stuck in traffic: now and then look for a quicker way.
-      v.rr = (v.rr || 0) + dt;
-      if (!rail && v.still > tune.path_recheck && v.rr > tune.path_recheck) { v.rr = 0; reroute(S, v); }
+      v.rr = (v.rr || 0) + dt; v.rc = (v.rc || 0) + dt;
+      const own = r && !r.hidden;
+      if (!rail && v.still > tune.path_recheck && v.rr > tune.path_recheck) { v.rr = 0; if (reroute(S, v) && own) r.detours = (r.detours || 0) + 1; }
+      // On the move too: with a jam ahead, check now and then whether another way is quicker.
+      else if (!rail && v.rc > tune.route_recheck) { v.rc = 0; if (jamAhead(S, v) >= tune.route_jam_trigger && reroute(S, v) && own) r.detours = (r.detours || 0) + 1; }
       const q = posOn(S, v.path, v.i, v.f, rail ? 0 : 0.2); v.x = q.x; v.z = q.z; v.hd = q.hd;
     }
     return;
@@ -1224,7 +1354,7 @@ function stepVehicle(S, v, lanes, dt) {
     if (v.queued) return; // waiting for a free place at the plant's loading station
     v.wait += dt;
     const cap = vcapOf(S, v);
-    if (r.cargo === 'workers') v.amt = Math.min(cap, Math.max(4, townOf(S, r.from).pop / 6));
+    if (r.cargo === 'workers') v.amt = Math.min(cap, Math.max(4, townOf(S, r.from).pop / 6) * (1 + stopBonus(S, townOf(S, r.from))));
     else { const take = Math.min(rate, availOut(ind, r.cargo), cap - v.amt); if (take > 0) { v.amt += take; takeOut(ind, r.cargo, take); } }
     // Full, or half full after max_wait, or anything after three times that.
     const ready = v.amt >= cap - 1e-6 || (v.wait > tune.max_wait && v.amt >= cap * tune.min_load) || (v.wait > tune.max_wait * 3 && v.amt >= 1);
@@ -1245,6 +1375,12 @@ function stepVehicle(S, v, lanes, dt) {
     }
   }
 }
+/** How busy the next tiles of a vehicle's way are: vehicles on them and how often they jam. */
+function jamAhead(S, v) {
+  const p = v.path; let n = 0;
+  for (let k = v.i + 1; k < Math.min(p.length - 1, v.i + 11); k++) n += S.dens[p[k]] + Math.min(2, S.jam[p[k]] * 0.1);
+  return n;
+}
 /** How much faster a building loads: the ore chute, and the faster-loading levels of its station. */
 const loadMult = ind => (ind.upgraded === true ? 2 : 1) * (1 + tune.load_up_bonus * (ind.lst ? ind.lst.speed : 0));
 /** Trucks a plant loads at once: one without a loading station, two with it, three upgraded. */
@@ -1254,7 +1390,7 @@ function queueLoads(S) {
   const by = new Map();
   for (const v of S.vehicles) {
     v.queued = false;
-    if (v.state !== 'load' || v.kind === 'train' || !v.at || !v.at.def.out) continue;
+    if (v.state !== 'load' || !onRoad(v) || !v.at || !v.at.def.out) continue;
     let a = by.get(v.at); if (!a) by.set(v.at, a = []); a.push(v);
   }
   for (const [ind, a] of by) {
@@ -1294,9 +1430,9 @@ function attachSpot(S, ind, kind, t, w, h) {
   if (t < 0) return { err: 'Poza mapą' };
   const x = t % S.N, z = (t / S.N) | 0, field = fieldOf(S, ind), tries = [];
   if (kind === 'station') tries.push([x, z, 2, 1], [x - 1, z, 2, 1], [x, z, 1, 2], [x, z - 1, 1, 2]);
-  else if (kind === 'park' || kind === 'gate') tries.push([x, z, 1, 1]);
+  else if (kind === 'park' || kind === 'gate' || kind === 'fuel' || kind === 'repair') tries.push([x, z, 1, 1]);
   else for (let dz = 0; dz < h; dz++) for (let dx = 0; dx < w; dx++) tries.push([x - dx, z - dz, w, h]);
-  let why = kind === 'station' ? 'Stacja musi przylegać do zakładu dwiema kratkami' : kind === 'park' ? 'Parking musi przylegać do garażu' : kind === 'gate' ? 'Brama musi przylegać do zakładu albo jego drogi wewnętrznej' : 'Magazyn musi przylegać do zakładu albo jego drogi wewnętrznej';
+  let why = kind === 'station' ? 'Stacja musi przylegać do zakładu dwiema kratkami' : kind === 'park' || kind === 'fuel' || kind === 'repair' ? 'Musi przylegać do garażu' : kind === 'gate' ? 'Brama musi przylegać do zakładu albo jego drogi wewnętrznej' : 'Magazyn musi przylegać do zakładu albo jego drogi wewnętrznej';
   for (const [bx, bz, bw, bh] of tries) {
     const tiles = blockTiles(S, bx, bz, bw, bh); if (!tiles) continue;
     if (!tiles.every(i => free(S, i))) { why = 'Tu coś stoi: potrzeba wolnego miejsca'; continue; }
@@ -1307,7 +1443,7 @@ function attachSpot(S, ind, kind, t, w, h) {
   return { err: why };
 }
 function buildAttach(S, ind, kind, spot) {
-  const cost = kind === 'station' ? tune.station_cost : kind === 'park' ? tune.park_cost : kind === 'gate' ? tune.gate_cost : tune.yard_cost * spot.tiles.length;
+  const cost = kind === 'station' ? tune.station_cost : kind === 'park' ? tune.park_cost : kind === 'fuel' ? tune.fuelst_cost : kind === 'repair' ? tune.repair_cost : kind === 'gate' ? tune.gate_cost : tune.yard_cost * spot.tiles.length;
   if (S.money < cost) return { err: 'Potrzeba $' + cost };
   if (kind === 'station' && ind.lst) return { err: 'Ten zakład ma już stację załadunkową' };
   spend(S, cost, 'Inwestycje'); ind.spent = (ind.spent || 0) + cost;
@@ -1391,7 +1527,7 @@ function gateFlow(S) {
 }
 
 function unitPay(S, r) {
-  const share = r.to.def.warehouse ? (r.from.def.warehouse ? 0 : tune.wh_pay) : r.to.def.payMult || 1;
+  const share = r.kind === 'ship' ? tune.ship_pay : r.to.def.warehouse ? (r.from.def.warehouse ? 0 : tune.wh_pay) : r.to.def.payMult || 1;
   return share * (r.gate ? tune.gate_pay : 1) * CARGO[r.cargo].price * tune.price_scale * (1 + r.dist / tune.dist_bonus_tiles);
 }
 
@@ -1422,7 +1558,7 @@ function deliver(S, r, amt) {
 }
 
 function depart(S, v, from, to, lanes) {
-  const r = v.route, rail = v.kind === 'train';
+  const r = v.route, rail = !onRoad(v);
   const p = rail ? (to === r.to ? r.fwd : r.fwd.slice().reverse())
     : viaPath(S, from.door, to.door, to === r.to ? r.via : (r.via || []).slice().reverse());
   if (!p || p.length < 2) {
@@ -1431,10 +1567,17 @@ function depart(S, v, from, to, lanes) {
     return;
   }
   v.noWay = 0; r.warned = false;
+  // Simulation: low on fuel, it calls at the nearest station on the way.
+  let pp = p; v.fuelAt = -1;
+  if (S.sim && !rail && (v.fuel ?? 1) < tune.fuel_low) {
+    const st = fuelStops(S).sort((a, b) => tileDist(S, from.door, a.door) - tileDist(S, from.door, b.door))[0];
+    const q = st && viaPath(S, from.door, to.door, [st.door].concat(to === r.to ? r.via || [] : (r.via || []).slice().reverse()));
+    if (q && q.length > 1) { pp = q; v.fuelAt = st.door; v.fuelSt = st; }
+  }
   // Leave the yard only when the first edge has room.
-  const here = lanes.get(edgeKey(S, p[0], p[1])) || [];
+  const here = lanes.get(edgeKey(S, pp[0], pp[1])) || [];
   if (here.some(o => o.f < tune.gap * 1.5)) return;
-  v.path = p; v.i = 0; v.f = 0; v.dest = to; v.state = 'drive'; v.wait = 0; v.still = 0; v.resTo = 0;
+  v.path = pp; v.i = 0; v.f = 0; v.dest = to; v.state = 'drive'; v.wait = 0; v.still = 0; v.resTo = 0; v.lastStop = -1;
 }
 
 // ---- Cars ------------------------------------------------------------------------------------
@@ -1655,6 +1798,10 @@ function maybeVillage(S, ind) {
   if (S.towns.some(T => Math.hypot(T.cx - ind.x, T.cz - ind.z) < tune.village_gap + (T.main ? T.radius : 0))) return null;
   const hub = placeIndustry(S, 'osiedle', 3, 6, { near: [ind.x, ind.z] });
   if (!hub) return null;
+  return foundVillage(S, hub);
+}
+/** Makes a village round a placed square: its name, a few streets and houses. */
+function foundVillage(S, hub) {
   const used = new Set(S.towns.map(T => T.name)), names = VILLAGE_NAMES.filter(n => !used.has(n));
   const T = { cx: hub.x, cz: hub.z, radius: 3, growth: 0, pop: 0, maxR: TOWN_TIERS[0].maxR, hub, tier: 0, got: {}, met: false, last: {},
     name: names.length ? names[Math.floor(rng() * names.length)] : 'Osiedle ' + S.towns.length };
@@ -1703,7 +1850,7 @@ function buyTech(S, t) {
 }
 const hourOf = S => (tune.start_hour + S.time / tune.sec_per_hour) % 24;
 function companyValue(S) {
-  let v = S.money + S.vehicles.reduce((s, v) => s + vcfg(v.kind, 'cost') * tune.sell_back, 0);
+  let v = S.money - S.loan + S.vehicles.reduce((s, v) => s + vcfg(v.kind, 'cost') * tune.sell_back, 0);
   for (const g of garages(S)) for (const k in g.fleet) v += g.fleet[k] * vcfg(k, 'cost') * tune.sell_back;
   return v;
 }
@@ -1746,6 +1893,35 @@ function demolish(S, ind) {
   return { ok: Math.round(back) };
 }
 
+// ---- Bus stops ------------------------------------------------------------------------------------------
+/** Stops in a town. */
+const stopsIn = (S, T) => S.stops.filter(s => s.town === T).length;
+/** More people take a bus where a town has stops: stop_bus_bonus each, up to stop_bus_max. */
+const stopBonus = (S, T) => Math.min(tune.stop_bus_max, stopsIn(S, T) * tune.stop_bus_bonus);
+/** Can a bus stop go on a tile: free land in a town, beside a street. Returns {ok, road} or {err}. */
+function canStopAt(S, t) {
+  if (t < 0) return { err: 'Poza mapą' };
+  const N = S.N, x = t % N, z = (t / N) | 0;
+  if (!S.tech.autobus) return { err: 'Przystanek: odblokuj autobusy w drzewku' };
+  if (!free(S, t)) return { err: 'Przystanek stawiasz na wolnej kratce przy ulicy' };
+  const T = townAt(S, x, z); if (!T) return { err: 'Przystanek stawiasz w mieście albo osiedlu' };
+  const road = DIRS.map(([dx, dz]) => (z + dz) * N + x + dx).find((n, k) => inMap(S, x + DIRS[k][0], z + DIRS[k][1]) && street(S, n) && !S.stopRoad.has(n));
+  if (road === undefined) return { err: 'Przystanek stawiasz tuż przy ulicy (jeden na kratkę ulicy)' };
+  if (S.money < tune.stop_cost) return { err: 'Potrzeba $' + tune.stop_cost };
+  return { ok: true, road, town: T };
+}
+function buildStopAt(S, t) {
+  const c = canStopAt(S, t); if (c.err) return c;
+  S.stops.push({ t, road: c.road, town: c.town }); S.stopT[t] = 1; S.stopRoad.add(c.road); S.trees[t] = 0;
+  spend(S, tune.stop_cost, 'Inwestycje'); S.dirty.stops = S.dirty.trees = true; S.sfx.push('build');
+  return { ok: c.town };
+}
+/** Takes a stop down (no refund: it is cheap). */
+function removeStop(S, t) {
+  const k = S.stops.findIndex(s => s.t === t); if (k < 0) return false;
+  S.stopRoad.delete(S.stops[k].road); S.stops.splice(k, 1); S.stopT[t] = 0; S.dirty.stops = true; return true;
+}
+
 // ---- Town mood -----------------------------------------------------------------------------------------
 /**
  * How a town feels, 0 to 100: met needs and buses raise it, jams and the noise of towers and
@@ -1765,11 +1941,12 @@ function townMood(S, T) {
   const parts = {
     needs: Math.round(tune.mood_needs * met),
     bus: bus ? tune.mood_bus : 0,
+    stops: bus ? Math.min(tune.mood_stop_max, stopsIn(S, T) * tune.mood_stop) : 0,
     jam: -Math.round(Math.min(tune.mood_jam_max, (streets ? jam / streets : 0) * tune.mood_jam)),
     noise: -Math.round(Math.min(tune.mood_noise_max, towers * tune.mood_tower + hwy * tune.mood_hwy)),
   };
   T.moodParts = parts;
-  T.mood = Math.max(0, Math.min(100, tune.mood_base + parts.needs + parts.bus + parts.jam + parts.noise));
+  T.mood = Math.max(0, Math.min(100, tune.mood_base + parts.needs + parts.bus + parts.stops + parts.jam + parts.noise));
 }
 const moodGrowth = T => T.mood === undefined ? 1 : 0.5 + T.mood / 100;
 
@@ -1837,9 +2014,15 @@ function placeLoop(S, t) {
 }
 
 function endOfDay(S) {
-  let up = 0; for (const v of S.vehicles) if (!vehStopped(v)) up += vcfg(v.kind, 'upkeep');
+  const ageF = v => S.sim ? 1 + (v.age || 0) * tune.age_upkeep : 1;
+  let up = 0; for (const v of S.vehicles) if (!vehStopped(v)) up += vcfg(v.kind, 'upkeep') * ageF(v);
   for (const g of garages(S)) for (const k in g.fleet) up += g.fleet[k] * vcfg(k, 'upkeep'); // idle vehicles cost too
   if (up) spend(S, up, 'Utrzymanie pojazdów');
+  const interest = S.loan * tune.loan_rate; if (interest > 0) spend(S, interest, 'Odsetki od kredytu');
+  if (S.sim) { for (const v of S.vehicles) if (onRoad(v)) v.age = (v.age || 0) + 1; for (const g of garages(S)) for (const k in g.ages || {}) g.ages[k] = g.ages[k].map(a => a + 1); }
+  const routeDay = S.routes.filter(r => !r.own).map(r => ({ id: r.id, inc: r.incT || 0, up: r.vehicles.reduce((n, v) => n + vcfg(v.kind, 'upkeep') * ageF(v), 0) }));
+  S.hist.push({ day: S.day, inc: S.today.inc, exp: S.today.exp, value: Math.round(companyValue(S)), pop: S.pop, towns: S.towns.map(T => T.pop), loan: S.loan, by: Object.assign({}, S.today.by), routes: routeDay });
+  if (S.hist.length > 60) S.hist.shift();
   const inc = S.today.inc, exp = S.today.exp;
   S.yesterday = { day: S.day, inc, exp, by: S.today.by, hit: S.dailyDone };
   S.toasts.push({ text: `Dzień ${S.day}: przychód $${Math.round(inc)}, koszty $${Math.round(exp)} (utrzymanie $${Math.round(up)})`, summary: true });
@@ -1882,6 +2065,7 @@ function stepWorld(S, dt) {
     for (const T of S.towns) { townMood(S, T); T.growth += (T.main ? tune.growth_per_hour : tune.village_growth * (0.4 + rng() * 1.2)) * (T.met ? tune.met_growth : 1) * moodGrowth(T); }
     applyDebt(S);
     gateFlow(S);
+    if (S.sim) simHour(S);
     for (const w of S.industries) if (w.def.warehouse) warehouseAuto(S, w);
     if (--S.lightIn <= 0) { S.lightIn = tune.light_every; placeLights(S); }
     for (let i = 0; i < S.N * S.N; i++) S.jam[i] *= 0.5;
@@ -1908,7 +2092,7 @@ function stepWorld(S, dt) {
 
   S.densIn -= dt; if (S.densIn <= 0) { S.densIn = 0.5; countTraffic(S); }
   queueLoads(S);
-  const road = S.vehicles.filter(v => v.kind !== 'train').concat(S.cars);
+  const road = S.vehicles.filter(onRoad).concat(S.cars);
   railTick(S);
   const lanes = buildLanes(S, road), railLanes = buildLanes(S, S.vehicles.filter(v => v.kind === 'train'));
   spawnCars(S, dt, lanes);

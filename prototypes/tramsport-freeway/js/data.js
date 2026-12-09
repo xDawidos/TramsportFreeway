@@ -87,7 +87,9 @@ const INDUSTRY = {
   silos:      { name: 'Silos',        warehouse: true, silo: true, accepts: [], roof: '#d9c27a' },
   osiedle:    { name: 'Osiedle',      sink: true, settlement: true, accepts: ['deski', 'maka', 'chleb', 'meble', 'mleko', 'cegla', 'okna', 'konserwy', 'ksiazki', 'wypieki', 'prefabrykat', 'papier', 'wegiel_drz'], roof: '#e0a35c' },
   zajezdnia:  { name: 'Zajezdnia autobusowa', garage: true, busOnly: true, accepts: [], roof: '#5fb7a8' },
+  port:       { name: 'Port',         warehouse: true, port: true, water: true, accepts: [], roof: '#4f8fb3' }, // built by the player on a shore; ships sail port to port
   stacja:     { name: 'Stacja',       station: true, roof: '#8d6e5a' },
+  paliwo:     { name: 'Stacja paliw', fuel: true, accepts: [], roof: '#e9573f' }, // simulation mode: road vehicles fill up here
 };
 // What each industry accepts: its recipe's inputs, their stand-ins and its boost.
 for (const k in INDUSTRY) {
@@ -112,6 +114,7 @@ const VEHICLE = {
   tirc:      { name: 'TIR zamknięty',        cfg: 'tir',      tech: 'tir',       box: 'closed', road: true, bed: true, needsClosed: true },
   bus:       { name: 'Autobus',              cfg: 'bus',      tech: 'autobus',   road: true },
   train:     { name: 'Pociąg',               cfg: 'train',    tech: 'kolej' },
+  ship:      { name: 'Statek',               cfg: 'ship',     tech: null, water: true }, // port to port, any goods
 };
 const BOX_NAME = { open: 'otwartą skrzynią', closed: 'zamkniętą skrzynią' };
 
