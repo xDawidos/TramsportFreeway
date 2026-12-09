@@ -365,13 +365,19 @@ function makeIndustry(type, upgraded, size, opt) {
       for (let k = 0; k < 3; k++) box(g, 0.3, 0.3, 0.03, '#7cc3dd', 0.45, 0.04, 0.5 + k * 0.1);
       break;
     }
-    case 'garaz': { // a three-bay depot; trucks park in front
-      pad('#e2ddd3');
-      box(g, 1.5, 0.48, 0.8, '#eef0f2', 0, 0.04, -0.42); box(g, 1.56, 0.06, 0.86, roof, 0, 0.52, -0.42);
-      for (const x of [-0.48, 0, 0.48]) { box(g, 0.38, 0.34, 0.02, '#8fa3b5', x, 0.04, -0.01); for (let k = 1; k < 5; k++) box(g, 0.38, 0.012, 0.025, '#6f8297', x, 0.04 + k * 0.066, -0.005); }
-      box(g, 0.5, 0.12, 0.03, '#f2c14e', 0, 0.58, -0.02); box(g, 0.05, 0.05, 0.035, '#3d3a3a', -0.1, 0.61, -0.01); box(g, 0.2, 0.03, 0.035, '#3d3a3a', 0.08, 0.62, -0.01);
-      for (const x of [-0.48, 0.48]) { box(g, 0.2, 0.06, 0.32, COMPANY, x, 0.06, 0.45); box(g, 0.2, 0.1, 0.12, COMPANY, x, 0.06, 0.62); }
-      for (let k = 0; k < 5; k++) box(g, 0.02, 0.005, 0.5, '#ffffff', -0.72 + k * 0.36, 0.045, 0.5);
+    case 'garaz': { // a long depot with a bay for every tile, the yard with parked trucks in front; turned when it stands 2×3
+      const W = size ? size.w : 2, H = size ? size.h : 2, L = Math.max(W, H), D = Math.min(W, H);
+      const s0 = new THREE.Group(); g.add(s0); if (H > W) s0.rotation.y = Math.PI / 2;
+      add(s0, new THREE.BoxGeometry(L - 0.1, 0.04, D - 0.1), '#e2ddd3', 0, 0.02, 0);
+      const hl = L * 0.82, hd = D * 0.42, hz = -D / 2 + hd / 2 + 0.12, bays = Math.max(3, Math.round(L * 1.4));
+      box(s0, hl, 0.5, hd, '#eef0f2', 0, 0.04, hz); box(s0, hl + 0.06, 0.06, hd + 0.06, roof, 0, 0.54, hz);
+      for (let k = 0; k < bays; k++) { const x = -hl / 2 + (k + 0.5) * hl / bays;
+        box(s0, hl / bays * 0.78, 0.34, 0.02, '#8fa3b5', x, 0.04, hz + hd / 2 + 0.01);
+        for (let q = 1; q < 5; q++) box(s0, hl / bays * 0.78, 0.012, 0.025, '#6f8297', x, 0.04 + q * 0.066, hz + hd / 2 + 0.015); }
+      box(s0, 0.6, 0.12, 0.03, '#f2c14e', 0, 0.6, hz + hd / 2 + 0.01); box(s0, 0.05, 0.05, 0.035, '#3d3a3a', -0.12, 0.63, hz + hd / 2 + 0.02); box(s0, 0.24, 0.03, 0.035, '#3d3a3a', 0.08, 0.64, hz + hd / 2 + 0.02);
+      const yz = hz + hd / 2 + (D / 2 - hd / 2 - hz) / 2 + 0.05, slots = Math.max(2, Math.round(L * 1.2));
+      for (let k = 0; k <= slots; k++) box(s0, 0.02, 0.005, 0.5, '#ffffff', -hl / 2 + k * hl / slots, 0.045, yz);
+      for (let k = 0; k < slots; k += 2) { const x = -hl / 2 + (k + 0.5) * hl / slots; box(s0, 0.2, 0.06, 0.32, COMPANY, x, 0.06, yz - 0.05); box(s0, 0.2, 0.1, 0.12, COMPANY, x, 0.06, yz + 0.12); }
       break;
     }
     case 'papiernia': { // a long mill hall, a chimney, paper rolls
@@ -671,6 +677,7 @@ function resetRender(S) {
   fitCanvas();
   for (const k of ['world', 'inds', 'ui']) { const g = R.groups[k]; while (g.children.length) g.remove(g.children[0]); }
   for (const [, m] of R.vehMeshes) R.groups.veh.remove(m.group), (m.wagons || []).forEach(w => R.groups.veh.remove(w.group));
+  for (const f of R.forks || []) R.groups.veh.remove(f.m.group); R.forks = []; R.forkN = undefined;
   R.indMeshes.clear(); R.vehMeshes.clear(); R.smoke.length = 0; R.routeSig = ''; R.routeLines = null; R.ring = null; R.frames = [];
   // Frame the town, the forest and the sawmill: the first route is on screen.
   const pts = S.industries.map(i => [i.x + 1, i.z + 1]);
@@ -1205,6 +1212,55 @@ function syncVehicles(S) {
   if (R.carBody.instanceColor) R.carBody.instanceColor.needsUpdate = true;
 }
 
+// ---- Forklifts on inner roads (only for the look) -----------------------------------------------------------
+// Their own small random source: the look never touches the game's seeded rng().
+let fSeed = 777; const frand = () => (fSeed = (fSeed * 1103515245 + 12345) % 2147483648) / 2147483648;
+/** A small forklift: orange body, dark mast and forks, and a light-brown box it carries now and then. */
+function makeForklift() {
+  const g = new THREE.Group();
+  box(g, 0.16, 0.08, 0.22, '#f2a23a', 0, 0.03, 0.02); box(g, 0.14, 0.07, 0.08, '#3d3a3a', 0, 0.11, 0.06);
+  box(g, 0.02, 0.16, 0.02, '#c7c1b6', -0.06, 0.11, 0.1); box(g, 0.02, 0.16, 0.02, '#c7c1b6', 0.06, 0.11, 0.1); box(g, 0.15, 0.015, 0.015, '#c7c1b6', 0, 0.26, 0.1);
+  box(g, 0.03, 0.22, 0.03, '#4a4440', -0.07, 0.03, -0.11); box(g, 0.03, 0.22, 0.03, '#4a4440', 0.07, 0.03, -0.11);
+  box(g, 0.03, 0.01, 0.12, '#4a4440', -0.04, 0.04, -0.17); box(g, 0.03, 0.01, 0.12, '#4a4440', 0.04, 0.04, -0.17);
+  const crate = new THREE.Group(); box(crate, 0.15, 0.12, 0.13, '#c9a06a', 0, 0, 0); box(crate, 0.155, 0.015, 0.135, '#a97f4c', 0, 0.06, 0);
+  crate.position.set(0, 0.05, -0.18); g.add(crate);
+  return { group: g, crate };
+}
+/** Forklifts drive along each inner road: one for fork_per_tiles tiles, up to 3, picking up and setting down boxes. */
+function syncForklifts(S, dt) {
+  R.forks = R.forks || [];
+  if (R.forkDirty || R.forkN === undefined) {
+    R.forkDirty = false; const N = S.N, seen = new Uint8Array(N * N), want = [];
+    for (let i = 0; i < N * N; i++) {
+      if (!S.priv[i] || seen[i]) continue;
+      const comp = [i]; seen[i] = 1;
+      for (let k = 0; k < comp.length; k++) { const c = comp[k], x = c % N, z = (c / N) | 0;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (z + dz) * N + x + dx; if (inMap(S, x + dx, z + dz) && S.priv[n] && !seen[n]) { seen[n] = 1; comp.push(n); } } }
+      if (comp.length >= 2) for (let k = 0; k < Math.min(3, Math.ceil(comp.length / tune.fork_per_tiles)); k++) want.push(comp[Math.floor(frand() * comp.length)]);
+    }
+    while (R.forks.length > want.length) R.groups.veh.remove(R.forks.pop().m.group);
+    want.forEach((t, k) => { let f = R.forks[k]; if (!f) { f = { m: makeForklift() }; R.groups.veh.add(f.m.group); R.forks[k] = f; }
+      if (!S.priv[f.a]) { f.a = t; f.b = t; f.f = 1; f.load = frand() < 0.5; } });
+    R.forkN = want.length;
+  }
+  const N = S.N;
+  for (const f of R.forks) {
+    if (!S.priv[f.a] || !S.priv[f.b]) { f.b = f.a; f.f = 1; }
+    f.f += dt * tune.fork_speed;
+    if (f.f >= 1) { // at a tile: maybe set down or pick up a box, then on to a neighbour (not straight back if it can help it)
+      const x = f.b % N, z = (f.b / N) | 0, nb = [];
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (z + dz) * N + x + dx; if (inMap(S, x + dx, z + dz) && S.priv[n]) nb.push(n); }
+      const besideBuilding = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => inMap(S, x + dx, z + dz) && S.occ[(z + dz) * N + x + dx]);
+      if (besideBuilding && frand() < 0.5 || nb.length <= 1) f.load = !f.load;
+      const fwd = nb.filter(n => n !== f.a), pick = fwd.length ? fwd : nb;
+      f.a = f.b; f.b = pick.length ? pick[Math.floor(frand() * pick.length)] : f.b; f.f = 0;
+    }
+    const ax = f.a % N + 0.5, az = ((f.a / N) | 0) + 0.5, bx = f.b % N + 0.5, bz = ((f.b / N) | 0) + 0.5, t = Math.min(1, f.f);
+    const g = f.m.group; g.position.set(ax + (bx - ax) * t, 0.02, az + (bz - az) * t);
+    if (f.a !== f.b) g.rotation.y = Math.atan2(ax - bx, az - bz); // forks to the front, where it is going
+    f.m.crate.visible = !!f.load;
+  }
+}
 function stepSmoke(S, dt) {
   for (const [, m] of R.indMeshes) {
     if (m.spin && m.ind.working > 0) m.spin.rotation[m.spinAxis] += dt * 2.2;
@@ -1313,8 +1369,8 @@ function syncFrames(list) {
   list.forEach((f, k) => {
     let m = R.frames[k];
     if (!m || m.userData.color !== f.color) { if (m) R.groups.ui.remove(m); m = frameMesh(f.color); m.userData.color = f.color; R.groups.ui.add(m); R.frames[k] = m; }
-    const sz = f.size || 1, s = (1 + Math.sin(performance.now() / 250) * 0.03 * (f.pulse ? 1 : 0)) * sz;
-    m.position.set(f.ind.x + sz, 0, f.ind.z + sz); m.scale.set(s, 1, s);
+    const hx = f.size || (f.ind.w || 2) / 2, hz = f.size || (f.ind.h || 2) / 2, p = 1 + Math.sin(performance.now() / 250) * 0.03 * (f.pulse ? 1 : 0);
+    m.position.set(f.ind.x + hx, 0, f.ind.z + hz); m.scale.set(hx * p, 1, hz * p);
   });
 }
 
@@ -1410,13 +1466,13 @@ function buildStops(S) {
 function render3D(S, dtReal) {
   fitCanvas();
   if (S.dirty.land) { buildGround(S); buildClouds(S); S.dirty.land = false; }
-  if (S.dirty.roads) { buildRoads(S); S.dirty.roads = false; }
+  if (S.dirty.roads) { buildRoads(S); S.dirty.roads = false; R.forkDirty = true; }
   if (S.dirty.rails) { buildRails(S); S.dirty.rails = false; }
   if (S.dirty.trees) { buildTrees(S); S.dirty.trees = false; }
   if (S.dirty.houses) { buildHouses(S); S.dirty.houses = false; }
   if (S.dirty.inds) { syncIndustries(S); S.dirty.inds = false; }
   if (S.dirty.stops) { buildStops(S); S.dirty.stops = false; }
-  syncCtrl(S); syncVehicles(S); stepSmoke(S, dtReal); applyLight(S); updateCamera();
+  syncCtrl(S); syncVehicles(S); syncForklifts(S, typeof scene !== 'undefined' && scene !== 'play' ? 0 : dtReal * (S.speed || 1)); stepSmoke(S, dtReal); applyLight(S); updateCamera();
   const bob = Math.sin(performance.now() / 2200) * 0.04;
   if (R.cloudMeshes) R.cloudMeshes[0].position.y = bob; R.cloudFloor.position.y = -1.35 - bob;
   R.renderer.render(R.scene, R.camera);

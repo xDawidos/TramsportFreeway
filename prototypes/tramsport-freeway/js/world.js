@@ -873,12 +873,12 @@ const canPlaceWarehouse = (S, x, z) => canPlaceIn(S, 'magazyn', x, z);
  * Where a bus depot goes at a hovered tile: a small one on the tile; a large one 2×1 or 1×2,
  * whichever way fits there (and touches a street, if one does). Returns {x, z, w, h} or {err}.
  */
-function depotSpot(S, t, big) {
+function depotSpot(S, t, big, rot) {
   if (t < 0) return { err: 'Poza mapą' };
   const x = t % S.N, z = (t / S.N) | 0;
   if (!big) { const c = canPlaceIn(S, 'zajezdnia', x, z, 1, 1); return c.err ? c : { x, z, w: 1, h: 1 }; }
   let err = null; const fits = [];
-  for (const [ox, oz, w, h] of [[0, 0, 2, 1], [0, 0, 1, 2], [-1, 0, 2, 1], [0, -1, 1, 2]]) {
+  for (const [ox, oz, w, h] of rot ? [[0, 0, 1, 2], [0, -1, 1, 2]] : [[0, 0, 2, 1], [-1, 0, 2, 1]]) {
     const c = canPlaceIn(S, 'zajezdnia', x + ox, z + oz, w, h); if (c.err) { err = err || c; continue; }
     fits.push({ x: x + ox, z: z + oz, w, h });
   }
@@ -1470,10 +1470,10 @@ function blockTiles(S, x, z, w, h) {
  * Where a loading station (2x1 or 1x2, both tiles against the yard) or a store (1x1 to 2x2, one tile
  * against the yard) of a plant can go, around a hovered tile. Returns {tiles, w, h} or {err}.
  */
-function attachSpot(S, ind, kind, t, w, h) {
+function attachSpot(S, ind, kind, t, w, h, rot) {
   if (t < 0) return { err: 'Poza mapą' };
   const x = t % S.N, z = (t / S.N) | 0, field = fieldOf(S, ind), tries = [];
-  if (kind === 'station') tries.push([x, z, 2, 1], [x - 1, z, 2, 1], [x, z, 1, 2], [x, z - 1, 1, 2]);
+  if (kind === 'station') { if (rot) tries.push([x, z, 1, 2], [x, z - 1, 1, 2]); else tries.push([x, z, 2, 1], [x - 1, z, 2, 1]); }
   else if (kind === 'park' || kind === 'gate' || kind === 'fuel' || kind === 'repair') tries.push([x, z, 1, 1]);
   else for (let dz = 0; dz < h; dz++) for (let dx = 0; dx < w; dx++) tries.push([x - dx, z - dz, w, h]);
   let why = kind === 'station' ? 'Stacja musi przylegać do zakładu dwiema kratkami' : kind === 'park' || kind === 'fuel' || kind === 'repair' ? 'Musi przylegać do garażu' : kind === 'gate' ? 'Brama musi przylegać do zakładu albo jego drogi wewnętrznej' : 'Magazyn musi przylegać do zakładu albo jego drogi wewnętrznej';
@@ -1609,7 +1609,7 @@ function depart(S, v, from, to, lanes) {
     : viaPath(S, from.door, to.door, to === r.to ? r.via : (r.via || []).slice().reverse());
   if (!p || p.length < 2) {
     v.wait = 0; v.noWay = (v.noWay || 0) + 1;
-    if (v.noWay === 120 && !r.warned) { r.warned = true; S.toasts.push({ text: `Trasa ${r.from.def.name} → ${r.to.def.name}: brak przejazdu (roboty albo punkt przejazdu odcina drogę)`, bad: true }); }
+    if (v.noWay === 120 && !r.warned) { r.warned = true; S.toasts.push({ text: `Trasa ${nameOf(S, r.from)} → ${nameOf(S, r.to)}: brak przejazdu (roboty albo punkt przejazdu odcina drogę)`, bad: true }); }
     return;
   }
   v.noWay = 0; r.warned = false;
@@ -1877,6 +1877,39 @@ function foundVillage(S, hub) {
   for (let k = 0; k < 3; k++) extendRoad(S, T);
   for (let k = 0; k < tune.village_houses; k++) if (!tryHouse(S, T)) { extendRoad(S, T); tryHouse(S, T); }
   return T;
+}
+/**
+ * A plant's full name: its kind and the nearest town (Las Kamionka). Two of a kind by one town get the side
+ * of the town they stand on, as seen on the screen at the start (Las Kamionka zachód / wschód, północ / południe).
+ * Buildings the player puts up keep their own names (Magazyn 1); town centres are named already.
+ */
+function nameOf(S, ind) {
+  const key = S.industries.length + ':' + S.towns.length;
+  if (S.namesKey !== key) { S.namesKey = key; S.names = plantNames(S); }
+  return S.names.get(ind) || ind.def.name.replace(' (miasto)', '');
+}
+function plantNames(S) {
+  const out = new Map(), groups = new Map();
+  for (const ind of S.industries) {
+    if (ind.built || ind.def.settlement || ind.def.warehouse || ind.def.garage || ind.def.fuel) continue;
+    const cx = ind.x + (ind.w || 2) / 2, cz = ind.z + (ind.h || 2) / 2;
+    let T = null, best = Infinity; for (const t of S.towns) { const d = Math.hypot(t.cx - cx, t.cz - cz); if (d < best) { best = d; T = t; } }
+    if (!T) continue;
+    const k = ind.type + '|' + T.name; if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push({ ind, T, u: -((cx - T.cx) + (cz - T.cz)), r: (cx - T.cx) - (cz - T.cz) }); // u: up the screen, r: right
+  }
+  const side4 = o => Math.abs(o.u) >= Math.abs(o.r) ? (o.u > 0 ? 'północ' : 'południe') : (o.r > 0 ? 'wschód' : 'zachód');
+  const side8 = o => { const a = Math.atan2(o.u, o.r), k = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
+    return ['wschód', 'północny wschód', 'północ', 'północny zachód', 'zachód', 'południowy zachód', 'południe', 'południowy wschód'][k]; };
+  for (const list of groups.values()) {
+    const base = o => o.ind.def.name.replace(' (miasto)', '') + ' ' + o.T.name;
+    if (list.length === 1) { out.set(list[0].ind, base(list[0])); continue; }
+    let names = list.map(side4);
+    if (new Set(names).size < names.length) names = list.map(side8);
+    const seen = {};
+    list.forEach((o, k) => { const n = names[k]; seen[n] = (seen[n] || 0) + 1; out.set(o.ind, base(o) + ' ' + n + (names.filter(x => x === n).length > 1 ? ' ' + seen[n] : '')); });
+  }
+  return out;
 }
 /** Kinds the company can meet now: the starting chain and every chain bought. */
 function openKinds(S) {

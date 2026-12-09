@@ -40,6 +40,7 @@ After play: autobus miejski powinien zmniejszać liczbę aut proporcjonalnie do 
 After play: żywność 1 powinna być odblokowana od początku. Chodzi o sam trasport zboża do młyna. Mąka do miasta i piekarni powinna być dalej zablokowana itd.
 After play: wywal te zielone ramki. Informacje jakie towary transportuje jaka ciężarówka daj w ikonkach nad ciężarówkami. Jedynie zostaw informacje, że odblokowano nowe ciężarówki. Informacje, że trzeba postawić garaż usuń z zapisaniem informacji, że kiedy będzie robiony tutorial to dać te info.
 After play: wszystkie ramki z UI opraw w cieńkie ciemnobrązowe ramki. Usuń narazie dźwięk klaksonu. Ale dodaj dźwięki dla powiadomień jednen dla pozytwynych, drugi dla neutralnych trzeci dla negatywnych
+After play: w drzewku technologii zniknął X przez co można wyłączać tylko skrótem "T". Jak jest specjalna prośba od miasta to powinien wyskoczyć wykrzyknik nad nazwą a jak się kliknie w budynek rynku to info o tej prośbie. Zwiększ generowanie samochodów o 2,5%. Zwiększ czas potrzebny na wyprodukowanie dobra o połowę. Popraw informacje o istniejących trasach- nazwij przedsiębiorstwa od nazwy miasta np. Las Kamionka. Jeżeli będzie drugi las to nazwie się np. Las Kamionka zachód/wschód, północ/południe. Budynek garażu powinien być 3x2 lub 2x3 i powinno dać się obracać budynkiem a nie ręcznie wybierać jaki ma to być. To samo tyczy się ulepszeń. Po drogach wewnętrznych powinny jeździć wózki widłowe z takmi pudłami jasnobrązowymi.
 
 **Pitch:** Budujesz firmę transportową na losowej, izometrycznej wyspie — wyznaczasz trasy ciężarówek i pociągów między kopalniami, lasami i przetwórniami, a miasto wokół rośnie, korkuje się w godzinach szczytu i zmusza cię do poprawiania sieci.
 
@@ -209,6 +210,7 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - farma i młyn od początku (zboże do młyna bez inwestycji), mąka dalej za „Żywność I” — in the slice
 - bez zielonych ramek na starcie i przy odsłanianiu chmur; ikony towarów nad ciężarówkami w menu garażu i trasy; komunikat „Odblokowano nowe ciężarówki” — in the slice
 - cienkie ciemnobrązowe ramki w całym interfejsie; klaksony wyłączone; trzy dźwięki powiadomień (pozytywne, neutralne, negatywne) — in the slice
+- X w drzewku nad paskiem; prośby miast (wykrzyknik nad centrum, opis i Przyjmij w panelu); auta +2,5%; produkcja 1,5× dłużej; nazwy zakładów od miasta z kierunkiem (Las Kamionka wschód); garaż 3×2/2×3 i obracanie klawiszem R (garaż, duża zajezdnia, zjazd, stacja, plac); wózki widłowe z pudłami na drogach wewnętrznych — in the slice
 - tutorial — later. Gdy będzie robiony, ma pokazać: „Postaw garaż w mieście (Buduj w lewym dolnym rogu → Budowa → Garaż), kup w nim ciężarówkę, potem kliknij Las → Stwórz trasę → Tartak.”
 - przegrana — later
 

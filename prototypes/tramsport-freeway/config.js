@@ -55,9 +55,11 @@ window.CONFIG = {
   sell_back: { value: 0.6, min: 0, max: 1, step: 0.05 },          // share of the price back when a vehicle is sold
 
   // ---- Industries ---------------------------------------------------------------------------
-  prod_scale: { value: 1, min: 0.2, max: 5, step: 0.05 },        // multiplies every production rate
+  prod_scale: { value: 0.667, min: 0.2, max: 5, step: 0.001 },        // multiplies every production rate
   store_cap: { value: 30, min: 5, max: 300, step: 5 },           // units an industry holds per cargo
   storage_mult: { value: 3, min: 1, max: 10, step: 0.5 },        // Zsyp rudy multiplies the mine's storage
+  garage_long: { value: 3, min: 2, max: 4, step: 1 },            // a garage's long side, tiles (it turns with R)
+  garage_short: { value: 2, min: 1, max: 3, step: 1 },           // a garage's short side, tiles
   garage_cost: { value: 3000, min: 0, max: 30000, step: 250 },    // a garage built in a town; road vehicles are bought there
   wh_cost: { value: 4000, min: 0, max: 30000, step: 250 },        // a warehouse built in a town
   wh_cap: { value: 60, min: 10, max: 400, step: 5 },              // units of each good a warehouse holds (×2 at level 2, ×3 at level 3)
@@ -207,8 +209,10 @@ window.CONFIG = {
   tools_bonus: { value: 0.5, min: 0, max: 3, step: 0.05 },       // furniture +50% with tools in stock
 
   // ---- Town and traffic --------------------------------------------------------------------
-  car_rate: { value: 0.231, min: 0, max: 1, step: 0.005 },          // cars per inhabitant per hour at rush peak
+  car_rate: { value: 0.237, min: 0, max: 1, step: 0.001 },          // cars per inhabitant per hour at rush peak
   bus_car_cut: { value: 0.3, min: 0, max: 0.3, step: 0.05 },      // share of cars buses take off the streets with every house in reach of a stop on a line (cars stay at least 70%)
+  fork_speed: { value: 0.9, min: 0.1, max: 4, step: 0.1 },       // forklifts on inner roads, tiles per game-second (only for the look)
+  fork_per_tiles: { value: 4, min: 1, max: 20, step: 1 },        // one forklift for this many tiles of inner road (at most 3 on one road)
   car_speed: { value: 2.0, min: 0.3, max: 6, step: 0.1 },
   max_cars: { value: 260, min: 0, max: 800, step: 10 },
   night_traffic: { value: 0.05, min: 0, max: 1, step: 0.01 },     // share of peak at night

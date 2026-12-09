@@ -24,3 +24,4 @@ iteration 15.2	buses cut cars by stop coverage of homes, cars stay at least 70% 
 iteration 15.3	farm and mill from the start, grain to the mill free, flour locked behind Zywnosc I	evidence/iteration-15-3-play.png
 iteration 15.4	no green tip frames, goods icons over trucks in the rings, new-trucks note; garage tip saved for a tutorial	evidence/iteration-15-4-play.png
 iteration 15.5	thin dark-brown UI frames, horns off, notice sounds: positive, neutral, negative	evidence/iteration-15-5-play.png
+iteration 16	tree X above the bar, town requests (! and panel), cars +2.5%, production 1.5x slower, plant names from towns with sides, garage 3x2 with R rotation (also depot, ramp, station, yard), forklifts on inner roads	evidence/iteration-16-play.png
