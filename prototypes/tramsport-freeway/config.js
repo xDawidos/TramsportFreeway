@@ -159,6 +159,37 @@ window.CONFIG = {
   // The quickest way: vehicles look again while driving when the way ahead jams.
   route_recheck: { value: 4, min: 0.5, max: 30, step: 0.5 },       // game-seconds between looks
   route_jam_trigger: { value: 4, min: 0.5, max: 30, step: 0.5 },   // how busy the next ten tiles must be to look
+  // Bus lines (stops on streets).
+  stop_reach: { value: 1, min: 0, max: 4, step: 1 },               // tiles each way a stop serves plants (1: a 3x3 square)
+  line_min_stops: { value: 3, min: 2, max: 8, step: 1 },           // stops a line needs at least
+  bus_pay: { value: 1, min: 0, max: 5, step: 0.05 },               // fare share of a passenger's price
+  // Simulation: fuel price and stock.
+  fuel_price_vol: { value: 0.08, min: 0, max: 0.5, step: 0.01 },   // how much the fuel price moves a day, at most
+  fuel_price_min: { value: 0.6, min: 0.1, max: 1, step: 0.05 },    // lowest price, share of the base
+  fuel_price_max: { value: 1.8, min: 1, max: 5, step: 0.05 },      // highest price, share of the base
+  fuel_store_max: { value: 40, min: 0, max: 400, step: 5 },        // truck tanks a garage's own station holds
+  // Simulation: inspections.
+  insp_days: { value: 7, min: 1, max: 60, step: 1 },               // days between inspections
+  insp_late_mult: { value: 0.25, min: 0, max: 3, step: 0.05 },     // breakdowns rise by this much for each day late
+  insp_cost: { value: 220, min: 0, max: 5000, step: 10 },          // $ an inspection
+  insp_time: { value: 4, min: 0, max: 60, step: 0.5 },             // game-seconds it stands in the garage
+  insp_shop_mult: { value: 0.6, min: 0.1, max: 1, step: 0.05 },    // price share with a repair shop
+  // Simulation: contracts.
+  contract_day: { value: 2, min: 1, max: 30, step: 1 },            // first day they come
+  contract_every: { value: 10, min: 1, max: 72, step: 1 },         // game hours between offers, about
+  contract_max: { value: 3, min: 0, max: 10, step: 1 },            // open at once at most
+  contract_amt: { value: 60, min: 10, max: 500, step: 5 },         // units ordered, about
+  contract_offer_h: { value: 8, min: 1, max: 72, step: 1 },        // game hours an offer waits to be taken
+  contract_hours: { value: 30, min: 4, max: 200, step: 1 },        // game hours to deliver
+  contract_bonus: { value: 0.8, min: 0, max: 5, step: 0.05 },      // bonus, share of the goods' price
+  contract_fine: { value: 0.4, min: 0, max: 5, step: 0.05 },       // penalty, share of the goods' price
+  // Simulation: the rival company.
+  rival_day: { value: 6, min: 1, max: 60, step: 1 },               // the day it comes
+  rival_every: { value: 10, min: 1, max: 72, step: 1 },            // game hours between its new routes, about
+  rival_routes: { value: 6, min: 0, max: 30, step: 1 },            // routes it opens at most
+  rival_trucks: { value: 2, min: 1, max: 6, step: 1 },             // trucks on each of its routes
+  rival_money: { value: 20000, min: 0, max: 200000, step: 1000 },  // its money at the start
+  rival_reach: { value: 30, min: 8, max: 100, step: 1 },           // longest route it opens, tiles
   // Sounds.
   horn_zoom: { value: 9, min: 3, max: 45, step: 0.5 },             // camera closer than this hears horns in jams
   horn_gap: { value: 2.5, min: 0.5, max: 20, step: 0.5 },          // seconds between horns, about
@@ -176,7 +207,7 @@ window.CONFIG = {
   tools_bonus: { value: 0.5, min: 0, max: 3, step: 0.05 },       // furniture +50% with tools in stock
 
   // ---- Town and traffic --------------------------------------------------------------------
-  car_rate: { value: 0.27, min: 0, max: 1, step: 0.005 },          // cars per inhabitant per hour at rush peak
+  car_rate: { value: 0.243, min: 0, max: 1, step: 0.005 },          // cars per inhabitant per hour at rush peak
   car_speed: { value: 2.0, min: 0.3, max: 6, step: 0.1 },
   max_cars: { value: 260, min: 0, max: 800, step: 10 },
   night_traffic: { value: 0.05, min: 0, max: 1, step: 0.01 },     // share of peak at night

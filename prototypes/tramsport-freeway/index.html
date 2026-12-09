@@ -354,7 +354,7 @@ const scenes = {
   play: {
     update(dt) {
       if (U.stats) { if (pressed('Escape')) toggleStats(false); handleCamera(); return; } // the statistics window stops time
-      if (pressed('Escape')) { if (U.pending || U.sel || U.tree || U.radial || U.build || U.place || U.menu) { U.menu = false; U.pending = null; U.sel = null; U.radial = null; U.build = null; U.place = null; U.via = []; toggleTree(false); } else { scene = 'pause'; showOverlay(); } return; }
+      if (pressed('Escape')) { if (U.line || U.pending || U.sel || U.tree || U.radial || U.build || U.place || U.menu) { if (U.line) { U.line = null; S.dirty.stops = true; } U.menu = false; U.pending = null; U.sel = null; U.radial = null; U.build = null; U.place = null; U.via = []; toggleTree(false); } else { scene = 'pause'; showOverlay(); } return; }
       if (pressed('Space') || pressed('KeyP')) { scene = 'pause'; showOverlay(); return; }
       if (pressed('Digit1')) S.speed = 1; if (pressed('Digit2')) S.speed = 2; if (pressed('Digit3')) S.speed = 3;
       if (pressed('KeyT')) toggleTree();
