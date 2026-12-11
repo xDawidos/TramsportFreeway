@@ -124,11 +124,11 @@ function initUI() {
   </div>
   <div id="left">
     <div class="tab" data-tab="g"><div id="goals" class="card tabb"></div><button class="tabh" title="Cele" aria-label="Cele">${vicon('target')}</button></div>
-    <div class="tab" data-tab="r"><div id="routes" class="card tabb"><h3>Trasy</h3><div id="routeList"></div></div><button class="tabh" title="Trasy" aria-label="Trasy">${vicon('motorway')}</button></div>
+    <div class="tab" data-tab="r"><div id="routes" class="card tabb"><h3>Spedycja <span id="fleetCount" class="fc"></span></h3><div id="routeList"></div></div><button class="tabh" title="Spedycja" aria-label="Spedycja">${vicon('motorway')}</button></div>
     <div class="tab" data-tab="s"><button class="tabh" id="bStats" title="Finanse, statystyki i kredyt" aria-label="Statystyki">${vicon('chart')}</button></div>
   </div>
   <div id="stats" class="hidden"><div class="card statcard"><div class="treehead"><h2>Finanse i statystyki</h2><span class="dim" id="statMode"></span><button id="statsClose" class="xbtn" title="Zamknij (Esc)" aria-label="Zamknij">X</button></div><div id="statsBody"></div></div></div>
-  <div id="right"><div id="hintBox" class="card"><button id="bHints" title="Podpowiedzi (H)" aria-label="Podpowiedzi">?</button><div id="hintBody"><div id="hintTabs"><button class="mini" data-ht="hint">Podpowiedzi</button><button class="mini" data-ht="gar">Garaż</button></div><div id="hintPane"><div id="fleet"></div><div id="hint"></div></div><div id="garPane" class="hidden">${GARAGE_HELP}<div id="garSim"></div></div></div></div><div id="panel" class="card hidden"></div></div>
+  <div id="right"><div id="hintBox" class="card"><button id="bHints" title="Podpowiedzi (H)" aria-label="Podpowiedzi">?</button><div id="hintBody"><div id="hintTabs"><button class="mini" data-ht="hint">Podpowiedzi</button><button class="mini" data-ht="gar">Garaż</button><button class="mini" data-ht="rules">Zasady</button></div><div id="hintPane"><div id="fleet"></div><div id="hint"></div></div><div id="garPane" class="hidden">${GARAGE_HELP}<div id="garSim"></div></div><div id="rulesPane" class="hidden">${RULES_HELP()}</div></div></div><div id="panel" class="card hidden"></div></div>
   <div id="zoomBox" class="card"><button id="bZoomIn" title="Przybliż (+)" aria-label="Przybliż">+</button><button id="bZoomOut" title="Oddal (−)" aria-label="Oddal">−</button></div>
   <div id="radial" class="hidden"></div>
   <div id="bottom"><div id="buildWrap"><button id="bBuild" class="vbtn build accent" title="Budowa i infrastruktura">${vicon('tools')}<span>Buduj</span></button><div id="buildMenu" class="card hidden"></div></div><button id="bBorders" class="vbtn" title="B: granice miast i osiedli">${vicon('borders')}<span>Granice</span></button><div id="opts" class="card hidden"></div></div>
@@ -232,8 +232,7 @@ function drawStats() {
   const mx = loanMax(S), free = Math.max(0, mx - S.loan), st = tune.loan_step;
   h += `<div class="sbox wide loan"><h4>Kredyt w banku</h4><p>Zadłużenie: <b>${money(S.loan)}</b> z ${money(mx)} · odsetki ${(tune.loan_rate * 100).toFixed(1)}% dziennie = <b>${money(S.loan * tune.loan_rate)}</b>/dzień</p>
     <div class="row">${[1, 2, 5].map(k => `<button class="mini" data-loan="${st * k}" ${free < st * k ? 'disabled' : ''}>Weź ${money(st * k)}</button>`).join('')}
-    <button class="mini" data-loan="-${st}" ${!S.loan || S.money < Math.min(st, S.loan) ? 'disabled' : ''}>Spłać ${money(Math.min(st, S.loan || st))}</button><button class="mini" data-loan="all" ${!S.loan || S.money < S.loan ? 'disabled' : ''}>Spłać całość</button></div>
-    <p class="dim">Kredyt nie jest debetem: nie blokuje zakupów. Odsetki płacisz co dzień; wartość firmy liczy się po odjęciu kredytu. Bank pożycza do ${money(tune.loan_max)} plus połowę wartości firmy.</p></div>`;
+    <button class="mini" data-loan="-${st}" ${!S.loan || S.money < Math.min(st, S.loan) ? 'disabled' : ''}>Spłać ${money(Math.min(st, S.loan || st))}</button><button class="mini" data-loan="all" ${!S.loan || S.money < S.loan ? 'disabled' : ''}>Spłać całość</button></div></div>`;
   h += '</div>';
   if (body._h !== h) { body._h = h; body.innerHTML = h; }
 }
@@ -291,7 +290,7 @@ function updateUI(force) {
   document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('on', +b.dataset.speed === S.speed && scene === 'play'));
   $('#bPause').classList.toggle('on', scene === 'pause'); $('#bMute').classList.toggle('on', muted || !!U.snd); { const bt = muted ? 'off' : 'on'; if ($('#bMute').dataset.st !== bt) { $('#bMute').dataset.st = bt; $('#bMute').innerHTML = vicon(muted ? 'spkoff' : 'spk'); $('#bMute').title = muted ? 'Dźwięk wyłączony (M: włącz)' : 'Dźwięk włączony (M: wycisz)'; } }
   { const gs = S.sim ? GARAGE_HELP_SIM : ''; if ($('#garSim')._h !== gs) { $('#garSim')._h = gs; $('#garSim').innerHTML = gs; } }
-  { const ht = U.htab || 'hint'; $('#hintPane').classList.toggle('hidden', ht !== 'hint'); $('#garPane').classList.toggle('hidden', ht !== 'gar'); document.querySelectorAll('#hintTabs [data-ht]').forEach(b => b.classList.toggle('on', b.dataset.ht === ht)); }
+  { const ht = U.htab || 'hint'; $('#hintPane').classList.toggle('hidden', ht !== 'hint'); $('#garPane').classList.toggle('hidden', ht !== 'gar'); $('#rulesPane').classList.toggle('hidden', ht !== 'rules'); document.querySelectorAll('#hintTabs [data-ht]').forEach(b => b.classList.toggle('on', b.dataset.ht === ht)); }
   $('#sndMenu').classList.toggle('hidden', !U.snd); $('#vMute').checked = muted;
   $('#buildMenu').classList.toggle('hidden', !U.menu); $('#bBuild').classList.toggle('on', !!U.menu || !!U.build);
   document.querySelectorAll('#buildMenu .grp').forEach(g => g.classList.toggle('open', U.grp === g.dataset.grp));
@@ -378,6 +377,10 @@ function drawGoals() {
 
 function drawRoutes() {
   const list = $('#routeList');
+  { // vehicles the company has / room for them in its garages and depots, and how many stand free
+    const gs = garages(S), has = gs.reduce((n, g) => n + garageUsed(S, g), 0), max = gs.reduce((n, g) => n + gSlots(g), 0), idle = gs.reduce((n, g) => n + Object.values(g.fleet).reduce((a, b) => a + b, 0), 0);
+    const t = `Pojazdy ${has}/${max} · wolne ${idle}`, fc = $('#fleetCount'); if (fc.textContent !== t) { fc.textContent = t; fc.title = 'Pojazdy w garażach i zajezdniach / miejsca · wolne: czekają na trasę'; }
+  }
   if (!S.routes.length) { list.innerHTML = '<div class="empty">Brak tras. Kliknij budynek, wybierz „Stwórz trasę”, potem kliknij cel.</div>'; return; }
   const sig = S.routes.map(r => `${r.id}:${r.vehicles.length}:${Math.floor(r.today)}:${U.selRoute === r}:${U.routeOpen === r.id ? Math.floor(r.incT || 0) + r.vehicles.map(v => +!!v.blocked + +!!v.sigWait).join('') : ''}`).join('|') + S.day;
   if (list.dataset.sig === sig) return; list.dataset.sig = sig; list.innerHTML = '';
@@ -413,8 +416,7 @@ function routeDetails(r) {
     h += `<div class="rv">${vicon(v.kind)} ${VEHICLE[v.kind].name} ${k + 1}: dziś ${money(v.incT || 0)} · wczoraj ${money(y)} · utrzymanie ${money(u)}/dzień → <b class="${y - u < 0 ? 'neg' : 'pos'}">${y - u < 0 ? '−' : '+'}${money(Math.abs(y - u))}</b>${st}</div>`;
   });
   h += `<div class="rsum">Wczoraj: przychód ${money(incY)} − utrzymanie ${money(up)} = <b class="${incY - up < 0 ? 'neg' : 'pos'}">${incY - up < 0 ? '−' : ''}${money(Math.abs(incY - up))}</b>${S.day === 1 ? ' <span class="dim">(pierwszy dzień: wynik jutro)</span>' : ''}</div>`;
-  if (onRoad(r)) h += `<div class="dim">Najszybsza droga: pojazdy omijają korki same${r.detours ? ` · objazdów: <b>${r.detours}</b>` : ''}.</div>`;
-  if (r.kind === 'train' && r.vehicles.length > 1) h += '<div class="dim">Kilka pociągów na jednym torze: postaw sygnały (jadą jeden za drugim) i mijanki (mijają się z jadącymi z naprzeciwka). Buduj → Infrastruktura.</div>';
+  if (onRoad(r) && r.detours) h += `<div class="dim">Objazdów: <b>${r.detours}</b></div>`;
   return h;
 }
 function drawPanel() {
@@ -426,7 +428,7 @@ function drawPanel() {
   // What the yellow mark over the building means (the red one is the missing input, listed below).
   if (roadLeft(S, ind)) h += `<div class="warn o">Droga dojazdowa w budowie: jeszcze ${roadLeft(S, ind)} odc. Szybciej: dobuduj ją sam (Buduj → Infrastruktura → Droga, ${money(tune.road_cost)}/odc.).</div>`;
   if (ind.full) h += '<div class="warn o">Magazyn pełny: wywieź towar albo dokup pojazd</div>';
-  if (d.fuel) h += `<p>Tu tankują twoje pojazdy w trybie symulacji. Pełny bak ciężarówki: ok. ${money(tune.fuel_fill_cost)}; większe pojazdy płacą więcej.</p>${S.sim ? '' : '<p class="dim">W trybie rekreacji paliwo nie jest potrzebne.</p>'}`;
+  if (d.fuel) h += `<p>Pełny bak ciężarówki: ok. ${money(tune.fuel_fill_cost)}</p>`;
   else if (d.settlement) h += townBlock(ind);
   else if (d.garage) {
     const sl = gSlots(ind), used = garageUsed(S, ind);
@@ -434,7 +436,7 @@ function drawPanel() {
     const pk = (ind.att || []).filter(a => a.kind === 'park').length;
     if (S.sim) { const fu = (ind.att || []).some(a => a.kind === 'fuel'), rp = (ind.att || []).some(a => a.kind === 'repair');
       if (fu || rp) h += `<div class="ok">${[fu ? 'stacja firmowa: paliwo o ' + Math.round((1 - tune.fuel_own_mult) * 100) + '% taniej' : '', rp ? 'stacja napraw: mniej awarii, szybsze naprawy i tańsze przeglądy' : ''].filter(Boolean).join(' · ')}</div>`;
-      h += `<p class="dim">Przegląd co ${tune.insp_days} dni: pojazdy same zjeżdżają tu w drodze powrotnej (${money(tune.insp_cost * (rp ? tune.insp_shop_mult : 1))}). Zaległy przegląd: więcej awarii.</p>`;
+      h += `<div class="dim">Przegląd: ${money(tune.insp_cost * (rp ? tune.insp_shop_mult : 1))}</div>`;
       if (fu) { const pr = tune.fuel_fill_cost * S.fuelPrice * tune.fuel_own_mult;
         h += `<div class="stock">Zapas paliwa: <b>${Math.floor(ind.fuelStock || 0)}</b>/${tune.fuel_store_max} baków · cena dziś ${Math.round(S.fuelPrice * 100)}% (${money(pr)}/bak) <button class="mini" data-fuelbuy="10">Kup 10 baków ${money(pr * 10)}</button></div>`; } }
     h += `<p>Miejsca: <b>${used}/${sl}</b>${pk ? ` · parkingi: ${pk}` : ''}${used >= sl ? ` · <b>pełny: ${d.busOnly ? 'ulepsz albo postaw kolejną' : 'dobuduj parking albo postaw kolejny garaż'}</b>` : ''}</p>`;
@@ -443,22 +445,22 @@ function drawPanel() {
       : `<div class="stock locked" title="${vehLock(S, k)}">${vicon(k)} ${VEHICLE[k].name} ${vicon('lock')}</div>`).join('');
   } else if (d.port) {
     h += `<p>Port nad wodą. Zwozisz tu towar ciężarówkami, a statek (${money(tune.ship_cost)}, ${tune.ship_cap} szt.) wiezie go do innego portu nad tą samą wodą. Stamtąd rozwozisz go dalej, także do wsi bez drogi.</p>`;
-    h += `<p class="dim">Dowóz do portu płaci ${Math.round(tune.wh_pay * 100)}% ceny, kurs statku ${Math.round(tune.ship_pay * 100)}%, resztę odbiorca. Port mieści po ${tune.port_cap} szt. ${tune.wh_slots} towarów. Statek: kliknij port → Stwórz trasę → Statek → drugi port.</p>`;
+
   } else if (d.warehouse) {
     const lv = d.silo ? ['1', '2: większy', '3: największy'][ind.level] : ['1: jeden towar', `2: ${tune.wh_slots} towary`, `3: ${tune.wh_slots} towary, ×3 miejsca`][ind.level];
     h += d.silo ? `<p>Silos na zboże, poziom ${lv}. Zwozisz tu zboże z farm, a stąd do młyna.</p>` : `<p>Poziom ${lv}. Zwozisz tu towar z zakładów, a stąd wozisz dalej.</p>`;
-    h += `<p class="dim">Dostawa do magazynu płaci ${Math.round(tune.wh_pay * 100)}% ceny; resztę płaci odbiorca, gdy zawieziesz towar dalej.</p>`;
+
     const own = S.vehicles.filter(v => v.own && v.home === ind), pk = d.silo ? ['zboze'] : whPickable(S, ind);
     const act = whActive(ind);
     h += `<div class="gk">Własne ciężarówki · zasięg ${whRange(ind)} kratek</div>`;
     h += `<div class="stock">Jeździ automatycznie: <button class="mini" data-act="-1"${act ? '' : ' disabled'}>−</button> <b>${act}</b>/${whTrucks(ind)} <button class="mini" data-act="1"${act < whTrucks(ind) ? '' : ' disabled'}>+</button> <span class="dim">· utrzymanie ${money(act * vcfg('truck', 'upkeep'))}/dzień</span></div>`;
-    h += `<p class="dim">Kupione razem z ${d.silo ? 'silosem' : 'magazynem'}. Jeżdżą po wszystkich zakładach w pomarańczowym kwadracie (${whRange(ind)} kratek w każdą stronę) i zwożą zaznaczony towar, najpierw tam, gdzie czeka go najwięcej. Są poza limitem garażu i nie ma ich na liście tras. Płacisz utrzymanie tylko za te, które jeżdżą.</p>`;
+
     h += own.map(v => `<div class="dim">${vicon(v.kind)} ${v.state === 'home' ? (v.amt > 0.5 ? 'czeka z ładunkiem: magazyn pełny' : v.parked ? 'wyłączona: stoi na placu' : !(ind.pick || []).length ? 'czeka: zaznacz towar' : !whWants(S, ind).length ? 'czeka: magazyn pełny' : 'w magazynie: nic nie czeka w zasięgu') : v.dest === ind || v.state === 'unload' ? `wiezie ${CARGO[v.route.cargo] ? CARGO[v.route.cargo].name.toLowerCase() : 'towar'} z: ${v.route.from.def.name}` : `jedzie po ${CARGO[v.route.cargo].name.toLowerCase()} do: ${v.route.from.def.name}`}</div>`).join('');
     if (!d.silo) h += pk.length ? '<div class="picks">' + pk.map(c => `<button class="mini${(ind.pick || []).includes(c) ? ' on' : ''}" data-pick="${c}">${icon(c)} ${CARGO[c].name}</button>`).join('') + '</div>'
       : '<p class="dim">W zasięgu nie ma zakładów. Ulepsz zasięg albo postaw magazyn bliżej.</p>';
     if (!d.silo && pk.length && !(ind.pick || []).length) h += '<div class="warn o">Zaznacz towar, który ciężarówki mają zwozić automatycznie.</div>';
-    else if (!d.silo && pk.length) h += `<div class="dim">Kliknij towar, by włączyć lub wyłączyć jego zwożenie (do ${whSlots(ind)} ${whSlots(ind) === 1 ? 'towaru' : 'towarów'}; ulepszenie daje więcej rodzajów i miejsca).</div>`;
-    if (!ind.types.length) h += '<p class="dim">Pusty. Zaznaczony towar albo pierwsza trasa ustala, co przechowuje.</p>';
+    else if (!d.silo && pk.length) h += `<div class="dim">Rodzaje: do ${whSlots(ind)}</div>`;
+    if (!ind.types.length) h += '<p class="dim">Pusty.</p>';
     for (const c of ind.types) h += `<div class="stock">${icon(c)} ${CARGO[c].name} <b>${Math.floor(ind.stock[c] || 0)}</b>/${cap}${bar(ind.stock[c] || 0, cap, CARGO[c].color)}</div>`;
     if (ind.types.length < whSlots(ind)) h += `<div class="dim">Wolne miejsca na rodzaje towaru: ${whSlots(ind) - ind.types.length}</div>`;
   } else if (d.sink) {
@@ -471,22 +473,19 @@ function drawPanel() {
       : `<p class="dim">Później także: ${icon(d.out2)}${CARGO[d.out2].name} (inwestycja: ${TECH.find(t => t.id === d.tech2).name})</p>`;
     h += `<div class="stock">${icon(d.out)} ${CARGO[d.out].name} <b>${Math.floor(ind.out)}</b>/${cap}${bar(ind.out, cap, CARGO[d.out].color)}</div>`;
     if (out2On(S, ind)) h += `<div class="stock">${icon(d.out2)} ${CARGO[d.out2].name} <b>${Math.floor(ind.out2)}</b>/${cap}${bar(ind.out2, cap, CARGO[d.out2].color)}</div>`;
-    if (d.water && !d.port) h += '<div class="dim">Łowisko z pomostem nad wodą.</div>';
     for (const c of d.accepts) h += `<div class="stock">${icon(c)} ${CARGO[c].name}${c === d.boost ? ' (przyspiesza)' : ''} <b>${Math.floor(ind.stock[c] || 0)}</b>/${cap}${bar(ind.stock[c] || 0, cap, CARGO[c].color)}</div>`;
     const wb = Math.round(tune.workers_bonus * Math.min(1, ind.workers / 30) * 100);
     h += ind.lst ? `<div class="ok">Stacja załadunkowa: ${ind.lst.slots} ciężarówki naraz${ind.lst.speed ? ` · załadunek +${Math.round(ind.lst.speed * tune.load_up_bonus * 100)}%` : ''}</div>`
-      : `<div class="dim">Bez stacji załadunkowej ładuje ${tune.load_slots} ciężarówkę naraz.</div>`;
+      : '';
     if (ind.queue) h += `<div class="warn o">W kolejce do załadunku: ${ind.queue}</div>`;
     const yt = (ind.att || []).filter(a => a.kind === 'yard').reduce((n, a) => n + a.tiles.length, 0);
     if (yt) h += `<div class="ok">${CARGO[d.out].bulk ? 'Silosy' : 'Magazyny'} przy zakładzie: ${yt} kratki (+${yt * tune.yard_store} miejsca)</div>`;
     h += `<div class="stock">${icon('workers')} Pracownicy z autobusu <b>${Math.floor(ind.workers)}</b>/30 · +${wb}%</div>`;
-    if (d.localSale && !cargoOpen(S, d.out)) h += `<div class="warn o">${CARGO[d.out].name} czeka na odblokowanie w drzewku. Do tego czasu zakład sprzedaje ją na miejscu za ${Math.round(tune.locked_sale * 100)}% ceny.</div>`;
+    if (d.localSale && !cargoOpen(S, d.out)) h += `<div class="warn o">Sprzedaż na miejscu: ${Math.round(tune.locked_sale * 100)}% ceny</div>`;
     if (ind.noInput && d.inputs) h += `<div class="warn">Brak wejścia: ${Object.keys(d.inputs).filter(c => haveIn(ind, c) < d.inputs[c]).map(c => CARGO[c].name + (d.alt && d.alt[c] ? ' lub ' + CARGO[d.alt[c]].name.toLowerCase() : '')).join(', ')}</div>`;
     if ((ind.fields || []).length) h += `<div class="ok">Złoże powiększone o ${ind.fields.length} ${ind.fields.length === 1 ? 'pole' : 'pola'} (+${Math.round(tune.deposit_bonus * 100 * ind.fields.length)}% wydobycia)</div>`;
-    else if (d.primary && !d.water) h += '<div class="dim">Złoże rośnie z wydobyciem: im więcej wywieziesz, tym szybciej przybędzie pole.</div>';
     if (ind.self) h += `<div class="ok">Sam się rozbudował: ${ind.self}× (+${Math.round(tune.selfup_bonus * 100 * ind.self)}% produkcji)</div>`;
-    else if (d.inputs && !d.warehouse) h += '<div class="dim">Po wielu dostawach zakład sam się rozbuduje.</div>';
-    if (ind.type === 'ruda' && ind.upgraded) h += `<div class="ok">Zsyp rudy: zbudowany (×${tune.storage_mult} miejsca, 2× szybszy załadunek)</div>`;
+    if (ind.type === 'ruda' && ind.upgraded) h += `<div class="ok">Zsyp: zbudowany (×${tune.storage_mult} miejsca, 2× szybszy załadunek)</div>`;
   }
   h += gateBlock(ind);
   const rs = S.routes.filter(r => r.from === ind || r.to === ind);
@@ -512,6 +511,15 @@ function drawPanel() {
 
 /** The Garaż tab of the ? box: what garages and depots are for. */
 const GARAGE_HELP_SIM = `<p><b>Tryb symulacji</b>: pojazdy palą paliwo i tankują na stacjach paliw (same zjeżdżają, gdy bak spada poniżej 30%); z pustym bakiem jadą powoli. Starzeją się: co dzień droższe w utrzymaniu, częściej się psują, taniej się sprzedają. Stacja firmowa przy garażu daje tańsze paliwo i trzyma zapas kupiony, gdy paliwo tanieje (cena zmienia się codziennie). Stacja napraw: mniej awarii i tańsze przeglądy. Co ${tune.insp_days} dni pojazdy same zjeżdżają do garażu na przegląd. Przychodzą kontrakty z terminem (zakładka Cele), a od ${tune.rival_day}. dnia konkurencja otwiera własne trasy.</p>`;
+/** How the game works: the one place mechanics are explained (panels and the tree only name things). */
+const RULES_HELP = () => `<div class="rules">
+<p><b>Zakłady</b>: bez stacji załadunkowej ładują ${tune.load_slots} ciężarówkę naraz. Złoże (las, farma, kopalnia) rośnie z wydobyciem: im więcej wywieziesz, tym szybciej przybędzie pole. Zakład przetwórczy po wielu dostawach sam się rozbudowuje. Młyn przed odblokowaniem mąki sprzedaje ją na miejscu za ${Math.round(tune.locked_sale * 100)}% ceny.</p>
+<p><b>Miasta</b>: rosną, gdy dostają potrzeby. Przy 85% sufitu mieszkańców i potrzebach spełnionych przez cały dzień przechodzą na wyższy poziom. Jedzenie to mąka, a po badaniu Chleb chleb. Centrum przyjmuje dziennie ograniczoną ilość towaru: przekreślona ikona = na dziś pełno.</p>
+<p><b>Magazyn i silos</b>: dostawa płaci ${Math.round(tune.wh_pay * 100)}% ceny, resztę odbiorca, gdy zawieziesz towar dalej. Własne ciężarówki magazynu zwożą zaznaczony towar z zakładów w pomarańczowym kwadracie; są poza limitem garażu, utrzymanie płacisz tylko za jeżdżące.</p>
+<p><b>Spedycja</b>: pojazdy same omijają korki. Kilka pociągów na torze: sygnały i mijanki (Buduj → Infrastruktura). Port: dowóz ${Math.round(tune.wh_pay * 100)}% ceny, kurs statku ${Math.round(tune.ship_pay * 100)}%. Autobus: zajezdnia, potem centrum → Stwórz trasę → Autobus.</p>
+<p><b>Kredyt</b>: nie blokuje zakupów; odsetki co dzień; bank pożycza do ${money(tune.loan_max)} plus połowę wartości firmy.</p>
+<p><b>Symulacja</b>: paliwo tankujesz na stacjach paliw; przegląd co ${tune.insp_days} dni, pojazdy zjeżdżają same; zaległy przegląd to więcej awarii.</p>
+</div>`;
 const GARAGE_HELP = `<p><b>Garaż</b>: tu kupujesz ciężarówki, furgonetki i TIR-y. Wolne czekają w garażu, aż trasa je weźmie; z trasy wracają tutaj. Miejsca liczą wolne i te w trasie; parking 1×1 przy garażu (Ulepsz) dodaje 4.</p>
 <p>Kliknij garaż na mapie: Kup pojazd / Sprzedaj pojazd. Pojazd z kłódką odblokujesz w drzewku inwestycji.</p>
 <p><b>Skrzynie</b>: otwarta wozi drewno, deski, węgiel, rudę, kamień, piasek, zboże, żelazo i stal; zamknięta resztę. TIR wozi dwa razy tyle co ciężarówka.</p>
@@ -566,12 +574,11 @@ function townBlock(ind) {
   if (nx) {
     h += `<div class="gk">Potrzeby dziś (do: ${nx.name})</div>`;
     h += Object.keys(need).map(c => { const g = Math.floor(T.got[c] || 0); return `<div class="stock">${icon(c)} ${CARGO[c].name} <b>${Math.min(g, need[c])}</b>/${need[c]}${bar(g, need[c], g >= need[c] ? '#7fb069' : CARGO[c].color)}</div>`; }).join('');
-    h += `<p class="dim">${T.met ? 'Wczoraj potrzeby spełnione: rośnie szybciej.' : 'Wczoraj potrzeby niespełnione.'} Gdy dojdzie do ${Math.round(tierCap(T) * 0.85)} mieszkańców i spełni potrzeby przez cały dzień, stanie się: ${nx.name}.${T.pop >= tierCap(T) ? ' <b>Doszło do sufitu: czeka na potrzeby.</b>' : ''}</p>`;
+    h += `<p class="dim">Wczoraj: ${T.met ? 'spełnione' : 'niespełnione'}.${T.pop >= tierCap(T) ? ' <b>Sufit: czeka na potrzeby.</b>' : ''}</p>`;
   } else h += `<div class="gk">Potrzeby dziś</div>` + Object.keys(need).map(c => `<div class="stock">${icon(c)} ${CARGO[c].name} <b>${Math.floor(T.got[c] || 0)}</b>/${need[c]}</div>`).join('') + '<p class="dim">Metropolia: z potrzebami rośnie szybciej.</p>';
   const took = ind.took || {}, shown = ind.def.accepts.filter(c => CARGO[c] && (took[c] > 0 || need[c] || ['deski', 'meble', 'chleb'].includes(c)));
   h += `<div class="gk">Centrum dziś przyjmie</div>` + shown.map(c => { const cap = demandOf(S, ind, c), t = Math.floor(took[c] || 0); return `<div class="stock">${icon(c)} ${CARGO[c].name} <b>${t}</b>/${cap}${bar(t, cap, t >= cap ? '#e9573f' : '#c9c1b3')}</div>`; }).join('');
   h += `<p class="dim">Przyjmuje też: ${ind.def.accepts.filter(c => !shown.includes(c)).map(c => icon(c) + CARGO[c].name).join(', ')}.</p>`;
-  if (S.tech.autobus) h += '<p class="dim">Autobus: zajezdnia (Buduj → Budowa), potem kliknij centrum → Stwórz trasę → Autobus.</p>';
   return h;
 }
 /** A building's gates: what they are joined to and how much passed today. */
@@ -810,6 +817,7 @@ function drawLabels() {
   if (refresh) { U.lastLbl = now; U.blockers = ['#top', '#left', '#bottom', '#hintBox', '#panel'].map(q => $(q)).filter(e => !e.classList.contains('hidden')).map(e => e.getBoundingClientRect()); }
   const blocked = (x, y) => (U.blockers || []).some(r => x > r.left - 90 && x < r.right + 90 && y > r.top - 10 && y < r.bottom + 34);
   for (const ind of S.industries) {
+    if (ind.def.fuel) continue; // fuel stations go without a label
     seen.add(ind.id);
     let l = U.labels.get(ind.id); if (!l) { l = el('div', 'lbl'); box.appendChild(l); U.labels.set(ind.id, l); }
     const pr = project(ind.x + 1, 1.5, ind.z + 1);
@@ -824,7 +832,7 @@ function drawLabels() {
     placed.push({ x: pr.x, y, w });
     l.style.transform = `translate(${Math.round(pr.x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
     if (!refresh) continue;
-    const d = ind.def; let h = d.fuel ? `<span class="can" title="${d.name}">${vicon('canister')}</span>` : `<b>${d.name.replace(' (miasto)', '')}</b>`;
+    const d = ind.def; let h = `<b>${d.name.replace(' (miasto)', '')}</b>`;
     if (d.out) h += ` ${icon(d.out, 16)}${Math.floor(ind.out)}`;
     if (d.warehouse) h += ind.types.length ? ind.types.map(c => ` ${icon(c, 16)}${Math.floor(ind.stock[c] || 0)}`).join('') : ' <span class="in">pusty</span>';
     if (d.inputs) h += Object.keys(d.inputs).map(c => ` <span class="in">${icon(c, 14)}${Math.floor(haveIn(ind, c))}</span>`).join('');
@@ -866,15 +874,20 @@ function drawTree() {
   $('#treeMoney').textContent = 'Kasa: ' + money(S.money);
   const body = $('#treeBody'), sig = TECH.map(t => (S.tech[t.id] ? 1 : canBuy(S, t) ? 2 : 0)).join('') + Math.floor(S.money / 500) + (U.treeOpen || '');
   if (body.dataset.sig === sig) return; body.dataset.sig = sig;
-  const CW = 172, RH = 128, NW = 152, X = t => 14 + t.col * CW, Y = t => 14 + t.row * RH;
+  const CW = 172, RH = 128, NW = 152, TOP = 40, X = t => 14 + t.col * CW, Y = t => TOP + t.row * RH;
   const cols = Math.max(...TECH.map(t => t.col)) + 1, rows = Math.max(...TECH.map(t => t.row)) + 1;
-  let svg = `<svg class="links" width="${cols * CW + 20}" height="${rows * RH + 10}">`;
+  let svg = `<svg class="links" width="${cols * CW + 20}" height="${rows * RH + TOP}">`;
+  // Zones I, II, ...: bands behind the columns, each a shade darker.
+  for (const z of TECH_ZONES) {
+    const x0 = 6 + z.c0 * CW, w = (z.c1 - z.c0 + 1) * CW;
+    svg += `<rect x="${x0}" y="0" width="${w - 4}" height="${rows * RH + TOP}" rx="10" fill="${z.bg}"/><text x="${x0 + w / 2 - 2}" y="27" text-anchor="middle" font-size="20" font-weight="800" fill="#5b3a22" font-family="Georgia, serif">${z.name}</text>`;
+  }
   for (const t of TECH) for (const r of t.req) {
     const a = TECH.find(x => x.id === r), on = S.tech[t.id];
     svg += `<path d="M${X(a) + NW} ${Y(a) + 40} C ${X(a) + NW + 18} ${Y(a) + 40}, ${X(t) - 20} ${Y(t) + 40}, ${X(t)} ${Y(t) + 40}" stroke="${on ? '#7fb069' : '#c9c1b3'}" stroke-width="3" fill="none"/>`;
   }
   svg += '</svg>';
-  body.innerHTML = svg; body.style.width = (cols * CW + 20) + 'px'; body.style.height = (rows * RH + 10) + 'px';
+  body.innerHTML = svg; body.style.width = (cols * CW + 20) + 'px'; body.style.height = (rows * RH + TOP) + 'px';
   for (const t of TECH) {
     const own = S.tech[t.id], ok = canBuy(S, t), reqOk = t.req.every(r => S.tech[r]);
     const open = U.treeOpen === t.id;

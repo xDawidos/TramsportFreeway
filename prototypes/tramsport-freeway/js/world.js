@@ -994,7 +994,7 @@ function upgradeOf(S, ind) {
     return null;
   }
   if (ind.def.busOnly) return ind.level ? null : { name: 'Większa zajezdnia', cost: tune.depot_up_cost, desc: `${gSlots(ind)} → ${(ind.w || 1) * (ind.h || 1) > 1 ? tune.depot_big_up_slots : tune.depot_up_slots} autobusów` };
-  if (ind.type === 'ruda' && !ind.upgraded) return { name: 'Zsyp rudy', cost: tune.chute_cost, tech: 'zelazo', desc: `×${tune.storage_mult} miejsca, 2× szybszy załadunek` };
+  if (ind.type === 'ruda' && !ind.upgraded) return { name: 'Zsyp', cost: tune.chute_cost, tech: 'wegiel', desc: `×${tune.storage_mult} miejsca, 2× szybszy załadunek` };
   return null;
 }
 function buyUpgrade(S, ind) {

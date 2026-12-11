@@ -43,6 +43,9 @@ After play: wszystkie ramki z UI opraw w cieńkie ciemnobrązowe ramki. Usuń na
 After play: w drzewku technologii zniknął X przez co można wyłączać tylko skrótem "T". Jak jest specjalna prośba od miasta to powinien wyskoczyć wykrzyknik nad nazwą a jak się kliknie w budynek rynku to info o tej prośbie. Zwiększ generowanie samochodów o 2,5%. Zwiększ czas potrzebny na wyprodukowanie dobra o połowę. Popraw informacje o istniejących trasach- nazwij przedsiębiorstwa od nazwy miasta np. Las Kamionka. Jeżeli będzie drugi las to nazwie się np. Las Kamionka zachód/wschód, północ/południe. Budynek garażu powinien być 3x2 lub 2x3 i powinno dać się obracać budynkiem a nie ręcznie wybierać jaki ma to być. To samo tyczy się ulepszeń. Po drogach wewnętrznych powinny jeździć wózki widłowe z takmi pudłami jasnobrązowymi.
 After play: zrób wszystko oprócz G (analiza ekonomii: A popyt rynku, B tańsze utrzymanie ciężarówek, C wolniejsze starzenie, D cel, E mniej aut, F młyn sprzedaje mąkę na miejscu przed Żywnością I, H pełne towary widoczne na rynku)
 After play: farma powinna zajmować 2x2- główny budynek 1x1 i reszta to pole. Wieś nie powinna czekać na chleb i mąke a na mąkę. Jak odblowany będzie chleb to wtedy się to zamienia. Dodaj nowy zasób bawełna-> przędzalnia = materiał->szwalnia= ubrania i ubrania do miast
+After play: zmień badania i dodaj surowce: zmień badanie węgiel na kopalnie i dodaj do oblokowania żelazo. Żelazo + węgiel -> stalownia = stal stal + ryby/mięso = konserwy. Konserwy powinny odblokowywać się po rybach i ranczo. Ryby powinny być w drugiej rubryce. Do 1 linii inwestycji wydziel mąkę i zboże. Wydziel strefy poziomów badań rzymskimi liczbami i coraz to ciemniejszymi odcieniami: 1 mąka i deski, 2. chleb, węgiel drzewny, papier, magazyn, autobus. między 2 a 3 daj kopanie i ceglarnie. 3 książkarnia i biblioteka (jedno badanie), szwalnia itd.  Wywal z opisu drewna "to twój pierwszy łańcuch i zastąp go opisem jak w reszczie" do zasad tworzenia gry dopisz mniej tekstu i wywalenie tłumaczeń z opisów. Tłumaczenie mechanik ma być tylko pod znakiem zapytania. Liczbę dostępnych pojazdów/maksymalną liczbę pojazdów wrzuć do tras i zamień nazwę trasy na "spedycja"
+After play: zmień stacje benzynowe. Zrób im jasno zielone dachy z żółtym paskiem i usuń ikonkę kanistra
+After play: wywal podpis stacja paliw. I wypchnij
 
 **Pitch:** Budujesz firmę transportową na losowej, izometrycznej wyspie — wyznaczasz trasy ciężarówek i pociągów między kopalniami, lasami i przetwórniami, a miasto wokół rośnie, korkuje się w godzinach szczytu i zmusza cię do poprawiania sieci.
 
@@ -59,6 +62,7 @@ After play: farma powinna zajmować 2x2- główny budynek 1x1 i reszta to pole. 
 ## Look and references
 - Look: pastelowa makieta low-poly na pływającej wyspie; miękkie cienie, delikatna mgła przy krawędziach; trawa szałwiowo-zielona, woda turkusowa, drogi jasnoszare, tory ciemnobrązowe z podkładami; każda przetwórnia ma własny kolor dachu (tartak miodowy, huta rdzawoczerwona, elektrownia grafitowa, młyn kremowy); sygnatura: ładunek widoczny na pakach ciężarówek i platformach wagonów (bale, deski, węgiel, ruda) i dym z kominów; every figure drawn, no emoji, no plain circles.
 - References: Islanders (styl — pastelowa wyspa low-poly, miękkie światło), Mini Motorways *(guessed)* (rosnące miasto i korki jako problem do rozwiązania), OpenTTD *(guessed)* (łańcuchy towarów, trasy od-do, kolej).
+- Text: mniej tekstu. Opisy (drzewko, panele) tylko nazywają rzeczy, bez tłumaczeń mechanik; mechaniki tłumaczy wyłącznie pomoc pod „?” (zakładka Zasady).
 - View: 3D, kamera ortograficzna (prawdziwy rzut izometryczny) · Camera: ok. 35° z góry, przesuwanie, zoom, obrót o 90°.
 
 ## First minute
@@ -217,6 +221,10 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - [x] Farma 2×2: zagroda na jednym polu, zboże na trzech; plantacja bawełny tak samo
 - [x] Jedzenie w potrzebach miast to jedna pozycja: mąka, a po kupnie Żywności II (piekarnia) chleb
 - [x] Tekstylia: Plantacja bawełny → Przędzalnia (materiał) → Szwalnia (2 materiały → ubrania) → Miasto; materiał i ubrania kupują centra i osiedla (Tekstylia I $8000, Tekstylia II $15 000, po Żywności I)
+- [x] Drzewko w strefach I, II, II–III, III, IV, V (coraz ciemniejsze tło, rzymskie numery): I Deski, Zboże, Mąka · II Magazyn, Autobus, Chleb, Węgiel drzewny, Papier, Ryby, Większa paka I, Tekstylia: bawełna · II–III Kopalnie (węgiel + żelazo), Ceglarnia · III Duże ciężarówki, Kolej, Stal (żelazo + węgiel), Cement I, Książki i biblioteka, Tekstylia: szwalnia, Meble, Szkło I, Ranczo · IV Większa paka II, TIR, Narzędzia, Cement II, Konserwy (stal + ryby/mięso, po Rybach i Ranczu), Huta szkła, Mleczarnia · V Okna, Prefabrykaty; kopalnia żelaza daje żelazo, huty żelaza nie ma
+- [x] Zakładka Trasy to teraz Spedycja, z licznikiem: pojazdy / miejsca w garażach · wolne
+- [x] Pomoc „?” ma zakładkę Zasady z wyjaśnieniami mechanik zdjętymi z paneli
+- [x] Stacje paliw: jasnozielone dachy z żółtym paskiem, bez etykiety nad budynkiem
 - tutorial — later. Gdy będzie robiony, ma pokazać: „Postaw garaż w mieście (Buduj w lewym dolnym rogu → Budowa → Garaż), kup w nim ciężarówkę, potem kliknij Las → Stwórz trasę → Tartak.”
 - przegrana — later
 

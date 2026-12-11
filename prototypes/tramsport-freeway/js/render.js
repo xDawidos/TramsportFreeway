@@ -607,8 +607,10 @@ function makeIndustry(type, upgraded, size, opt) {
       for (let k = 0; k < 4; k++) box(grp, 0.12, 0.18, 0.02, '#a7c7d9', -(L / 2) + 0.2 + k * 0.15, 0.12, 0.08);
       const cx = L / 2 - 0.55;
       for (const x of [cx - 0.3, cx + 0.3]) for (const z of [-0.25, 0.25]) box(grp, 0.05, 0.42, 0.05, '#e6e2d8', x, 0.04, z);
-      box(grp, 0.8, 0.07, 0.7, '#ffffff', cx, 0.46, 0); box(grp, 0.82, 0.04, 0.72, roof, cx, 0.53, 0);
-      for (const z of [-0.12, 0.12]) { box(grp, 0.1, 0.2, 0.08, '#e9573f', cx, 0.04, z); box(grp, 0.06, 0.05, 0.085, '#ffffff', cx, 0.16, z); }
+      const YEL = '#f2c94c'; // the yellow band along the light-green roofs
+      box(grp, 0.8, 0.07, 0.7, '#ffffff', cx, 0.46, 0); box(grp, 0.83, 0.035, 0.73, YEL, cx, 0.5, 0); box(grp, 0.82, 0.04, 0.72, roof, cx, 0.535, 0);
+      box(grp, 0.69, 0.03, 0.57, YEL, -(L / 2) + 0.42, 0.37, -0.18);
+      for (const z of [-0.12, 0.12]) { box(grp, 0.1, 0.2, 0.08, '#6fbf5f', cx, 0.04, z); box(grp, 0.06, 0.05, 0.085, YEL, cx, 0.16, z); }
       box(grp, 0.05, 0.5, 0.05, '#6f7a84', -(L / 2) + 0.1, 0.04, 0.38); box(grp, 0.22, 0.16, 0.04, roof, -(L / 2) + 0.1, 0.5, 0.38);
       break;
     }
@@ -1567,7 +1569,7 @@ function buildFigures() {
   const types = Object.keys(INDUSTRY), cols = 8;
   types.forEach((t, k) => {
     const m = makeIndustry(t, t === 'ruda'); const x = (k % cols) * 2.95, z = Math.floor(k / cols) * 3.2;
-    m.group.position.set(x, 0, z); scene.add(m.group); labels.push({ text: t === 'ruda' ? 'Kopalnia rudy + zsyp' : INDUSTRY[t].name.replace(' (miasto)', ''), x, y: 0, z: z + 1.15 });
+    m.group.position.set(x, 0, z); scene.add(m.group); labels.push({ text: t === 'ruda' ? 'Kopalnia żelaza + zsyp' : INDUSTRY[t].name.replace(' (miasto)', ''), x, y: 0, z: z + 1.15 });
   });
   const vk = ['truck', 'truckc', 'bigtruck', 'bigtruckc', 'tir', 'tirc', 'van', 'bus', 'train', 'wagon', 'ship', 'car'], vn = { ship: 'Statek', truck: 'Otwarta', truckc: 'Zamknięta', bigtruckc: 'Duża zamknięta', bigtruck: 'Duża otwarta', tir: 'TIR otwarty', tirc: 'TIR zamknięty', van: 'Furgonetka', bus: 'Autobus', train: 'Lokomotywa', wagon: 'Wagon', car: 'Auto osobowe' };
   const VZ = Math.ceil((types.length + 7) / cols) * 3.2;
