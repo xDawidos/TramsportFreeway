@@ -1718,6 +1718,11 @@ function stepIndustry(S, ind, dt) {
     if (d.inputs2) for (const c in d.inputs2) ind.stock[c] -= c2 * d.inputs2[c];
     ind.out2 += c2; S.made[d.out2] = (S.made[d.out2] || 0) + c2; if (c2 > 0) can += c2;
   }
+  // A plant whose product is still locked in the tree sells it on the spot, cheaper, so its supply route still pays.
+  if (d.localSale && !cargoOpen(S, d.out) && ind.out >= tune.locked_sale_at) {
+    const n = Math.floor(ind.out); ind.out -= n;
+    earn(S, n * CARGO[d.out].price * tune.price_scale * tune.locked_sale, 'Sprzedaż na miejscu', ind);
+  }
   ind.working = can > 0 ? 1.2 : Math.max(0, ind.working - dt);
   if (ind.full || (d.inputs && ind.noInput && ind.out < 1)) ind.noInput = d.inputs ? ind.noInput : false;
 }

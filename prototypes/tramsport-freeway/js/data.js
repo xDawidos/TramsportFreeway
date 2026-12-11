@@ -60,7 +60,7 @@ const INDUSTRY = {
   narzedziownia:{ name: 'Narzędziownia', out: 'narzedzia', inputs: { stal: 1 }, rate: 3, roof: '#d4675f' },
   sklep:      { name: 'Sklep budowlany', sink: true, civic: true, accepts: ['narzedzia', 'cement', 'okna', 'kamien', 'piasek', 'zelazo', 'stal', 'szklo', 'cegla', 'prefabrykat'], roof: '#6aa6c9' },
   farma:      { name: 'Farma',        out: 'zboze', rate: 9, roof: '#d98868', primary: true },
-  mlyn:       { name: 'Młyn',         out: 'maka', inputs: { zboze: 1 }, rate: 8, roof: '#f1e4c3' },
+  mlyn:       { name: 'Młyn',         out: 'maka', inputs: { zboze: 1 }, rate: 8, roof: '#f1e4c3', localSale: true },
   piekarnia:  { name: 'Piekarnia',    out: 'chleb', inputs: { maka: 1, drewno: 1 }, alt: { drewno: 'wegiel_drz' }, rate: 6, roof: '#d7a26c',
     out2: 'wypieki', inputs2: { mleko: 1, maka: 1 }, rate2: 4, tech2: 'mleczarnia' },
   kamieniolom:{ name: 'Kamieniołom',  out: 'kamien', rate: 8, roof: '#9c9a92', primary: true },

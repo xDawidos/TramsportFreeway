@@ -102,6 +102,8 @@
   .lbl .ex { font-style: normal; font-weight: 800; display: inline-block; text-align: center; width: 16px; height: 16px; line-height: 16px; margin-left: 5px; border-radius: 50%; font-size: 12px; vertical-align: middle; position: relative; top: -1px; }
   .ex.red { background: #e9573f; color: #fff; } .ex.org { background: #f2c94c; color: #5a4100; }
   .lbl .req { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 4px; font-style: normal; font-weight: 800; width: 22px; height: 22px; line-height: 20px; text-align: center; border-radius: 50%; background: #f2b134; color: #fff; border: 1.5px solid var(--frame, #5b3a22); font-size: 15px; animation: reqb 1.2s ease-in-out infinite; }
+  .lbl .sat { position: relative; display: inline-block; opacity: .85; }
+  .lbl .sat::after { content: ""; position: absolute; left: -2px; right: -2px; top: 50%; height: 2px; background: #e9573f; transform: rotate(-35deg); }
   @keyframes reqb { 50% { transform: translate(-50%, -4px); } }
   .req-box { background: #fff4dc; border: 1.5px solid #5b3a22; border-radius: 10px; padding: 4px 10px 8px; margin: 6px 0 8px; }
   .lbl.town { background: rgba(106, 90, 205, .9); color: #fff; } .lbl.town .in { color: #e6e1ff; }

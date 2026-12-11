@@ -23,11 +23,11 @@ window.CONFIG = {
   truck_cost: { value: 2500, min: 0, max: 20000, step: 100 },     // $
   truck_cap: { value: 10, min: 1, max: 60, step: 1 },             // units
   truck_speed: { value: 1.7, min: 0.3, max: 6, step: 0.1 },       // tiles / game-second at 1x
-  truck_upkeep: { value: 260, min: 0, max: 3000, step: 10 },      // $ per day
+  truck_upkeep: { value: 200, min: 0, max: 3000, step: 10 },      // $ per day
   bigtruck_cost: { value: 4500, min: 0, max: 30000, step: 100 },
   bigtruck_cap: { value: 22, min: 1, max: 80, step: 1 },
   bigtruck_speed: { value: 1.4, min: 0.3, max: 6, step: 0.1 },
-  bigtruck_upkeep: { value: 420, min: 0, max: 3000, step: 10 },
+  bigtruck_upkeep: { value: 330, min: 0, max: 3000, step: 10 },
   van_cost: { value: 1800, min: 0, max: 20000, step: 100 },
   van_cap: { value: 5, min: 1, max: 40, step: 1 },
   van_speed: { value: 2.5, min: 0.3, max: 6, step: 0.1 },
@@ -35,7 +35,7 @@ window.CONFIG = {
   tir_cost: { value: 7000, min: 0, max: 40000, step: 100 },       // a TIR: tractor and semi-trailer, twice a truck's load
   tir_cap: { value: 20, min: 1, max: 120, step: 1 },
   tir_speed: { value: 1.35, min: 0.3, max: 6, step: 0.05 },
-  tir_upkeep: { value: 480, min: 0, max: 4000, step: 10 },
+  tir_upkeep: { value: 380, min: 0, max: 4000, step: 10 },
   bus_cost: { value: 3000, min: 0, max: 20000, step: 100 },
   bus_cap: { value: 20, min: 1, max: 60, step: 1 },               // workers
   bus_speed: { value: 1.8, min: 0.3, max: 6, step: 0.1 },
@@ -57,6 +57,8 @@ window.CONFIG = {
   // ---- Industries ---------------------------------------------------------------------------
   prod_scale: { value: 0.667, min: 0.2, max: 5, step: 0.001 },        // multiplies every production rate
   store_cap: { value: 30, min: 5, max: 300, step: 5 },           // units an industry holds per cargo
+  locked_sale: { value: 0.35, min: 0, max: 1, step: 0.05 },        // share of the price a plant gets selling on the spot a product still locked in the tree (flour before Zywnosc I)
+  locked_sale_at: { value: 10, min: 1, max: 100, step: 1 },       // units it gathers before such a sale
   storage_mult: { value: 3, min: 1, max: 10, step: 0.5 },        // Zsyp rudy multiplies the mine's storage
   garage_long: { value: 3, min: 2, max: 4, step: 1 },            // a garage's long side, tiles (it turns with R)
   garage_short: { value: 2, min: 1, max: 3, step: 1 },           // a garage's short side, tiles
@@ -131,7 +133,7 @@ window.CONFIG = {
   brk_per_day: { value: 0.0007, min: 0, max: 0.01, step: 0.0001 }, // ... plus this for every day of its age
   brk_hours: { value: 3, min: 0.5, max: 24, step: 0.5 },           // game hours a breakdown stops it
   brk_cost: { value: 180, min: 0, max: 3000, step: 10 },           // $ a repair
-  age_upkeep: { value: 0.03, min: 0, max: 0.2, step: 0.005 },      // upkeep rises by this share for every day of age
+  age_upkeep: { value: 0.01, min: 0, max: 0.2, step: 0.005 },      // upkeep rises by this share for every day of age
   age_sell: { value: 0.03, min: 0, max: 0.2, step: 0.005 },        // resale value falls by this share a day of age
   fuelst_cost: { value: 2000, min: 0, max: 20000, step: 100 },     // a garage's own fuel station (1x1)
   repair_cost: { value: 2500, min: 0, max: 20000, step: 100 },     // a garage's repair shop (1x1)
@@ -209,7 +211,7 @@ window.CONFIG = {
   tools_bonus: { value: 0.5, min: 0, max: 3, step: 0.05 },       // furniture +50% with tools in stock
 
   // ---- Town and traffic --------------------------------------------------------------------
-  car_rate: { value: 0.237, min: 0, max: 1, step: 0.001 },          // cars per inhabitant per hour at rush peak
+  car_rate: { value: 0.2, min: 0, max: 1, step: 0.001 },          // cars per inhabitant per hour at rush peak
   bus_car_cut: { value: 0.3, min: 0, max: 0.3, step: 0.05 },      // share of cars buses take off the streets with every house in reach of a stop on a line (cars stay at least 70%)
   fork_speed: { value: 0.9, min: 0.1, max: 4, step: 0.1 },       // forklifts on inner roads, tiles per game-second (only for the look)
   fork_per_tiles: { value: 4, min: 1, max: 20, step: 1 },        // one forklift for this many tiles of inner road (at most 3 on one road)
@@ -253,7 +255,7 @@ window.CONFIG = {
   growth_per_need: { value: 0.03, min: 0, max: 1, step: 0.005 },  // growth points per unit of a good the town needs
   met_growth: { value: 1.6, min: 1, max: 5, step: 0.1 },          // a town whose needs were met yesterday grows this many times faster
   house_rebuild: { value: 0.25, min: 0, max: 1, step: 0.05 },     // share of growth steps that rebuild a house into a bigger one
-  market_demand: { value: 60, min: 5, max: 2000, step: 5 },      // units of each good one market takes a day (×0.6 to ×1.5 at random, more in bigger towns)
+  market_demand: { value: 75, min: 5, max: 2000, step: 5 },      // units of each good one market takes a day (×0.6 to ×1.5 at random, more in bigger towns)
   market_tier_bonus: { value: 0.4, min: 0, max: 2, step: 0.05 },  // each town size adds this share to its markets' daily room
   second_market_tier: { value: 3, min: 1, max: 5, step: 1 },      // the town size (0 Osada .. 5 Metropolia) that opens a second market
 

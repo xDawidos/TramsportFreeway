@@ -477,6 +477,7 @@ function drawPanel() {
     const yt = (ind.att || []).filter(a => a.kind === 'yard').reduce((n, a) => n + a.tiles.length, 0);
     if (yt) h += `<div class="ok">${CARGO[d.out].bulk ? 'Silosy' : 'Magazyny'} przy zakładzie: ${yt} kratki (+${yt * tune.yard_store} miejsca)</div>`;
     h += `<div class="stock">${icon('workers')} Pracownicy z autobusu <b>${Math.floor(ind.workers)}</b>/30 · +${wb}%</div>`;
+    if (d.localSale && !cargoOpen(S, d.out)) h += `<div class="warn o">${CARGO[d.out].name} czeka na odblokowanie w drzewku. Do tego czasu zakład sprzedaje ją na miejscu za ${Math.round(tune.locked_sale * 100)}% ceny.</div>`;
     if (ind.noInput && d.inputs) h += `<div class="warn">Brak wejścia: ${Object.keys(d.inputs).filter(c => haveIn(ind, c) < d.inputs[c]).map(c => CARGO[c].name + (d.alt && d.alt[c] ? ' lub ' + CARGO[d.alt[c]].name.toLowerCase() : '')).join(', ')}</div>`;
     if ((ind.fields || []).length) h += `<div class="ok">Złoże powiększone o ${ind.fields.length} ${ind.fields.length === 1 ? 'pole' : 'pola'} (+${Math.round(tune.deposit_bonus * 100 * ind.fields.length)}% wydobycia)</div>`;
     else if (d.primary && !d.water) h += '<div class="dim">Złoże rośnie z wydobyciem: im więcej wywieziesz, tym szybciej przybędzie pole.</div>';
@@ -825,6 +826,7 @@ function drawLabels() {
     if (d.warehouse) h += ind.types.length ? ind.types.map(c => ` ${icon(c, 16)}${Math.floor(ind.stock[c] || 0)}`).join('') : ' <span class="in">pusty</span>';
     if (d.inputs) h += Object.keys(d.inputs).map(c => ` <span class="in">${icon(c, 14)}${Math.floor(haveIn(ind, c))}</span>`).join('');
     if (d.settlement && townRequests(ind).length) h += `<i class="req" title="Prośba miasta: kliknij centrum">!</i>`;
+    if (d.settlement) { const full = d.accepts.filter(c => CARGO[c] && (ind.took || {})[c] >= demandOf(S, ind, c)); if (full.length) h += ' ' + full.map(c => `<span class="sat" title="${CARGO[c].name}: na dziś pełno">${icon(c, 14)}</span>`).join(''); }
     if (d.settlement) { const T = ind.town || S.town; h += ` <span class="in">${tierOf(T).name} · ${icon('workers', 14)}${T.pop}${T.mood !== undefined ? ' ' + moodTip(T, 16) : ''}</span>`; }
     let cls = 'lbl';
     // A problem shows only as a mark: red when the plant stands still, yellow when it is held up. Its panel says what.
