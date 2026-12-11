@@ -29,3 +29,6 @@ iteration 17	economy from bot playthroughs: market demand 75, cheaper truck upke
 iteration 18	farm 2x2 with a 1x1 farmstead and fields, town food need is flour until the bakery then bread, cotton chain: plantation, spinning mill (cloth), sewing works (clothes) to towns	evidence/iteration-18-play.png
 iteration 19	tree in zones I-V with darker shades and roman numerals, mines tech gives coal and iron, steel from iron + coal, cans from steel + fish/meat after fish and ranch, fish in zone II, books and library as one tech, short chain-only descriptions, mechanics moved to a Zasady help tab, Trasy renamed Spedycja with vehicles/slots count	evidence/iteration-19-play.png
 iteration 20	fuel stations: light-green roofs with a yellow band, no label over them	evidence/iteration-20-fuel.png
+iteration 21	tree links routed through the gaps at right angles with arrowheads; Zboze tech removed, farm and mill moved into Maka	evidence/iteration-21-tree.png
+iteration 22	bus split into city bus (depot, stops, lines) and intercity bus (town to plant or town, its own tech); railway moved to zone IV, ranch no longer needs it, railway goal after steel	evidence/iteration-22-tree.png
+iteration 23	Space only stops time without a window; Esc opens a settings window (mode, sound, new map) when nothing else is open	evidence/iteration-23-settings.png

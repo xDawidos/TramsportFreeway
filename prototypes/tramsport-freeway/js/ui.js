@@ -516,7 +516,7 @@ const RULES_HELP = () => `<div class="rules">
 <p><b>Zakłady</b>: bez stacji załadunkowej ładują ${tune.load_slots} ciężarówkę naraz. Złoże (las, farma, kopalnia) rośnie z wydobyciem: im więcej wywieziesz, tym szybciej przybędzie pole. Zakład przetwórczy po wielu dostawach sam się rozbudowuje. Młyn przed odblokowaniem mąki sprzedaje ją na miejscu za ${Math.round(tune.locked_sale * 100)}% ceny.</p>
 <p><b>Miasta</b>: rosną, gdy dostają potrzeby. Przy 85% sufitu mieszkańców i potrzebach spełnionych przez cały dzień przechodzą na wyższy poziom. Jedzenie to mąka, a po badaniu Chleb chleb. Centrum przyjmuje dziennie ograniczoną ilość towaru: przekreślona ikona = na dziś pełno.</p>
 <p><b>Magazyn i silos</b>: dostawa płaci ${Math.round(tune.wh_pay * 100)}% ceny, resztę odbiorca, gdy zawieziesz towar dalej. Własne ciężarówki magazynu zwożą zaznaczony towar z zakładów w pomarańczowym kwadracie; są poza limitem garażu, utrzymanie płacisz tylko za jeżdżące.</p>
-<p><b>Spedycja</b>: pojazdy same omijają korki. Kilka pociągów na torze: sygnały i mijanki (Buduj → Infrastruktura). Port: dowóz ${Math.round(tune.wh_pay * 100)}% ceny, kurs statku ${Math.round(tune.ship_pay * 100)}%. Autobus: zajezdnia, potem centrum → Stwórz trasę → Autobus.</p>
+<p><b>Spedycja</b>: pojazdy same omijają korki. Kilka pociągów na torze: sygnały i mijanki (Buduj → Infrastruktura). Port: dowóz ${Math.round(tune.wh_pay * 100)}% ceny, kurs statku ${Math.round(tune.ship_pay * 100)}%. Autobus miejski: zajezdnia → Linia autobusowa przez 3+ przystanki. Autobus międzymiejski: centrum → Stwórz trasę → Autobus, do zakładu lub innego miasta.</p>
 <p><b>Kredyt</b>: nie blokuje zakupów; odsetki co dzień; bank pożycza do ${money(tune.loan_max)} plus połowę wartości firmy.</p>
 <p><b>Symulacja</b>: paliwo tankujesz na stacjach paliw; przegląd co ${tune.insp_days} dni, pojazdy zjeżdżają same; zaległy przegląd to więcej awarii.</p>
 </div>`;
@@ -613,7 +613,7 @@ function doUpgrade(ind, id = 'base') {
 // ---- The ring menu on a building -------------------------------------------------------------------------
 /** Could a vehicle kind start a route here: people from towns, goods in the right body from plants and warehouses. */
 function canStart(ind, k) {
-  if (k === 'bus') return false; // buses run lines through stops, made at a depot
+  if (k === 'bus') return !!ind.def.settlement && !!S.tech.autobus2; // city buses run lines from a depot; intercity buses leave a town for a plant or another town
   if (k === 'ship') return !!ind.def.port && ind.types.length > 0;
   const goods = ind.def.warehouse ? ind.types : ind.def.out ? [ind.def.out] : [];
   const box = VEHICLE[k].box;
@@ -882,9 +882,17 @@ function drawTree() {
     const x0 = 6 + z.c0 * CW, w = (z.c1 - z.c0 + 1) * CW;
     svg += `<rect x="${x0}" y="0" width="${w - 4}" height="${rows * RH + TOP}" rx="10" fill="${z.bg}"/><text x="${x0 + w / 2 - 2}" y="27" text-anchor="middle" font-size="20" font-weight="800" fill="#5b3a22" font-family="Georgia, serif">${z.name}</text>`;
   }
-  for (const t of TECH) for (const r of t.req) {
-    const a = TECH.find(x => x.id === r), on = S.tech[t.id];
-    svg += `<path d="M${X(a) + NW} ${Y(a) + 40} C ${X(a) + NW + 18} ${Y(a) + 40}, ${X(t) - 20} ${Y(t) + 40}, ${X(t)} ${Y(t) + 40}" stroke="${on ? '#7fb069' : '#c9c1b3'}" stroke-width="3" fill="none"/>`;
+  // Links run only through the gaps: right out of the source, down or up the column gap after it,
+  // along the gap above the target's row, down the gap before the target, and into it with an arrowhead.
+  svg += `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#a99f8f"/></marker><marker id="ahOn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6a9e55"/></marker></defs>`;
+  const links = []; for (const t of TECH) t.req.forEach((r, k) => links.push({ a: TECH.find(x => x.id === r), t, k }));
+  links.sort((p, q) => (S.tech[p.t.id] ? 1 : 0) - (S.tech[q.t.id] ? 1 : 0)); // bought links drawn on top
+  for (const { a, t, k } of links) {
+    const on = S.tech[t.id], ya = Y(a) + 34, yt = Y(t) + 34 + k * 8, x1 = X(a) + NW + 8, x2 = X(t) - 8;
+    let d;
+    if (t.col === a.col + 1 || x2 <= x1) d = `M${X(a) + NW} ${ya} H${x1} V${yt} H${X(t)}`;
+    else { const yg = Y(t) - 6 - (k % 3) * 3; d = `M${X(a) + NW} ${ya} H${x1} V${yg} H${x2} V${yt} H${X(t)}`; }
+    svg += `<path d="${d}" stroke="${on ? '#6a9e55' : '#a99f8f'}" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#${on ? 'ahOn' : 'ah'})"/>`;
   }
   svg += '</svg>';
   body.innerHTML = svg; body.style.width = (cols * CW + 20) + 'px'; body.style.height = (rows * RH + TOP) + 'px';

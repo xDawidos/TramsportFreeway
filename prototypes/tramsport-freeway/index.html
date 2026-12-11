@@ -182,7 +182,7 @@ const TITLE = 'Tramsport Freeway';
 const CONTROLS = ['Klik na budynek: menu (stwórz trasę, ulepsz, usuń trasę); potem klik na cel', 'Przeciągnij / strzałki / WASD: przesuwanie · kółko: zoom · Q/E: obrót',
   'Buduj (lewy dolny róg) → Budowa / Infrastruktura · Droga: przeciągnij po mapie ($100 za odcinek) · Rondo: klik na skrzyżowanie',
   'Trasa: po wyborze startu klik na drogę dodaje punkt przejazdu · Znak: klik na drogę · B: granice miast',
-  'Spacja: pauza · 1/2/3: prędkość czasu · T: drzewko inwestycji · H: podpowiedzi · Esc: anuluj · M: dźwięk'];
+  'Spacja: pauza · 1/2/3: prędkość czasu · T: drzewko inwestycji · H: podpowiedzi · Esc: anuluj, potem ustawienia · M: dźwięk'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
 let seed;
@@ -337,12 +337,14 @@ function showOverlay() {
       ${modeButtons()}
       <div class="row"><button class="accent go" id="goBtn">Zacznij grę (Enter)</button></div></div>`;
     $('#goBtn').onclick = () => startGame(); bindModes();
-  } else if (scene === 'pause') {
+  } else if (scene === 'settings') {
     o.className = 'show';
-    o.innerHTML = `<div class="card titlecard"><h1>Pauza</h1><div class="sub">Spacja lub P: wróć do gry</div>
+    o.innerHTML = `<div class="card titlecard"><h1>Ustawienia</h1><div class="sub">Esc: wróć do gry</div>
       ${modeButtons()}
-      <div class="row"><button class="accent go" id="resBtn">Wróć</button><button class="go" id="newBtn">Nowa losowa mapa</button></div></div>`;
+      <div class="row"><button class="go" id="sndBtn">Dźwięk: ${U.snd ? 'wyłączony' : 'włączony'}</button></div>
+      <div class="row"><button class="accent go" id="resBtn">Wróć do gry</button><button class="go" id="newBtn">Nowa losowa mapa</button></div></div>`;
     bindModes();
+    $('#sndBtn').onclick = () => { U.snd = !U.snd; sfx('click'); showOverlay(); };
     $('#resBtn').onclick = () => { scene = 'play'; showOverlay(); };
     $('#newBtn').onclick = () => newMap();
   } else { o.className = ''; o.innerHTML = ''; }
@@ -369,8 +371,8 @@ const scenes = {
   play: {
     update(dt) {
       if (U.stats) { if (pressed('Escape')) toggleStats(false); handleCamera(); return; } // the statistics window stops time
-      if (pressed('Escape')) { if (U.line || U.pending || U.sel || U.tree || U.radial || U.build || U.place || U.menu) { if (U.line) { U.line = null; S.dirty.stops = true; } U.menu = false; U.pending = null; U.sel = null; U.radial = null; U.build = null; U.place = null; U.via = []; toggleTree(false); } else { scene = 'pause'; showOverlay(); } return; }
-      if (pressed('Space') || pressed('KeyP')) { scene = 'pause'; showOverlay(); return; }
+      if (pressed('Escape')) { if (U.line || U.pending || U.sel || U.tree || U.radial || U.build || U.place || U.menu) { if (U.line) { U.line = null; S.dirty.stops = true; } U.menu = false; U.pending = null; U.sel = null; U.radial = null; U.build = null; U.place = null; U.via = []; toggleTree(false); } else { scene = 'settings'; showOverlay(); } return; }
+      if (pressed('Space') || pressed('KeyP')) { scene = 'pause'; return; } // Space only stops time: no window
       if (pressed('Digit1')) S.speed = 1; if (pressed('Digit2')) S.speed = 2; if (pressed('Digit3')) S.speed = 3;
       if (pressed('KeyT')) toggleTree();
       if (pressed('KeyB')) toggleBorders();
@@ -385,11 +387,20 @@ const scenes = {
     },
     draw() { render3D(S, frameDt * SPEEDS[S.speed]); updateUI(); },
   },
-  pause: {
+  pause: { // time stopped, the map still works
     update() {
-      if (pressed('Space') || pressed('KeyP') || pressed('Escape')) { scene = 'play'; showOverlay(); }
+      if (pressed('Space') || pressed('KeyP')) { scene = 'play'; return; }
+      if (pressed('Escape')) { if (U.line || U.pending || U.sel || U.tree || U.radial || U.build || U.place || U.menu) { if (U.line) { U.line = null; S.dirty.stops = true; } U.menu = false; U.pending = null; U.sel = null; U.radial = null; U.build = null; U.place = null; U.via = []; toggleTree(false); } else { scene = 'settings'; showOverlay(); } return; }
       if (pressed('KeyT')) toggleTree();
+      if (pressed('KeyB')) toggleBorders();
+      if (pressed('KeyR') && (U.build || U.place)) { U.rot = U.rot ? 0 : 1; sfx('click'); }
       handleCamera();
+    },
+    draw() { render3D(S, 0); updateUI(); },
+  },
+  settings: { // the settings window: time stopped until it closes
+    update() {
+      if (pressed('Escape')) { scene = 'play'; showOverlay(); }
     },
     draw() { render3D(S, 0); updateUI(); },
   },

@@ -751,6 +751,7 @@ const tileDist = (S, a, b) => Math.abs(a % S.N - b % S.N) + Math.abs(((a / S.N) 
 function routeCargo(S, from, to, kind) {
   if (from === to) return { err: 'To ten sam budynek' };
   if (kind === 'bus') {
+    if (!S.tech.autobus2) return { err: 'Autobus międzymiejski: odblokuj w drzewku' };
     if (!from.def.settlement) return { err: 'Autobus rusza z miasta albo osiedla' };
     if (!to.def.out && !to.def.settlement) return { err: 'Autobus wozi ludzi do zakładu albo do innego miasta' };
     return { cargo: 'workers' };
