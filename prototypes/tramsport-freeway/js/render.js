@@ -72,6 +72,9 @@ function makeLoad(c, len, wid) {
     case 'wegiel_drz': for (let k = 0; k < 4; k++) { const m = add(g, new THREE.CapsuleGeometry(0.045, 0.05, 2, 6), '#5b4a40', (k % 2 - 0.5) * W * 0.5, 0.05, (Math.floor(k / 2) - 0.5) * L * 0.4, Math.PI / 2); m.scale.set(1, 1, 0.8); } break;
     case 'cegla': for (let k = 0; k < 2; k++) { box(g, W * 0.4, 0.12, L * 0.38, '#b5523b', (k - 0.5) * W * 0.45, 0, -L * 0.2); box(g, W * 0.4, 0.12, L * 0.38, '#c4654b', (k - 0.5) * W * 0.45, 0, L * 0.2); } box(g, W * 0.9, 0.02, L * 0.9, '#a5835f', 0, -0.01, 0); break;
     case 'prefabrykat': for (let k = 0; k < 2; k++) { box(g, 0.025, 0.2, L * 0.8, '#d9d4c9', (k - 0.5) * W * 0.4, 0, 0); box(g, 0.03, 0.07, 0.1, '#7cc3dd', (k - 0.5) * W * 0.4, 0.08, -L * 0.15); box(g, 0.03, 0.07, 0.1, '#7cc3dd', (k - 0.5) * W * 0.4, 0.08, L * 0.18); } break;
+    case 'bawelna': for (let k = 0; k < 3; k++) { box(g, W * 0.75, 0.13, L * 0.28, '#f7f5ef', 0, 0, (k - 1) * L * 0.31); box(g, W * 0.77, 0.015, 0.02, '#9a7b5a', 0, 0.07, (k - 1) * L * 0.31); } break;
+    case 'material': for (let k = 0; k < 3; k++) cyl(g, 0.05, 0.05, W * 0.8, 10, ['#6f9fd8', '#d96f8e', '#f2c14e'][k], 0, 0.05 + (k === 1 ? 0.07 : 0), (k - 1) * L * 0.22 * (k === 1 ? 0 : 1), 0, Math.PI / 2); break;
+    case 'ubrania': for (let k = 0; k < 2; k++) { box(g, W * 0.75, 0.12, L * 0.38, '#e0c9a6', 0, 0, (k - 0.5) * L * 0.45); box(g, W * 0.4, 0.012, L * 0.2, '#d96f8e', 0, 0.12, (k - 0.5) * L * 0.45); } break;
     case 'ryby': case 'mieso': case 'konserwy': case 'mleko': case 'wypieki': { // crates (fish on ice, meat, cans, bottles, cake boxes)
       const top = { ryby: '#e9f6fb', mieso: '#f3d1c8', konserwy: '#e07a5f', mleko: '#8fb8de', wypieki: '#ffffff' }[c];
       for (let k = 0; k < 2; k++) { box(g, W * 0.75, 0.09, L * 0.38, col, 0, 0, (k - 0.5) * L * 0.45); box(g, W * 0.7, 0.012, L * 0.34, top, 0, 0.09, (k - 0.5) * L * 0.45); }
@@ -297,12 +300,46 @@ function makeIndustry(type, upgraded, size, opt) {
       box(g, 0.25, 0.12, 0.25, '#cfcac0', 0.5, 0.04, 0.7); for (let k = 0; k < 3; k++) box(g, 0.35, 0.03, 0.12, '#e2b874', -0.4, 0.04 + k * 0.035, 0.7);
       break;
     }
-    case 'farma': {
-      pad('#e8deb5');
-      for (let k = 0; k < 4; k++) box(g, 0.9, 0.05, 0.12, k % 2 ? '#c9d77a' : '#e9cf62', 0.4, 0.04, -0.75 + k * 0.2);
-      box(g, 0.65, 0.4, 0.55, '#d98868', -0.45, 0.04, 0.3); gable(g, 0.72, 0.32, 0.62, '#8a4f42', -0.45, 0.44, 0.3, Math.PI / 2);
-      box(g, 0.2, 0.25, 0.02, '#f6f1e7', -0.45, 0.04, 0.58);
-      cyl(g, 0.17, 0.17, 0.8, 10, '#dfe3e6', 0.35, 0.44, 0.4); add(g, new THREE.SphereGeometry(0.17, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), '#9fb2c4', 0.35, 0.84, 0.4);
+    case 'farma': case 'plantacja': { // 2x2: the farmstead on one tile, the field on the other three
+      const cot = type === 'plantacja';
+      pad(cot ? '#c9b48e' : '#d9c38a');
+      const rows = (x0, z0) => { // one field tile with crop rows
+        box(g, 0.92, 0.03, 0.92, cot ? '#b59a74' : '#d9c38a', x0, 0.04, z0);
+        for (let k = 0; k < 5; k++) {
+          const z = z0 - 0.36 + k * 0.18;
+          if (cot) { box(g, 0.86, 0.06, 0.07, '#6f8f4f', x0, 0.06, z); for (let j = 0; j < 5; j++) add(g, new THREE.SphereGeometry(0.03, 6, 4), '#f7f5ef', x0 - 0.34 + j * 0.17, 0.14, z); }
+          else box(g, 0.86, 0.06, 0.08, k % 2 ? '#c9a94f' : '#e9cf62', x0, 0.06, z);
+        }
+      };
+      rows(0.5, -0.5); rows(-0.5, -0.5); rows(0.5, 0.5);
+      // the farmstead tile
+      box(g, 0.92, 0.02, 0.92, '#e8deb5', -0.5, 0.04, 0.5);
+      box(g, 0.48, 0.34, 0.4, cot ? '#e6dccd' : '#d98868', -0.58, 0.04, 0.45); gable(g, 0.54, 0.26, 0.46, cot ? '#9a7b5a' : '#8a4f42', -0.58, 0.38, 0.45, Math.PI / 2);
+      box(g, 0.16, 0.2, 0.02, '#f6f1e7', -0.58, 0.04, 0.66);
+      if (cot) { for (let k = 0; k < 2; k++) { box(g, 0.2, 0.16, 0.2, '#f7f5ef', -0.22, 0.04 + k * 0.16, 0.25 + k * 0.02); } }
+      else { cyl(g, 0.12, 0.12, 0.6, 10, '#dfe3e6', -0.22, 0.34, 0.3); add(g, new THREE.SphereGeometry(0.12, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), '#9fb2c4', -0.22, 0.64, 0.3); }
+      break;
+    }
+    case 'przedzalnia': { // a spinning mill: a long brick hall with a saw-tooth roof and bales of cotton
+      pad();
+      box(g, 1.4, 0.48, 0.8, '#e9d3c4', 0, 0.04, -0.3);
+      for (let k = 0; k < 4; k++) add(g, wedgeGeo(0.35, 0.22, 0.8), roof, -0.525 + k * 0.35, 0.52, -0.3);
+      for (let k = 0; k < 5; k++) box(g, 0.14, 0.18, 0.02, '#a7c7d9', -0.56 + k * 0.28, 0.18, 0.11);
+      cyl(g, 0.06, 0.08, 0.8, 8, '#9a6a5a', 0.6, 0.7, -0.6); smoke.push(new THREE.Vector3(0.6, 1.15, -0.6));
+      for (let k = 0; k < 3; k++) box(g, 0.22, 0.16, 0.18, '#f7f5ef', -0.5 + k * 0.26, 0.04, 0.55);
+      for (let k = 0; k < 3; k++) { cyl(g, 0.07, 0.07, 0.24, 10, '#6f9fd8', 0.45, 0.11 + k * 0.0, 0.42 + k * 0.17, 0, Math.PI / 2); }
+      break;
+    }
+    case 'szwalnia': { // a sewing works: a two-storey house of work, a sign and clothes on a rail
+      pad();
+      box(g, 1.1, 0.62, 0.7, '#f6eef0', -0.1, 0.04, -0.35); box(g, 1.14, 0.06, 0.74, roof, -0.1, 0.66, -0.35);
+      for (const y of [0.18, 0.44]) for (let k = 0; k < 4; k++) box(g, 0.13, 0.13, 0.02, '#a7c7d9', -0.5 + k * 0.27, y, 0.01);
+      box(g, 0.6, 0.14, 0.03, '#d96f8e', -0.1, 0.74, 0.0);
+      for (const x of [0.05, 0.75]) box(g, 0.03, 0.42, 0.03, '#7d7f8a', x, 0.04, 0.55);
+      box(g, 0.74, 0.03, 0.03, '#7d7f8a', 0.4, 0.45, 0.55);
+      const cl = ['#d96f8e', '#6f9fd8', '#f2c14e', '#7fb069'];
+      for (let k = 0; k < 4; k++) { box(g, 0.12, 0.2, 0.03, cl[k], 0.16 + k * 0.16, 0.22, 0.55); box(g, 0.18, 0.05, 0.03, cl[k], 0.16 + k * 0.16, 0.37, 0.55); }
+      for (let k = 0; k < 2; k++) box(g, 0.26, 0.16, 0.2, '#e0c9a6', -0.55 + k * 0.3, 0.04, 0.6);
       break;
     }
     case 'mlyn': {
@@ -605,6 +642,7 @@ function makeIndustry(type, upgraded, size, opt) {
  */
 function plantExtras(g, type, v, self) {
   const d = INDUSTRY[type], col = CARGO[d.out] ? CARGO[d.out].color : '#c9b9a3';
+  if (type === 'farma' || type === 'plantacja') return; // the farmstead and its field fill all four tiles
   if (d.primary) {
     if (v === 1) { box(g, 0.3, 0.22, 0.24, '#e6dccd', 0.72, 0.04, 0.72); box(g, 0.34, 0.03, 0.28, d.roof, 0.72, 0.26, 0.72); }
     else if (v === 2) { for (let k = 0; k < 3; k++) cone(g, 0.12, 0.14, 7, col, -0.75 + k * 0.17, 0.04, 0.78); }
@@ -624,6 +662,7 @@ function plantExtras(g, type, v, self) {
 function makeField(ind) {
   const g = new THREE.Group(), t = ind.type, col = CARGO[ind.def.out] ? CARGO[ind.def.out].color : '#c9b9a3';
   if (t === 'las') box(g, 0.94, 0.02, 0.94, '#c9dcae', 0, 0, 0);
+  else if (t === 'plantacja') { box(g, 0.94, 0.03, 0.94, '#b59a74', 0, 0, 0); for (let k = 0; k < 5; k++) { box(g, 0.86, 0.05, 0.07, '#6f8f4f', 0, 0.03, -0.36 + k * 0.18); for (let j = 0; j < 5; j++) add(g, new THREE.SphereGeometry(0.03, 6, 4), '#f7f5ef', -0.34 + j * 0.17, 0.1, -0.36 + k * 0.18); } }
   else if (t === 'farma') { box(g, 0.94, 0.03, 0.94, '#d9c38a', 0, 0, 0); for (let k = 0; k < 5; k++) box(g, 0.9, 0.05, 0.08, '#c9a94f', 0, 0.03, -0.36 + k * 0.18); }
   else if (t === 'ranczo') { box(g, 0.94, 0.02, 0.94, '#b9d39a', 0, 0, 0); for (const s of [-0.45, 0.45]) { box(g, 0.92, 0.03, 0.02, '#8d6e5a', 0, 0.12, s); box(g, 0.02, 0.03, 0.92, '#8d6e5a', s, 0.12, 0); } }
   else { box(g, 0.9, 0.02, 0.9, '#bdb4a4', 0, 0, 0); box(g, 0.6, 0.012, 0.6, '#8f877a', 0, 0.02, 0); cone(g, 0.18, 0.16, 7, col, 0.28, 0.02, 0.28); cone(g, 0.12, 0.1, 7, col, -0.3, 0.02, 0.25); }

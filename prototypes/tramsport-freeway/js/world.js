@@ -1766,7 +1766,12 @@ const townOf = (S, ind) => ind.town || S.town;
 const tierOf = T => TOWN_TIERS[T.tier || 0];
 const tierCap = T => tierOf(T).pop * tune.town_pop_scale;
 /** What a town needs each day to move up to the next size: {cargo: units}. */
-function needsOf(T) { const n = {}, d = tierOf(T).needs; for (const c in d) n[c] = Math.max(1, Math.round(d[c] * tune.need_scale)); return n; }
+/** A town's daily needs. Food is one need: flour until the bakery is bought (Żywność II), bread from then on. */
+function needsOf(T) {
+  const n = {}, d = Object.assign({}, tierOf(T).needs);
+  if (d.maka || d.chleb) { const f = Math.max(d.maka || 0, d.chleb || 0); delete d.maka; delete d.chleb; d[typeof S !== 'undefined' && S && S.tech && S.tech.piekarnia ? 'chleb' : 'maka'] = f; }
+  for (const c in d) n[c] = Math.max(1, Math.round(d[c] * tune.need_scale)); return n;
+}
 const housePeople = h => h.floors * tune.house_people * HOUSE_KINDS[h.kind || 'dom'].mult;
 /** The town a building serves: its own, the one it stands in, or the main town. */
 const townFor = (S, ind) => ind.town || townAt(S, ind.x + (ind.w || 2) / 2, ind.z + (ind.h || 2) / 2) || S.town;

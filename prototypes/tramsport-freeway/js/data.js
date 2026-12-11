@@ -36,6 +36,9 @@ const CARGO = {
   surowe:    { name: 'Mleko surowe', price: 12, color: '#eef3f6', box: 'closed' },
   mleko:     { name: 'Mleko',     price: 30,  color: '#ffffff', box: 'closed' },
   wypieki:   { name: 'Słodkie wypieki', price: 82, color: '#e9a0b4', box: 'closed' },
+  bawelna:   { name: 'Bawełna',   price: 13,  color: '#f7f5ef', box: 'open', bulk: true },
+  material:  { name: 'Materiał',  price: 38,  color: '#6f9fd8', box: 'closed' },
+  ubrania:   { name: 'Ubrania',   price: 95,  color: '#d96f8e', box: 'closed' },
   workers:   { name: 'Pracownicy',price: 3,   color: '#f2a65a' },
 };
 
@@ -48,7 +51,7 @@ const CARGO = {
  * water: stands on the shore with a jetty over the water (sizes 2x1, 1x2 or 2x2).
  */
 const INDUSTRY = {
-  rynek:      { name: 'Centrum', sink: true, settlement: true, accepts: ['deski', 'maka', 'chleb', 'meble', 'mleko', 'cegla', 'okna', 'konserwy', 'ksiazki', 'wypieki', 'prefabrykat', 'papier', 'wegiel_drz'], roof: '#e98a6b' },
+  rynek:      { name: 'Centrum', sink: true, settlement: true, accepts: ['deski', 'maka', 'chleb', 'meble', 'mleko', 'cegla', 'okna', 'konserwy', 'ksiazki', 'wypieki', 'prefabrykat', 'papier', 'wegiel_drz', 'material', 'ubrania'], roof: '#e98a6b' },
   las:        { name: 'Las',          out: 'drewno', rate: 7, roof: '#7fa25a', primary: true },
   tartak:     { name: 'Tartak',       out: 'deski', inputs: { drewno: 1 }, rate: 8, roof: '#e5b45e' },
   meblarnia:  { name: 'Meblarnia',    out: 'meble', inputs: { deski: 2 }, rate: 3, boost: 'narzedzia', roof: '#c5926a' },
@@ -82,10 +85,13 @@ const INDUSTRY = {
     out2: 'surowe', rate2: 7, tech2: 'mleczarnia' },
   ubojnia:    { name: 'Ubojnia',      out: 'mieso', inputs: { zywiec: 1 }, rate: 6, roof: '#c9a0a0' },
   mleczarnia: { name: 'Mleczarnia',   out: 'mleko', inputs: { surowe: 1 }, rate: 7, roof: '#8fb8de' },
+  plantacja:  { name: 'Plantacja bawełny', out: 'bawelna', rate: 8, roof: '#9a7b5a', primary: true },
+  przedzalnia:{ name: 'Przędzalnia',  out: 'material', inputs: { bawelna: 1 }, rate: 6, roof: '#6f9fd8' },
+  szwalnia:   { name: 'Szwalnia',     out: 'ubrania', inputs: { material: 2 }, rate: 3, roof: '#d96f8e' },
   garaz:      { name: 'Garaż',        garage: true, accepts: [], roof: '#6f8fa8' }, // trucks and vans; buses live in a zajezdnia
   magazyn:    { name: 'Magazyn',      warehouse: true, accepts: [], roof: '#c98b4e' },
   silos:      { name: 'Silos',        warehouse: true, silo: true, accepts: [], roof: '#d9c27a' },
-  osiedle:    { name: 'Osiedle',      sink: true, settlement: true, accepts: ['deski', 'maka', 'chleb', 'meble', 'mleko', 'cegla', 'okna', 'konserwy', 'ksiazki', 'wypieki', 'prefabrykat', 'papier', 'wegiel_drz'], roof: '#e0a35c' },
+  osiedle:    { name: 'Osiedle',      sink: true, settlement: true, accepts: ['deski', 'maka', 'chleb', 'meble', 'mleko', 'cegla', 'okna', 'konserwy', 'ksiazki', 'wypieki', 'prefabrykat', 'papier', 'wegiel_drz', 'material', 'ubrania'], roof: '#e0a35c' },
   zajezdnia:  { name: 'Zajezdnia autobusowa', garage: true, busOnly: true, accepts: [], roof: '#5fb7a8' },
   port:       { name: 'Port',         warehouse: true, port: true, water: true, accepts: [], roof: '#4f8fb3' }, // built by the player on a shore; ships sail port to port
   stacja:     { name: 'Stacja',       station: true, roof: '#8d6e5a' },
@@ -186,6 +192,11 @@ const TECH = [
     desc: 'Ranczo → Ubojnia (żywiec → mięso) → Przetwórnia żywności (mięso zamiast ryb → konserwy).', spawn: ['ranczo', 'ubojnia', 'przetwornia', 'spozywczy'] },
   { id: 'mleczarnia', name: 'Mleczarnia i wypieki', cost: 20000, req: ['ranczo'],   col: 5, row: 5,
     desc: 'Ranczo daje też mleko surowe → Mleczarnia (mleko). Mleko + mąka → Piekarnia → słodkie wypieki, droższe niż chleb, do Sklepu spożywczego.', spawn: ['mleczarnia'] },
+  // Cotton and clothes
+  { id: 'bawelna',  name: 'Tekstylia I: bawełna', cost: 8000, req: ['zywnosc'],      col: 1, row: 5,
+    desc: 'Plantacja bawełny → Przędzalnia (bawełna → materiał) → Miasto.', spawn: ['plantacja', 'przedzalnia'] },
+  { id: 'szwalnia', name: 'Tekstylia II: szwalnia', cost: 15000, req: ['bawelna'],  col: 2, row: 5,
+    desc: 'Przędzalnia → Szwalnia (2 materiały → ubrania) → Miasto. Ubrania to jeden z najdroższych towarów dla miast.', spawn: ['szwalnia'] },
   { id: 'biblioteka', name: 'Papier III: biblioteka', cost: 18000, req: ['ksiazki'], col: 3, row: 4,
     desc: 'Biblioteka w mieście płaci za książki o połowę więcej i przyspiesza rozrost.', spawn: ['biblioteka'] },
 ];

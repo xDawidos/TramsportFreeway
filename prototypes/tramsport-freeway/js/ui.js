@@ -45,6 +45,9 @@ function icon(c, s = 18) {
     surowe: `<rect x="2" y="6" width="14" height="8" rx="4" fill="${col}" stroke="#8fa9c1"/><path d="M5 14v2M13 14v2" stroke="#6f7a84" stroke-width="1.4"/><rect x="7" y="4" width="4" height="2" fill="#8fa9c1"/>`,
     mleko: `<path d="M6 2h6v3l2 3v9H4V8l2-3z" fill="${col}" stroke="#8fa9c1"/><rect x="4" y="10" width="10" height="4" fill="#8fb8de"/>`,
     wypieki: `<path d="M2 12c0-4 3-6 7-6s7 2 7 6z" fill="#e9c08a"/><path d="M3 11c2-2 10-2 12 0" stroke="${col}" stroke-width="2.4" fill="none"/><circle cx="9" cy="5" r="1.8" fill="#d9534f"/>`,
+    bawelna: `<path d="M9 17V10" stroke="#6f8f4f" stroke-width="1.6"/><circle cx="6" cy="7" r="3.2" fill="${col}" stroke="#c9c1b3"/><circle cx="12" cy="7" r="3.2" fill="${col}" stroke="#c9c1b3"/><circle cx="9" cy="4.5" r="3.2" fill="${col}" stroke="#c9c1b3"/><path d="M5 11l4 1 4-1" stroke="#9a7b5a" stroke-width="1.4" fill="none"/>`,
+    material: `<rect x="2" y="5" width="11" height="9" rx="1" fill="${col}"/><circle cx="14" cy="9.5" r="3" fill="#4f7fb8"/><circle cx="14" cy="9.5" r="1" fill="#f7f5ef"/><path d="M4 8h7M4 11h7" stroke="#a9c6ea" stroke-width="1"/>`,
+    ubrania: `<path d="M6 2l-5 3 2 4 2-1v9h8V8l2 1 2-4-5-3c0 2-1.5 3-3 3S6 4 6 2z" fill="${col}"/>`,
     workers: `<circle cx="9" cy="5" r="3" fill="${col}"/><path d="M3 17c0-5 3-7 6-7s6 2 6 7z" fill="${col}"/>`,
   }[c] || '';
   return `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 18 18">${d}</svg>`;

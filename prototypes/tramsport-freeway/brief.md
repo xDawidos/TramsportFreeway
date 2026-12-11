@@ -42,6 +42,7 @@ After play: wywal te zielone ramki. Informacje jakie towary transportuje jaka ci
 After play: wszystkie ramki z UI opraw w cieńkie ciemnobrązowe ramki. Usuń narazie dźwięk klaksonu. Ale dodaj dźwięki dla powiadomień jednen dla pozytwynych, drugi dla neutralnych trzeci dla negatywnych
 After play: w drzewku technologii zniknął X przez co można wyłączać tylko skrótem "T". Jak jest specjalna prośba od miasta to powinien wyskoczyć wykrzyknik nad nazwą a jak się kliknie w budynek rynku to info o tej prośbie. Zwiększ generowanie samochodów o 2,5%. Zwiększ czas potrzebny na wyprodukowanie dobra o połowę. Popraw informacje o istniejących trasach- nazwij przedsiębiorstwa od nazwy miasta np. Las Kamionka. Jeżeli będzie drugi las to nazwie się np. Las Kamionka zachód/wschód, północ/południe. Budynek garażu powinien być 3x2 lub 2x3 i powinno dać się obracać budynkiem a nie ręcznie wybierać jaki ma to być. To samo tyczy się ulepszeń. Po drogach wewnętrznych powinny jeździć wózki widłowe z takmi pudłami jasnobrązowymi.
 After play: zrób wszystko oprócz G (analiza ekonomii: A popyt rynku, B tańsze utrzymanie ciężarówek, C wolniejsze starzenie, D cel, E mniej aut, F młyn sprzedaje mąkę na miejscu przed Żywnością I, H pełne towary widoczne na rynku)
+After play: farma powinna zajmować 2x2- główny budynek 1x1 i reszta to pole. Wieś nie powinna czekać na chleb i mąke a na mąkę. Jak odblowany będzie chleb to wtedy się to zamienia. Dodaj nowy zasób bawełna-> przędzalnia = materiał->szwalnia= ubrania i ubrania do miast
 
 **Pitch:** Budujesz firmę transportową na losowej, izometrycznej wyspie — wyznaczasz trasy ciężarówek i pociągów między kopalniami, lasami i przetwórniami, a miasto wokół rośnie, korkuje się w godzinach szczytu i zmusza cię do poprawiania sieci.
 
@@ -213,6 +214,9 @@ Po ok. 3–4 minutach utrzymanie ciężarówek zaczyna zjadać zysk, a nowo odbl
 - cienkie ciemnobrązowe ramki w całym interfejsie; klaksony wyłączone; trzy dźwięki powiadomień (pozytywne, neutralne, negatywne) — in the slice
 - X w drzewku nad paskiem; prośby miast (wykrzyknik nad centrum, opis i Przyjmij w panelu); auta +2,5%; produkcja 1,5× dłużej; nazwy zakładów od miasta z kierunkiem (Las Kamionka wschód); garaż 3×2/2×3 i obracanie klawiszem R (garaż, duża zajezdnia, zjazd, stacja, plac); wózki widłowe z pudłami na drogach wewnętrznych — in the slice
 - [x] Ekonomia po analizie botem: popyt rynku 75/dzień, utrzymanie ciężarówek 200/330/380, starzenie +1%/dzień, mniej aut; cel zostaje $250k (bot osiąga go ok. 30. dnia); młyn przed Żywnością I sprzedaje mąkę na miejscu za 35% ceny; na etykiecie centrum przekreślone ikony towarów, których dziś już nie przyjmie
+- [x] Farma 2×2: zagroda na jednym polu, zboże na trzech; plantacja bawełny tak samo
+- [x] Jedzenie w potrzebach miast to jedna pozycja: mąka, a po kupnie Żywności II (piekarnia) chleb
+- [x] Tekstylia: Plantacja bawełny → Przędzalnia (materiał) → Szwalnia (2 materiały → ubrania) → Miasto; materiał i ubrania kupują centra i osiedla (Tekstylia I $8000, Tekstylia II $15 000, po Żywności I)
 - tutorial — later. Gdy będzie robiony, ma pokazać: „Postaw garaż w mieście (Buduj w lewym dolnym rogu → Budowa → Garaż), kup w nim ciężarówkę, potem kliknij Las → Stwórz trasę → Tartak.”
 - przegrana — later
 
